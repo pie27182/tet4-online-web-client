@@ -3,6 +3,7 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { Room } from "./room.js";
 import { Screen, loadPack } from "./screen.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
@@ -12,14 +13,14 @@ const FRIENDS = 6;                          // what a friends' room counts as
 const ROOM_SIZE = 6;
 
 const TABS = ["ch_channel_allTab_but", "ch_channel_guildtab_but", "ch_channel_buddytab_but"];
-const [WARNING, SPEECH_PAUSE, BANISHED] = [10197, 500, 10175];     // texts, and milliseconds
+const [WARNING, BANISHED, CONNECTION_LOST] = [10197, 10175, 10044];         // texts
+const SPEECH_PAUSE = 500;                   // milliseconds
 const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니다";
 
 export class Lobby {
-    /** `enterRoom` gets the server's reply once the player may go into a room. */
-    constructor(pack, enterRoom) {
-        this.pack = pack;
-        this.enterRoom = enterRoom;
+    /** In an arena, through a connection that has logged in already. */
+    constructor(pack, channel, arena, leave) {
+        Object.assign(this, { pack, channel, arena, leave });
         this.screen = new Screen(pack, pack.screens.lobby);
         this.dialogs = new Dialogs(this.screen);
         this.rooms = new Map();             // by number
@@ -27,6 +28,7 @@ export class Lobby {
         this.day = { rooms: 0, rooms_allowed: 30 };
         this.banished = new Set();          // rooms that sent the player away
         this.emblems = loadPack("emblems");
+        this.roomPack = loadPack("room");
         this.hide();
         this.makeRooms();
         this.makeMembers();
@@ -49,6 +51,7 @@ export class Lobby {
         }
         this.screen.show("ch_ChanneSortItemBtn", false);
         this.screen.checked("ch_ChannelChangeBut", true);
+        this.screen.text("ch_Channel_Name", this.arena);
     }
 
     // ---- The connection
@@ -141,9 +144,9 @@ export class Lobby {
         };
     }
 
-    /** Into a channel, under a nickname. The connection has logged in already. */
-    async enter(channel, member) {
-        this.channel = channel;
+    /** Under a nickname. */
+    async enter(member) {
+        const { channel } = this;
         channel.on = this.handlers;
         const { result } = await channel.ask("Channel_EnterChannelByUserIdToS",
             { member, ...CHANNEL, version: "7.8" }, "Channel_EnterChannelToC");
@@ -157,6 +160,11 @@ export class Lobby {
             this.hear(which, this.pack.texts[WARNING].trim(), NOTICE_FONT);
         }
         return true;
+    }
+
+    lost() {
+        this.room?.close();
+        this.dialogs.say(this.pack.texts[CONNECTION_LOST]).then(this.leave);
     }
 
     /** Draws rooms and members again, once a frame at most. */
@@ -363,8 +371,17 @@ export class Lobby {
         else {
             const { room, title, options, limit } = { ...values, ...reply };
             if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
-            this.enterRoom(reply);
+            this.room = new Room(await this.roomPack, this);
+            if (!await this.room.enter(reply)) return;
+            this.screen.element.hidden = true;
+            this.screen.element.after(this.room.screen.element);
         }
+    }
+
+    /** The player has left the room. */
+    leftRoom() {
+        this.room = null;
+        this.screen.element.hidden = false;
     }
 
     // ---- Players

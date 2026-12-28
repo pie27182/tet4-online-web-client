@@ -2,15 +2,10 @@
 
 import { pack, unpack } from "./codec.js";
 
-const FIRST_CHANNEL = 15001;                // each channel has two ports, and one for browsers
-const bridge = !!document.querySelector('meta[name="tet4-bridge"]');
+const NO_CIPHER = new Uint8Array(48);       // in place of a share of the key: nothing is encrypted
 
 function open(port) {
-    const secure = location.protocol === "https:";
-    const web = Number(location.port || (secure ? 443 : 80));
-    const channel = Math.max(0, port - FIRST_CHANNEL >> 1);
-    const address = bridge ? `${location.host}/ws` : `${location.hostname}:${web + channel}`;
-    const socket = new WebSocket(`${secure ? "wss" : "ws"}://${address}/${port}`);
+    const socket = new WebSocket(`${location.protocol.replace("http", "ws")}//${location.host}/${port}`);
     socket.binaryType = "arraybuffer";
     return socket;
 }
@@ -30,43 +25,42 @@ export function ask(port, request) {
 
 /** A channel socket or a game socket. `on` has a function for each message that matters. */
 export class Connection {
-    constructor(port, on = {}, closed = () => {}) {
+    constructor(port, on, closed) {
         this.on = on;
         this.waiting = new Map();
+        this.ready = this.hear("ready");
         this.socket = open(port);
-        this.ready = new Promise((resolve, reject) => {
-            this.socket.onopen = () => {
-                if (!bridge) this.socket.send(new Uint8Array(48));  // native --web handshake
-                resolve();
-            };
-            this.socket.onclose = () => {
-                const error = new Error("connection closed");
-                reject(error);
-                for (const waiting of this.waiting.values()) waiting.reject(error);
-                this.waiting.clear();
-                closed();
-            };
-        });
-        this.socket.onmessage = ({ data }) => {
-            for (const [name, fields] of unpack(new Uint8Array(data).subarray(4))) {
-                this.waiting.get(name)?.resolve(fields);
-                this.waiting.delete(name);
-                this.on[name]?.(fields);
-            }
+        this.socket.onopen = () => {
+            this.socket.send(NO_CIPHER);
+            this.heard("ready");
         };
+        this.socket.onmessage = ({ data }) => {
+            for (const message of unpack(new Uint8Array(data).subarray(4))) this.heard(...message);
+        };
+        this.socket.onclose = () => {
+            for (const { reject } of this.waiting.values()) reject(new Error("connection closed"));
+            closed();
+        };
+    }
+
+    heard(name, fields) {
+        this.waiting.get(name)?.resolve(fields);
+        this.waiting.delete(name);
+        this.on[name]?.(fields);
+    }
+
+    /** The next message of this name; it fails if the connection ends before. */
+    hear(name) {
+        return new Promise((resolve, reject) => this.waiting.set(name, { resolve, reject }));
     }
 
     send(name, values) {
         this.socket.send(pack(name, values));
     }
 
-    /** The next message of this name. */
-    hear(name) {
-        return new Promise((resolve, reject) => this.waiting.set(name, { resolve, reject }));
-    }
-
     /** Sends a message and waits for another. */
-    ask(name, values, answer) {
+    async ask(name, values, answer) {
+        await this.ready;
         this.send(name, values);
         return this.hear(answer);
     }

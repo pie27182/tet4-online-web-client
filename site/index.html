@@ -9,31 +9,31 @@
 <script type="module" src="main.js"></script>
 <body>
 <main id="game" lang="ko" hidden></main>
-<section id="entry" aria-label="Tet4 Online">
-<form id="account" novalidate>
-    <h1>Sign in</h1>
+<section id="entry">
+<form id="account" data-op="login">
+    <h1><span class="login">Sign in</span><span class="register">Create an account</span></h1>
     <label>Account name
-        <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username"
-            title="3–12 lowercase letters, digits or underscores" autofocus>
+        <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username" autofocus
+            title="3 to 12 small letters, digits or underscores">
     </label>
     <label>Password
         <input name="password" type="password" required minlength="8" maxlength="128"
-            autocomplete="current-password" title="8–128 characters">
+            autocomplete="current-password" title="At least 8 characters">
     </label>
-    <div hidden>Character
+    <div class="register">Character
         <label><input name="gender" type="radio" value="M" checked> Male</label>
         <label><input name="gender" type="radio" value="F"> Female</label>
     </div>
     <output></output>
     <footer>
-        <button value="login">Sign in</button>
-        <button type="button">Create an account</button>
+        <button><span class="login">Sign in</span><span class="register">Create account</span></button>
+        <button type="button"><span class="login">Create an account</span><span class="register">Back to sign in</span></button>
     </footer>
 </form>
-<form id="nickname" hidden novalidate>
+<form id="nickname" hidden>
     <h1>Choose a nickname</h1>
     <label>Nickname
-        <input name="nickname" required maxlength="12" autocomplete="off">
+        <input name="member" required maxlength="12" autocomplete="off">
     </label>
     <small>Use 4–12 letters or digits. Each Korean syllable counts as two letters.</small>
     <output></output>

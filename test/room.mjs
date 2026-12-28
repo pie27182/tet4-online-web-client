@@ -49,10 +49,10 @@ test("a snapshot addresses one seat and keeps visible and hidden rows separate",
     field.set(4, -1, 5);
     field.set(2, 19, 3);
     const data = snapshot({ field, team: 1, combo: 7 }, 2, true, true);
-    assert.equal(data._5, 2);
+    assert.equal(data.to, 2);
     assert.equal(data._7[192], 3);
     assert.equal(data._8[194], 5);
     assert.equal(data._11, 255);
-    assert.equal(data.to, 7);
+    assert.equal(data._13, 7);
     assert.ok(!snapshot({ field }, 2, false, false)._7.some(Boolean));
 });
