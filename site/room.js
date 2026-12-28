@@ -9,6 +9,7 @@ import { NEXT, Play } from "./play.js";
 import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes } from "./sound.js";
+import { Watch, snapshot } from "./watch.js";
 
 const SEATS = [0, 1, 2, 3, 4, 5];
 const [NO_LIMIT, HOLD_LIMITS] = [0, [0, 5, 6, 7]];          // tiles of the number of holds
@@ -45,8 +46,8 @@ export class Room {
         this.plates = SEATS.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action));
+        this.watch = new Watch(this);
         this.previews = this.makePreviews();
-        this.ticks = new Worker("ticks.js");
         this.makeButtons();
         addEventListener("keydown", this.pressed = (event) => this.press(event));
         addEventListener("keyup", this.released = (event) => this.keys.release(event));
@@ -56,8 +57,8 @@ export class Room {
     // ---- The connection
 
     async enter({ room, game_port }) {
-        Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0, level: 0,
-                              practising: false, leaving: false, mapsOpen: false });
+        Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0,
+                              inGame: false, practising: false, leaving: false, mapsOpen: false });
         this.members = SEATS.map(() => null);
         this.channel = new Connection(game_port, this.handlers, () => this.close());
         try {
@@ -78,8 +79,11 @@ export class Room {
 
     close() {
         this.channel.close();
+        this.watch.reset();
+        clearTimeout(this.resultTimer);
+        clearTimeout(this.checkTimer);
         for (const item of Object.values(this.screen.items)) item.animation?.stop();
-        this.ticks.terminate();
+        this.ticks?.terminate();
         removeEventListener("keydown", this.pressed);
         removeEventListener("keyup", this.released);
         removeEventListener("blur", this.gone);
@@ -106,11 +110,23 @@ export class Room {
                 this.window("chat_textwnd").add(`${name} : ${text}`, Number(name === this.lobby.name));
             },
             Room_OrderTypeMapSetTetrisToC: ({ name, random }) => this.showMap(name, random),
+            Room_OrderTypeSetSpeedLevelTetris: (message) => this.watch.receive(message),
+            Room_OrderTypeBasicDataTetris: others((who, message) => this.receive(who, message)),
+            Room_OrderTypeTeamSetAutoTetris: ({ seat, team }) => {
+                if (seat === this.seat && !this.inGame) {
+                    this.send("Room_OrderTypeChangeTeamTetris", { team });
+                }
+            },
             Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
             Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
             Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
                 const own = items.find(({ member: name }) => name === this.lobby.name);
-                this.useful = own ?? this.useful;
+                if (!own) return;
+                if (this.play && !this.practising) {
+                    this.play.holds.most = own.hold ? NEVER : HOLDS;
+                    this.shut = own.next ? Infinity : SHUT_AFTER;
+                    this.drawHold();
+                }
             },
             Room_OrderTypePolyMinoPutTetris: others(({ field, board }, message) => {
                 const piece = pieceOf(message);
@@ -146,9 +162,28 @@ export class Room {
                 for (let line = 0; line < lines; line++) field.rise(hole);
                 board.draw(field);
             },
-            Room_OrderTypeIWillDieTetris: ({ seat, out }) => {
-                if (member(seat)) this.isOut(member(seat), out);
+            Room_OrderTypeRankOfMeTetris: others((who, { rank }) => {
+                if (this.inGame && who.state !== PLAYING) this.rank(who, rank);
+            }),
+            Room_OrderTypeIWillDieTetris: ({ seat, ...figures }) => {
+                if (member(seat)) this.isOut(member(seat), figures);
             },
+            Room_OrderTypeMiniGameReportTetrisToC: ({ rating, day }) => {
+                this.lobby.day = day;
+                this.me.change = signed(rating - this.me.rating);
+                this.drawPlates();
+                this.drawPoints();
+                this.drawPersonal();
+            },
+            Room_OrderTypeGameReportTetrisToC: ({ reports }) => {
+                const own = reports.find(({ member }) => member === this.lobby.name);
+                if (own) {
+                    this.lobby.day = own;
+                    this.drawPoints();
+                }
+            },
+            Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
+            Room_OrderTypeAbnormalEndTetris: () => { if (this.inGame) this.void = true; },
             Room_OrderTypeLetsGameEndTetrisToC: ({ reports }) => this.end(reports),
         };
     }
@@ -162,11 +197,35 @@ export class Room {
         if (!this.practising) this.send(name, values);
     }
 
+    share(target) {
+        if (target === this.seat || !this.members[target]) return;
+        this.send("Room_OrderTypeBasicDataTetris",
+                  snapshot(this.me, target, this.me.state === PLAYING, this.inGame));
+    }
+
+    receive(who, { _1: playing, _3: team, _5: target, _7: visible, _8: hidden,
+                   _11: rank, _12: lines, to: combo }) {
+        if (target !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
+        this.setTeam(who.seat, team);
+        if (!this.inGame) return;
+        if (playing) {
+            Object.assign(who, { state: PLAYING, lines, combo });
+            who.field.fill(visible);
+            who.field.cells.set(hidden);
+            who.board.items.random.element.hidden = true;
+            who.board.draw(who.field);
+        } else if (rank < SEATS.length) {
+            who.state = OUT;
+            this.rank(who, rank);
+        }
+    }
+
     // ---- The players in their seats. The own one has the large field, the others the small
     //      ones in the order of their seats.
 
     add(member) {
         const { seat } = member;
+        const joined = this.seat !== undefined;
         this.members[seat] = Object.assign(member, {
             state: WAITING, team: 0, lines: 0, field: new Field(),
         });
@@ -175,6 +234,13 @@ export class Room {
         if (this.seat === undefined) return;
         if (seat === this.seat) this.members.forEach((one) => one && this.place(one));
         else this.place(member);
+        if (joined) {
+            this.share(seat);
+            if (this.isHost) {
+                this.send("Room_OrderTypeRoomInfoTetris", { seat, _1: this.inGame ? 2 : 0 });
+                if (!this.inGame) this.chooseMap(this.mapPlace);
+            }
+        }
         this.say(ENTERED, member.member);
         this.drawPlates();
         this.drawButtons();
@@ -189,13 +255,13 @@ export class Room {
 
     remove(name, host) {
         if (name === this.lobby.name) {
-            this.channel.close();
             return this.close();
         }
         const member = this.members.find((one) => one?.member === name);
         this.host = host;
         if (!member) return;
         this.say(LEFT, name);
+        member.state = OUT;
         this.members[member.seat] = null;
         member.board.draw(new Field());
         member.plate.show("rank", false);
@@ -217,7 +283,6 @@ export class Room {
     }
 
     drawPlates() {
-        const { emblems, pack: { texts } } = this.lobby;
         for (const [at, plate] of this.plates.entries()) {
             const member = this.members.find((one) => one?.plate === plate);
             plate.show("player_info", !!member);
@@ -284,7 +349,9 @@ export class Room {
         }
         screen.click("button_exit", () => this.leave());
         screen.click("button_start", () => this.askToStart());
+        screen.click("button_speed", () => this.watch.toggle());
         screen.click("button_practice", () => this.practise());
+        screen.click("my_result_button_practice", () => this.practise());
         screen.click("button_practice_stop", () => this.finish());
         screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
         screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
@@ -324,16 +391,22 @@ export class Room {
     }
 
     drawButtons() {
-        const { screen, me, practising } = this, others = this.members.some((one) => one && one !== me);
-        const waiting = !practising && !this.playing.length, host = waiting && this.isHost;
-        const ready = host && others, plays = me?.state === PLAYING;
+        const { screen, me, practising, watch } = this;
+        const waiting = !practising && !this.inGame, host = waiting && this.isHost;
+        const ready = host && this.players.length >= 2, plays = me?.state === PLAYING;
+        const reserve = this.inGame && !practising && plays && !!me.team;
+        watch.draw();
+        screen.enable("button_speed", !!me && !watch.pending && !plays && !this.starting);
         screen.show("button_start", ready);
-        screen.show("button_practice", waiting && !ready);
+        screen.enable("button_start", !this.starting && !watch.pending);
+        screen.show("button_practice", waiting && !ready && !watch.own);
+        screen.show("group_my_result", this.inGame && me?.state === OUT && !practising);
+        screen.enable("my_result_button_practice", !watch.own);
         screen.show("button_practice_stop", practising);
-        screen.show("button_exit", !practising && (waiting || plays));
-        screen.enable("button_exit", waiting);
-        screen.show("button_exit_reserve", !practising && !waiting && !plays && !this.leaving);
-        screen.show("button_exit_cancel", !practising && !waiting && !plays && this.leaving);
+        screen.show("button_exit", !practising && !reserve);
+        screen.enable("button_exit", !plays);
+        screen.show("button_exit_reserve", reserve && !this.leaving);
+        screen.show("button_exit_cancel", reserve && this.leaving);
         screen.show("group_map_wnd", host && this.mapsOpen);
         screen.enable("button_mapselect", host);
         for (const team of TEAMS) screen.enable(`button_team${team}`, waiting);
@@ -368,7 +441,7 @@ export class Room {
         this.drawButtons();
         this.drawNumbers();
         this.drawNext(0);
-        this.drawLimit(this.useful?.hold ? NEVER : HOLDS);
+        this.drawLimit(this.lobby.day.hold ? NEVER : HOLDS);
         this.previews[0](null);
     }
 
@@ -378,6 +451,7 @@ export class Room {
 
     /** Only the host does. A map's number is its place after the kinds of random maps. */
     chooseMap(place) {
+        if (!this.isHost || this.inGame || this.starting) return;
         const count = RANDOM_MAPS.length + this.maps.length;
         place = this.mapPlace = (place + count) % count;
         this.screen.tile("map_wnd_title_noitem", place);
@@ -388,7 +462,13 @@ export class Room {
     showMap(name, random) {
         this.map = name;
         this.random = random;
-        for (const member of this.members) if (member) this.clear(member);
+        const index = this.maps.findIndex((map) => map.name === name);
+        this.mapPlace = random || (index < 0 ? 0 : RANDOM_MAPS.length + index);
+        this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        if (this.inGame) return;
+        for (const member of this.members) {
+            if (member && !(member === this.me && this.practising)) this.clear(member);
+        }
     }
 
     /** A field as it is before a game. */
@@ -412,12 +492,19 @@ export class Room {
         return maps[Math.floor(Math.random() * maps.length)].name;
     }
 
+    get players() {
+        return this.members.filter((one) => one && !this.watch.watches(one.seat));
+    }
+
     askToStart() {
-        const members = this.members.filter(Boolean), teams = new Set(members.map(({ team }) => team));
-        if (!this.isHost || this.playing.length || members.length < 2) return;
+        if (!this.isHost || this.inGame || this.play || this.starting || this.watch.pending) return;
+        if (this.players.length < 2) return;
+        const teams = new Set(this.players.map(({ team }) => team));
         if (teams.size > 1 && teams.has(0) || teams.size === 1 && !teams.has(0)) {
             return this.say(WRONG_TEAMS);
         }
+        this.starting = true;
+        this.drawButtons();
         this.send("Room_OrderTypeLetsGameStartTetris", {
             map: this.pickMap(), place: this.mapPlace, random: this.random,
             players: this.members.map((member) => member?.member ?? ""),
@@ -427,13 +514,18 @@ export class Room {
 
     // ---- A game
 
-    start({ map, players, teams }) {
+    start({ map, players, teams, place, random }) {
         this.hideResult();
-        this.practising = false;
+        if (this.practising) this.finish();
+        Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
+                              mapPlace: place, random, map });
+        this.watch.waiting = 0;
+        this.screen.show("group_nextclose_ani", false);
         for (const [seat, member] of this.members.entries()) {
             if (!member) continue;
             const plays = players.includes(member.member);
-            Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat], lines: 0 });
+            Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat],
+                                    lines: 0, combo: 0, rank: undefined, figures: null, change: 0 });
             member.field.fill(plays ? this.cellsOf(map) : []);
             member.board.draw(member.field);
             member.board.items.random.element.hidden = true;
@@ -441,7 +533,10 @@ export class Room {
         }
         this.say(STARTED);
         this.drawPlates();
-        this.level = 0;
+        this.participants = this.playing;
+        this.checkTimer = setTimeout(() => {
+            if (this.isHost) this.send("Room_OrderTypeGameInfoToS");
+        }, 3000);
         if (this.me.state === PLAYING) this.begin();
         this.drawButtons();
     }
@@ -449,28 +544,31 @@ export class Room {
     /** A game alone while one waits. Nobody else hears of it. */
     practise() {
         const { me } = this;
+        if (this.play || me.state === PLAYING || this.watch.own || this.starting) return;
+        this.hideResult();
         this.practising = true;
-        me.lines = 0;
-        me.field.fill(this.cellsOf(this.pickMap()));
-        me.board.draw(me.field);
+        const field = new Field();
+        field.fill(this.cellsOf(this.pickMap()));
+        me.board.draw(field);
         me.board.items.random.element.hidden = true;
-        this.level = 0;
         this.say(PRACTICE);
-        this.begin();
+        this.begin(field);
         this.drawButtons();
     }
 
     /** The countdown and the player's own game. */
-    begin() {
-        const { useful } = this;
-        this.play = new Play(this.me.field, this.events, useful?.hold ? NEVER : HOLDS);
-        this.play.level = this.level;
+    begin(field = this.me.field) {
+        const useful = this.lobby.day;
+        this.keys.releaseAll();
+        this.screen.show("group_nextclose_ani", false);
+        this.play = new Play(field, this.events, useful?.hold ? NEVER : HOLDS);
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;
         this.last = performance.now();
+        this.ticks = new Worker("ticks.js");
         this.ticks.onmessage = () => this.tick(performance.now());
-        this.open = 0;
+        this.open = NEXT;
         this.drawHold();
         this.drawNumbers();
         this.screen.items.hsv_start.animation.play(0, 1);
@@ -486,7 +584,7 @@ export class Room {
             if (this.countdown > 0) return;
             this.report("RoomOrderTypePostGameStartTetris");
             this.play.begin();
-            this.drawNext(NEXT);
+            if (!this.play) return;
         }
         this.time += time;
         if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
@@ -507,6 +605,7 @@ export class Room {
         const { me } = this;
         return {
             moved: () => this.drawPiece(),
+            next: () => this.drawNext(),
             held: () => this.drawHold(),
             landed: (piece, landing) => this.landed(me, piece, landing),
             stuck: (piece) => {
@@ -516,7 +615,8 @@ export class Room {
         };
     }
 
-    landed({ field, board }, piece, { rows, lines, spin, combo, kind }) {
+    landed({ board }, piece, { rows, lines, spin, combo, kind }) {
+        const { field } = this.play;
         this.keys.newPiece();
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
         board.showLanded(piece, rows);
@@ -537,19 +637,24 @@ export class Room {
             this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
             this.attack(more, BY_COMBO);
         }
-        this.addLines(this.me, lines.length);
+        if (this.practising) this.raiseLevel(this.play.tally.lines);
+        else {
+            this.me.combo = this.play.tally.combo;
+            this.addLines(this.me, lines.length);
+        }
         this.warn();
         this.drawNumbers();
-        this.drawNext();
     }
 
     /** The level goes by the player with the most lines. */
     addLines(member, lines) {
         member.lines += lines;
-        const level = levelOf(member.lines);
-        if (level <= this.level) return;
-        this.level = level;
-        if (!this.play) return;
+        if (!this.practising) this.raiseLevel(member.lines);
+    }
+
+    raiseLevel(lines) {
+        const level = levelOf(lines);
+        if (!this.play || level <= this.play.level) return;
         this.play.level = level;
         this.me.board.showLevel();
         sound("Levelup");
@@ -576,8 +681,9 @@ export class Room {
     }
 
     warn() {
-        const { field, board } = this.me;
-        board.warn(Array.from({ length: 10 }, (_, column) => field.at(column, 4)).some(Boolean));
+        if (!this.play) return;
+        const { field } = this.play;
+        this.me.board.warn(Array.from({ length: 10 }, (_, column) => field.at(column, 4)).some(Boolean));
     }
 
     /** The player's own game is over; the others hear how it was. */
@@ -586,7 +692,8 @@ export class Room {
         const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
         const minutes = Math.max(this.time, 1) / 60000;
         this.play = null;
-        this.ticks.onmessage = null;
+        this.keys.releaseAll();
+        this.ticks.terminate();
         this.screen.items.hsv_start.animation.stop();
         this.drawPiece();
         this.me.board.warn(false);
@@ -597,37 +704,61 @@ export class Room {
         if (!this.practising) return;
         this.practising = false;
         this.say(PRACTICE_OVER);
-        this.clear(this.me);
+        if (this.inGame) this.me.board.draw(this.me.field);
+        else this.clear(this.me);
         this.wait();
         playMusic(MUSIC.waiting);
     }
 
-    isOut(member, out) {
+    isOut(member, figures) {
         if (member.state !== PLAYING) return;
-        const place = this.playing.length;
-        member.state = OUT;
-        member.plate.tile("rank", place - 1);
-        member.plate.show("rank", true);
-        if (out && place > 1) {
+        Object.assign(member, { state: OUT, figures });
+        const { playing } = this;
+        if (figures.out && playing.length) {
             member.field.cells.forEach((cell, at, cells) => cells[at] = cell && GREY);
             member.board.draw(member.field);
             sound("retire");
         }
+        if (member === this.me) this.drawPersonal();
+        this.drawButtons();
         this.judge();
+    }
+
+    rank(member, rank) {
+        if (rank >= SEATS.length || member.rank === rank) return;
+        member.rank = rank;
+        member.plate.tile("rank", rank);
+        member.plate.show("rank", true);
+        if (member === this.me) this.send("Room_OrderTypeRankOfMeTetris", { rank });
     }
 
     /** The last one in, or the last team, has won. */
     judge() {
         const { me, playing } = this;
+        if (!this.inGame || !this.participants) return;
+        const sides = new Set(playing.map((one) => one.team || one));
+        for (const one of this.participants) {
+            if (one.state !== OUT || one.rank !== undefined || sides.has(one.team)) continue;
+            if (this.members[one.seat] === one) this.rank(one, sides.size);
+        }
+        if (!playing.length && this.isHost && this.participants.every((one) => one.team)) {
+            const lines = this.participants.reduce((sum, one) => sum + (one.figures?.lines ?? 0), 0);
+            if (lines <= this.participants.length) this.send("Room_OrderTypeAbnormalEndTetris");
+        }
         if (me?.state !== PLAYING || !this.play) return;
         if (playing.some((one) => one !== me && !(one.team && one.team === me.team))) return;
         this.finish();
     }
 
     end(reports) {
+        clearTimeout(this.checkTimer);
+        if (this.practising) this.finish();
+        this.inGame = false;
+        this.participants = null;
+        this.watch.waiting = 0;
         this.say(ENDED);
         this.play = null;
-        this.ticks.onmessage = null;
+        this.ticks?.terminate();
         for (const member of this.members) if (member) {
             const report = reports.find(({ member: name }) => name === member.member);
             member.state = WAITING;
@@ -637,13 +768,36 @@ export class Room {
                                     grade_name: report.grade_name });
         }
         this.drawPlates();
-        this.showResult(reports);
+        if (this.void || reports.some((row) => row.void)) {
+            this.say(5716);
+            this.hideResult();
+        } else this.showResult(reports);
+        this.void = false;
         playMusic(MUSIC.waiting);
         if (this.leaving) return this.leave();
         this.wait();
     }
 
     // ---- The board at the end of a game, the winner first
+
+    drawPersonal() {
+        const { figures, change } = this.me;
+        if (!figures) return;
+        const show = (name, number, length, first = 1) => {
+            const value = String(Math.min(Math.trunc(number), 10 ** length - 1)).padStart(length, "0");
+            for (let at = 0; at < length; at++) {
+                this.screen.tile("my_result_" + name + (first + at), Number(value[at]));
+            }
+        };
+        show("speed_", figures.speed * 100, 5, 0);
+        show("attackspeed_", figures.attack_speed * 100, 5, 0);
+        show("tetris_", figures.tetrises, 3);
+        show("combo_", figures.max_combo, 2);
+        show("tspin_", figures.tspins, 3);
+        show("level", Math.abs(change), 3);
+        this.screen.show("my_result_+", change >= 0);
+        this.screen.show("my_result_-", change < 0);
+    }
 
     showResult(reports) {
         const { screen } = this, own = reports.find(({ member }) => member === this.lobby.name);
@@ -680,7 +834,14 @@ export class Room {
 
     hideResult() {
         clearTimeout(this.resultTimer);
+        this.screen.items.result_mebox.animation.stop();
+        this.screen.items.ef_winlose.animation.stop();
         this.screen.show("group_result", false);
+        if (this.inGame) return;
+        for (const member of this.members) if (member) {
+            member.plate.show("rank", false);
+            this.clear(member);
+        }
     }
 
     /** The change of the rating in three digits, green or red. */
@@ -704,7 +865,7 @@ export class Room {
 
     drawPiece() {
         const { play, me } = this, piece = play?.piece;
-        me?.board.drawPiece(piece, piece && options.ghost ? me.field.landing(piece) : undefined);
+        me?.board.drawPiece(piece, piece && options.ghost ? play.field.landing(piece) : undefined);
     }
 
     /** Canvases for the held piece and the next ones, each with its place in the middle. */
@@ -756,7 +917,6 @@ export class Room {
         this.previews[0](held, left <= 0);
         this.drawDigits("hold_num", 4, holds.used);
         this.drawLimit(holds.most);
-        this.drawNext();
     }
 
     drawLimit(most) {
@@ -783,7 +943,7 @@ export class Room {
 
     drawNumbers() {
         this.drawDigits("my_number_line", 3, this.play?.tally.lines ?? 0);
-        this.drawDigits("my_number_speed_level", 2, (this.level ?? 0) + 1);
+        this.drawDigits("my_number_speed_level", 2, (this.play?.level ?? 0) + 1);
         if (!this.play) this.drawDigits("hold_num", 4, 0);
         this.drawTime();
     }

@@ -9,7 +9,7 @@ const [LOCK_TIME, MOST_DELAYS] = [500, 15];     // on the ground, and how often 
 export const NEXT = 6;
 
 export class Play {
-    /** `events` has a function for each thing that happens: moved, held, landed, stuck. */
+    /** `events` has a function for each thing that happens: next, moved, held, landed, stuck. */
     constructor(field, events, holds = 5) {
         this.field = field;
         this.events = events;
@@ -36,6 +36,7 @@ export class Play {
     next() {
         this.queue.push(this.draw());
         this.enter(this.queue.shift());
+        if (this.piece) this.events.next?.();
         this.mayHold = true;
     }
 

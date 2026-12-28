@@ -69,7 +69,10 @@ export class Lobby {
                 profile(own);
                 this.drawOwn();
             },
-            Channel_OrderTypeDayCntInfoTetrisToC: (day) => this.day = day,
+            Channel_OrderTypeDayCntInfoTetrisToC: (day) => {
+                this.day = day;
+                this.room?.drawPoints();
+            },
             Channel_GetMemberListToC: (list) => {
                 for (const member of list.members) {
                     members.set(member.member, { ...members.get(member.member), ...member });
@@ -128,6 +131,7 @@ export class Lobby {
             Channel_GaeaPrizeDataSvcKorToC: ({ event, value }) => {
                 if (event !== HAPPY_CUBES) return;
                 this.cubes = value;
+                this.room?.drawPoints();
                 this.screen.text("text_happycube_count", value);
             },
             Channel_BanishToC: ({ reason }) => this.dialogs.say(reason).then(this.leave),
@@ -188,6 +192,7 @@ export class Lobby {
         screen.get("ch_Channel_Room").prepend(view);
         this.roomRows = Array.from({ length: 10 }, () => new Screen(this.pack, row, left, top));
         for (const [index, { element }] of this.roomRows.entries()) {
+            element.hidden = true;          // wait for the room list
             element.style.left = `${index % 2 * ROW[0]}px`;
             element.onclick = ({ target }) => {
                 const number = this.roomRows[index].room;
@@ -463,6 +468,7 @@ export class Lobby {
 
     drawPoints(amount) {
         this.points = amount;
+        this.room?.drawPoints();
         this.screen.text("ch_CMyInfo_TP", `${amount.toLocaleString("en")}TP`);
     }
 

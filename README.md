@@ -10,10 +10,10 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 |---|---|
 | Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords |
-| Rooms | up to six players, maps, teams, chat, practising alone |
+| Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
 
-Not yet: items, race, survival, painting, watching, the shop, My Items, profiles, friends, invitations,
+Not yet: items, race, survival, painting, the shop, My Items, profiles, friends, invitations,
 most options, Single Mode. The buttons for them do nothing, and the client stays out of rooms of the
 other modes. [TODO.md](TODO.md) says how to do each of these.
 
@@ -70,7 +70,7 @@ settle.
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
-| `site/room.js`, `board.js` | a room and its players; a field as it is drawn |
+| `site/room.js`, `board.js`, `watch.js` | rooms, drawing the fields and watching games |
 | `site/play.js`, `rules.js`, `keys.js` | the player's own game; the rules and tables; the keys |
 | `site/net.js`, `codec.js` | the connection; the messages as bytes |
 | `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |
