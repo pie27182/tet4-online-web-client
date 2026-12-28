@@ -57,6 +57,16 @@ def main() -> None:
             for path in folder.rglob("*") if path.is_file()}
     out = Path(__file__).resolve().parent / "site" / "game"
     out.mkdir(exist_ok=True)
+    # The sign-in uses just these sprites before the lobby is downloaded.
+    images = "tet4/tet4channel/images/"
+    for name, path, frame in (
+            ("logo", images + "background/channelmainwndbg_1024.png", (44, 52, 200, 155)),
+            ("dialog", images + "dlg/popupnotice2.png", (0, 0, 360, 255)),
+            ("sky", "tet4/images/single/sg_back.png", (760, 43, 1017, 756))):
+        with Image.open(game[path]) as image:
+            image.crop(frame).save(out / f"{name}.webp", lossless=True)
+    if "common/images/tet4.ico" in game:
+        (out / "tet4.ico").write_bytes(game["common/images/tet4.ico"].read_bytes())
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}

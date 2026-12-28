@@ -22,6 +22,8 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 ## Host it
 
+Run the converter again when updating from a version without the sign-in pictures.
+
 For a public page on **HTTPS port 443**, follow [Deploy the web client](DEPLOY.md).
 Players open a link such as `https://play.example.org`. All channels use that same address.
 The steps below run a private copy on one computer.
