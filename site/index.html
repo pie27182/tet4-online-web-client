@@ -2,14 +2,16 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<meta name="viewport" content="width=1024">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tet4 Online</title>
+<link rel="icon" href="game/tet4.ico">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
 <body>
 <main id="game" lang="ko" hidden></main>
-<form id="account">
-    <h1>Tet4 Online</h1>
+<section id="entry" aria-label="Tet4 Online">
+<form id="account" novalidate>
+    <h1>Sign in</h1>
     <label>Account name
         <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username"
             title="3–12 lowercase letters, digits or underscores" autofocus>
@@ -23,18 +25,23 @@
         <label><input name="gender" type="radio" value="F"> Female</label>
     </div>
     <output></output>
-    <button value="login">Sign in</button>
-    <button type="button">Create an account</button>
+    <footer>
+        <button value="login">Sign in</button>
+        <button type="button">Create an account</button>
+    </footer>
 </form>
-<form id="nickname" hidden>
+<form id="nickname" hidden novalidate>
     <h1>Choose a nickname</h1>
     <label>Nickname
         <input name="nickname" required maxlength="12" autocomplete="off">
     </label>
     <small>Use 4–12 letters or digits. Each Korean syllable counts as two letters.</small>
     <output></output>
-    <button>Enter lobby</button>
-    <button type="button">Back to sign in</button>
+    <footer>
+        <button>Enter lobby</button>
+        <button type="button">Back to sign in</button>
+    </footer>
 </form>
+</section>
 </body>
 </html>
