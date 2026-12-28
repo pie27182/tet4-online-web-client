@@ -1,0 +1,153 @@
+// Scroll bars and windows with many lines of text, which work as those of the original.
+
+export function setFont(element, { size, bold, name, color, mode, outline, format }) {
+    const { style } = element;
+    style.font = `${bold ? "bold " : ""}${size}px/${size}px ${
+        name.endsWith("체") ? "var(--fixed)" : "var(--wide)"}`;
+    style.color = color;
+    style.textAlign = ["left", "center", "right"][format & 3];
+    if (mode === "Outline") {
+        style.textShadow = ["1px 0", "-1px 0", "0 1px", "0 -1px"].map((at) => `${at} ${outline}`);
+    } else if (mode === "Shadow") style.textShadow = `1px 1px ${outline}`;
+}
+
+/** A bar whose value goes from 0 to `most`. Its picture has four rows: the button up, what is
+ *  behind the thumb, the thumb and the button down; and the states of a button across. */
+export class ScrollBar {
+    constructor({ size: [, length], range }, element, address, [, , width, height]) {
+        const part = this.height = height / 4;
+        const add = (row, at) => {
+            const button = document.createElement("button"), { style } = button;
+            button.className = "press";
+            style.setProperty("--picture", `url(${address})`);
+            style.setProperty("--width", `${width / 4}px`);
+            style.setProperty("--height", `${part}px`);
+            style.setProperty("--row", row);
+            style.width = `${width / 4}px`;
+            style.height = `${part}px`;
+            style.top = `${at}px`;
+            element.append(button);
+            return button;
+        };
+        element.style.overflow = "hidden";
+        this.element = element;
+        this.way = length - 3 * part;       // of the thumb
+        this.changed = () => {};
+        for (let at = part; at < length - part; at += part) {
+            add(1, at).onclick = ({ clientY }) => {
+                const above = clientY < this.thumb.getBoundingClientRect().top;
+                this.move(this.value + (above ? -this.page : this.page));
+            };
+        }
+        add(0, 0).onclick = () => this.move(this.value - this.step);
+        add(3, length - part).onclick = () => this.move(this.value + this.step);
+        this.thumb = add(2, part);
+        this.thumb.onpointerdown = (press) => {
+            const from = this.value, scale = element.getBoundingClientRect().height / length;
+            this.thumb.setPointerCapture(press.pointerId);
+            this.thumb.onpointermove = ({ clientY }) => this.move(
+                from + (clientY - press.clientY) / scale / this.way * this.most);
+        };
+        this.thumb.onpointerup = () => this.thumb.onpointermove = null;
+        this.wheel(element);
+        this.range(range?.[1] ?? 0, 1, range?.[2]);
+    }
+
+    range(most, step = 1, page = 10) {
+        Object.assign(this, { most: Math.max(most, 0), step, page });
+        this.move(this.value ?? 0);
+    }
+
+    move(value) {
+        const before = this.value;
+        this.value = Math.min(Math.max(value, 0), this.most);
+        this.thumb.style.top = `${this.height + this.way * (this.value / this.most || 0)}px`;
+        if (this.value !== before) this.changed(this.value);
+    }
+
+    /** From now on the mouse wheel over this element moves the bar, too. */
+    wheel(element) {
+        element.addEventListener("wheel", ({ deltaY }) => {
+            this.move(this.value + Math.sign(deltaY) * this.step);
+        }, { passive: true });
+    }
+}
+
+/** A bar with a thumb to pull. Its picture is full above and empty below. */
+export class SlideBar {
+    constructor({ size: [length], range: [, most] }, element, picture, thumb, [, , width, height]) {
+        const add = (address) => {
+            const part = document.createElement("div");
+            part.style.backgroundImage = `url(${address})`;
+            part.style.height = `${height}px`;
+            element.append(part);
+            return part;
+        };
+        const empty = add(picture);
+        empty.style.width = `${length}px`;
+        empty.style.backgroundPositionY = `${-height}px`;
+        Object.assign(this, { full: add(picture), thumb: add(thumb), way: length - width / 4, most });
+        this.thumb.style.width = `${width / 4}px`;
+        this.changed = () => {};
+        element.style.height = `${height}px`;
+        element.onpointerdown = (event) => {
+            element.setPointerCapture(event.pointerId);
+            element.onpointermove = ({ clientX }) => {
+                const { left, width: shown } = element.getBoundingClientRect();
+                const x = (clientX - left) / shown * length - width / 8;
+                this.move(Math.round(Math.min(Math.max(x / this.way, 0), 1) * most));
+                this.changed(this.value);
+            };
+            element.onpointermove(event);
+        };
+        element.onpointerup = () => element.onpointermove = null;
+    }
+
+    move(value) {
+        this.value = value;
+        const x = this.way * value / this.most;
+        this.thumb.style.left = `${x}px`;
+        this.full.style.width = `${x + 4}px`;
+    }
+}
+
+export class TextWindow {
+    constructor({ size: [, height], space = 0, fonts }, element, bar) {
+        this.fonts = fonts;
+        this.bar = bar;
+        this.lines = document.createElement("div");
+        this.lines.className = "lines";
+        this.row = fonts[0].size + space;
+        this.rows = Math.floor(height / this.row);
+        element.prepend(this.lines);
+        if (!bar) return;
+        bar.changed = (value) => this.lines.scrollTop = Math.round(value) * this.row;
+        bar.wheel(this.lines);
+        new ResizeObserver(() => this.toEnd()).observe(this.lines);     // when it is shown
+    }
+
+    /** One more line, or several, in one of the window's fonts; the last ones are seen. */
+    add(text, font = 0) {
+        const line = document.createElement("div");
+        setFont(line, this.fonts[font]);
+        line.style.lineHeight = `${this.row}px`;
+        line.textContent = text;
+        this.lines.append(line);
+        if (this.lines.childElementCount > MOST_LINES) this.lines.firstChild.remove();
+        this.toEnd();
+    }
+
+    clear() {
+        this.lines.replaceChildren();
+        this.toEnd();
+    }
+
+    toEnd() {
+        const last = this.lines.lastChild;
+        const rows = last ? (last.offsetTop + last.offsetHeight) / this.row : 0;
+        this.bar?.range(rows - this.rows);
+        this.bar?.move(this.bar.most);
+    }
+}
+
+const MOST_LINES = 200;
