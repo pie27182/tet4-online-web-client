@@ -14,8 +14,8 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
 - **Music:** `TE_BG` "hurryup" while the alarm of the own field is on (`Board.warn`). Which track the
   original picks for a game: not read yet.
 - **Launcher controls:** custom bindings and DAS, ARR and SDF from the desktop launcher.
-- **Maps tab:** a list of the maps, with their kind (`kind`: 1 신규, 2 추천, 3 인기) and level. So far only
-  the arrows choose. When the tips change by themselves: not read yet.
+- **Maps and tips:** the no-item maps all have level 0. Check the level display in other modes
+  and when the tips change by themselves.
 
 ## 2. Games with items (아이템전)
 

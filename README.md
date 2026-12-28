@@ -61,7 +61,7 @@ settle.
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
-| `site/room.js`, `board.js`, `watch.js` | rooms, drawing the fields and watching games |
+| `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
 | `site/play.js`, `rules.js`, `keys.js` | the player's own game; the rules and tables; the keys |
 | `site/net.js`, `codec.js` | the connection; the messages as bytes |
 | `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |

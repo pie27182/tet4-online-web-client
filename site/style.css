@@ -38,6 +38,8 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 .press:hover:active { --state: 3; }
 .press:disabled { --state: 1; }
 .press.checked { --checked: 4; }
+#game .map-choice { text-align: left; font: 12px/15px var(--wide); color: white; }
+.map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
 #game .Text, #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
 #game .modal::before {                      /* nothing behind a dialog can be clicked */
