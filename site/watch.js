@@ -71,15 +71,14 @@ export class Watch {
     }
 }
 
-// Tet4.exe 0x4260c0 tests byte 0x1b1, serialized as field 5 at 0x431350. Despite its
-// name in messages.txt, the last byte ("to") is the player's best chain of clears.
-export function snapshot(member, target, playing, inGame) {
+/** A player's state and field, for the one in the seat `to`. */
+export function snapshot(member, to, playing, inGame) {
     const { field, team, rank = 255, lines, combo = 0 } = member;
     return {
-        _1: Number(playing), _2: Number(inGame), _3: team, _5: target,
+        _1: Number(playing), _2: Number(inGame), _3: team, to,
         _6: new Uint8Array(12),             // item slots
         _7: playing ? field.cells.subarray(200) : new Uint8Array(200),
         _8: playing ? field.cells.subarray(0, 200) : new Uint8Array(200),
-        _11: rank, _12: lines, to: combo,
+        _11: rank, _12: lines, _13: combo,
     };
 }

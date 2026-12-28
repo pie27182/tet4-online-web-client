@@ -22,45 +22,27 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 ## Host it
 
-Run the converter again when updating from a version without the sign-in pictures.
-
-For a public page on **HTTPS port 443**, follow [Deploy the web client](DEPLOY.md).
-Players open a link such as `https://play.example.org`. All channels use that same address.
-The steps below run a private copy on one computer.
-
 The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
 a folder with the original client, and Python 3.10 or later.
 
-1. Convert the game's files, once (it takes a few seconds):
+1. Convert the game's files, once, and again after an update that changes `convert.py` (it takes a few
+   seconds):
 
    ```bash
    python3 -m pip install pillow
    python3 convert.py /path/to/the/game
    ```
 
-2. With the two repositories next to each other, start the server in its own terminal.
+2. Start the server with them, and open `http://localhost:8080`:
 
    ```bash
-   cd ../tet4-server
-   python3 -m tet4server --db tet4.db
+   cd /path/to/tet4-server
+   python3 -m tet4server --db tet4.db --web /path/to/tet4-online-web-client/site
    ```
 
-3. In the web client's folder, start the local page and open `http://127.0.0.1:3000`.
-
-   ```bash
-   python3 -m pip install aiohttp
-   python3 serve.py
-   ```
-
-   This uses the server's own Python modules and listens on loopback only. If you run
-   several channels, pass the same `--channels` count to both commands.
-
-For versions of tet4-server with built-in web support, steps 2 and 3 can be replaced by
-one command in the server's folder. Open `http://localhost:8080`.
-
-```bash
-python3 -m tet4server --web /path/to/tet4-online-web-client/site
-```
+There is no second program: the server gives out the page and takes the players of all channels at this
+one address. It has to know `--web`, which came after version 0.2.1. For the public, with HTTPS, see
+"Browsers" in its [deployment guide](https://github.com/pie27182/tet4-server/blob/main/docs/DEPLOY.md).
 
 The game's files belong to their owners. Whether you may offer them on a public site is for you to
 settle.

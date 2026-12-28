@@ -11,6 +11,7 @@ import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes } from "./sound.js";
 import { Watch, snapshot } from "./watch.js";
 
+const ticks = new Worker("ticks.js");       // one for all games: none has to wait for it
 const SEATS = [0, 1, 2, 3, 4, 5];
 const [NO_LIMIT, HOLD_LIMITS] = [0, [0, 5, 6, 7]];          // tiles of the number of holds
 const RANDOM_MAPS = [[], [0, 1, 2, 3], [1, 3], [2, 3]];     // the kinds in a random choice
@@ -37,9 +38,8 @@ const CLEARED = {                           // and those of cleared lines, with 
 const [GARBAGE_TEXT, COMBO_TEXT, BY_COMBO] = [5705, 5101, 0x80];
 
 export class Room {
-    constructor(pack, lobby, exit) {
+    constructor(pack, lobby) {
         this.lobby = lobby;
-        this.exit = exit;                   // called once the player has left
         this.screen = new Screen(pack, pack.screens.room);
         this.boards = SEATS.map((at) => new Board(
             this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
@@ -62,12 +62,11 @@ export class Room {
         this.members = SEATS.map(() => null);
         this.channel = new Connection(game_port, this.handlers, () => this.close());
         try {
-            await this.channel.ready;
             const { result } = await this.channel.ask("Room_EnterRoomToS",
                 { room, member: this.lobby.name, role: PLAYER }, "Room_EnterRoomToC");
             if (result) return this.close();
         } catch {
-            return false;                   // the socket's close handler has left the room
+            return false;                   // the connection has ended, and the room with it
         }
         this.drawHead();
         this.drawPoints();
@@ -83,12 +82,12 @@ export class Room {
         clearTimeout(this.resultTimer);
         clearTimeout(this.checkTimer);
         for (const item of Object.values(this.screen.items)) item.animation?.stop();
-        this.ticks?.terminate();
+        ticks.postMessage(false);
         removeEventListener("keydown", this.pressed);
         removeEventListener("keyup", this.released);
         removeEventListener("blur", this.gone);
         this.screen.element.remove();
-        this.exit();
+        this.lobby.leftRoom();
     }
 
     get handlers() {
@@ -203,9 +202,9 @@ export class Room {
                   snapshot(this.me, target, this.me.state === PLAYING, this.inGame));
     }
 
-    receive(who, { _1: playing, _3: team, _5: target, _7: visible, _8: hidden,
-                   _11: rank, _12: lines, to: combo }) {
-        if (target !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
+    receive(who, { _1: playing, _3: team, to, _7: visible, _8: hidden,
+                   _11: rank, _12: lines, _13: combo }) {
+        if (to !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
         this.setTeam(who.seat, team);
         if (!this.inGame) return;
         if (playing) {
@@ -324,7 +323,7 @@ export class Room {
         const { title, options: rules } = this.lobby.rooms.get(this.number);
         if (!rules) return;
         this.rules = rules;
-        this.screen.text("room_id", this.lobby.channelName);
+        this.screen.text("room_id", this.lobby.arena);
         this.screen.text("room_title", `${this.number}번 : ${title}`);
         this.screen.tile("room_mode", Math.max("NPS".indexOf(rules[5]), 0));
         this.screen.tile("game_mode", "YNRSH".indexOf(rules[0]));
@@ -566,8 +565,8 @@ export class Room {
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;
         this.last = performance.now();
-        this.ticks = new Worker("ticks.js");
-        this.ticks.onmessage = () => this.tick(performance.now());
+        ticks.onmessage = () => this.tick(performance.now());
+        ticks.postMessage(true);
         this.open = NEXT;
         this.drawHold();
         this.drawNumbers();
@@ -693,7 +692,7 @@ export class Room {
         const minutes = Math.max(this.time, 1) / 60000;
         this.play = null;
         this.keys.releaseAll();
-        this.ticks.terminate();
+        ticks.postMessage(false);
         this.screen.items.hsv_start.animation.stop();
         this.drawPiece();
         this.me.board.warn(false);
@@ -758,7 +757,7 @@ export class Room {
         this.watch.waiting = 0;
         this.say(ENDED);
         this.play = null;
-        this.ticks?.terminate();
+        ticks.postMessage(false);
         for (const member of this.members) if (member) {
             const report = reports.find(({ member: name }) => name === member.member);
             member.state = WAITING;
