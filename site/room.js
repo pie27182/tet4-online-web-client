@@ -45,7 +45,7 @@ export class Room {
             this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
         this.plates = SEATS.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
-        this.keys = new Keys((action) => this.act(action));
+        this.keys = new Keys((action) => this.act(action), options);
         this.watch = new Watch(this);
         this.previews = this.makePreviews();
         this.makeButtons();
@@ -332,13 +332,26 @@ export class Room {
     makeButtons() {
         const { screen } = this;
         for (const name of HIDDEN) screen.show(name, false);
-        screen.radio(Object.keys(TABS), (tab) => screen.showOnly(Object.values(TABS), TABS[tab]));
+        screen.radio(Object.keys(TABS), (tab) => {
+            screen.showOnly(Object.values(TABS), TABS[tab]);
+            screen.show("pop_keysetting", tab === "tab_keysetting");
+        });
         screen.check(Object.keys(TABS), "tab_tip");
         screen.showOnly(Object.values(TABS), "group_tip");
         screen.show("map_bossman");
         screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
         screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
         screen.show("tab_myrecord", false);
+        const pads = ["radio_keysetting_A", "radio_keysetting_B", "radio_keysetting_C"];
+        screen.check(pads, pads[options.numpad]);
+        screen.tile("pop_keysetting", options.numpad);
+        screen.radio(pads, (name) => {
+            this.keys.releaseAll();
+            choose({ numpad: pads.indexOf(name) });
+            screen.tile("pop_keysetting", options.numpad);
+            screen.show("pop_keysetting");
+        });
+        screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
         for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
         screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
         for (const [name, option] of Object.entries(SLIDERS)) {
@@ -978,7 +991,8 @@ const DONE = { left: "move", right: "move", down: "softdrop",
                hold: "hold" };
 const FAILED = { left: "movefail", right: "movefail", hold: "holdfail",
                  clockwise: "movefail", counterclockwise: "movefail" };
-const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bgm: "music" };
+const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bgm: "music",
+                checkbox_rota: "reverse" };
 const SLIDERS = { slide_bgm: "musicVolume", slide_effect: "effectsVolume" };
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_map: "group_map",
                tab_keysetting: "group_keysetting" };

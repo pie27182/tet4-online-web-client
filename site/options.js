@@ -1,6 +1,7 @@
 // What the player has chosen, kept in this browser.
 
 export const options = {
+    numpad: 0, reverse: false,
     ghost: true, music: true, musicVolume: 100, effects: true, effectsVolume: 100,
     ...JSON.parse(localStorage.options ?? "{}"),
 };
