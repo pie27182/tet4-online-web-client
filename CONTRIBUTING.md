@@ -28,6 +28,8 @@ This client loads that same file, so there is no second list to keep.
 
 ## Before a pull request
 
+Run `node --test test/*.mjs` with Node 22.12 or newer for the game checks. No install step is needed.
+
 1. Play it in two browser windows with two accounts of your own server.
 2. If messages have changed, play it beside the original client, too, and compare both screens: fields,
    garbage, results.
