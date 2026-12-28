@@ -1,8 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Play, NEXT } from "../site/play.js";
+import { Keys } from "../site/keys.js";
 import { Field } from "../site/rules.js";
 import { Watch, snapshot } from "../site/watch.js";
+
+test("numpad layouts and the reverse option follow the room's key chart", () => {
+    const options = {}, actions = [], keys = new Keys((action) => actions.push(action), options);
+    const tap = (code) => {
+        keys.press({ code });
+        keys.release({ code });
+        return actions.pop();
+    };
+    assert.equal(tap("Numpad5"), "counterclockwise");
+    assert.equal(tap("Numpad8"), "clockwise");
+    options.numpad = 1;
+    assert.equal(tap("Numpad5"), "clockwise");
+    assert.equal(tap("Numpad8"), "drop");
+    options.numpad = 2;
+    assert.equal(tap("Numpad4"), undefined);
+    assert.equal(tap("Numpad7"), "counterclockwise");
+    options.reverse = true;
+    assert.equal(tap("Numpad7"), "clockwise");
+    assert.equal(tap("KeyX"), "counterclockwise");
+    assert.equal(tap("ArrowLeft"), "left");
+});
 
 test("the first hold and a drop advance the preview, swapping does not", () => {
     const seen = [];

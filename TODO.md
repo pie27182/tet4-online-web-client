@@ -13,8 +13,7 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
   `Room_GaeaGameValueSvcKorToS` "HappyCubeEvent".
 - **Music:** `TE_BG` "hurryup" while the alarm of the own field is on (`Board.warn`). Which track the
   original picks for a game: not read yet.
-- **Keys tab:** numpad A is what `keys.js` has. B: 5 turns clockwise, 8 drops. C: 1–6 are the items, 7
-  and 9 turn. What the box for the reversed turn changes: not read yet.
+- **Launcher controls:** custom bindings and DAS, ARR and SDF from the desktop launcher.
 - **Maps tab:** a list of the maps, with their kind (`kind`: 1 신규, 2 추천, 3 인기) and level. So far only
   the arrows choose. When the tips change by themselves: not read yet.
 

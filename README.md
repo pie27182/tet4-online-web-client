@@ -11,6 +11,7 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
+| Controls | numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
 
 Not yet: items, race, survival, painting, the shop, My Items, profiles, friends, invitations,
