@@ -34,6 +34,9 @@ export class Lobby {
         this.makeMembers();
         this.makeChat();
         this.makeButtons();
+        const keys = this.screen.get("ch_channel_ad_img");
+        keys.lang = "en";
+        keys.textContent = "← →  Move     ↓  Soft drop     Space  Drop     Z / X  Rotate     C  Hold     G  Ghost";
     }
 
     /** What the original has hidden at first. */

@@ -1,7 +1,7 @@
 # tet4-online-web-client
 
-A browser client for [tet4-server](https://github.com/pie27182/tet4-server), the server of the 2012
-Hangame Tetris (`Tet4.exe` 1.3.4). Open the page, sign in, play: in the same rooms and by the same
+A browser client for [tet4-server](https://github.com/pie27182/tet4-server) and the 2012 game
+(`Tet4.exe` 1.3.4). Open the page, sign in and play in the same rooms and by the same
 messages as the players with the Windows client. Plain JavaScript, no framework, no build step.
 
 ## What works
@@ -24,6 +24,10 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
 a folder with the original client, and Python 3.10 or later.
+
+Convert locally and deploy only `site/`. The converter leaves the original game intact, removes
+the old service logo from five backgrounds and omits the animated ad and obsolete service notices.
+Replace old deployments with a fresh conversion so stale images are not served.
 
 1. Convert the game's files, once, and again after an update that changes `convert.py` (it takes a few
    seconds):
