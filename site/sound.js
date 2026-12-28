@@ -29,15 +29,34 @@ export async function play(name) {
     source.start();
 }
 
-let music, wanted;
+let music, wanted, alarm, warning = false;
 
-/** Plays a file of game/music over and over; without a name there is silence. */
+/** Plays a file of game/music over and over. Without a name there is silence. */
 export function playMusic(name) {
     if (name === wanted) return;
     wanted = name;
     if (music) fade(music);
     music = name && Object.assign(new Audio(`game/music/${name}`), { loop: true });
     setVolumes();
+}
+
+/** A separate stream, gated by effects and played at music volume, like Tet4. */
+export function warn(on) {
+    if (on === warning) return;
+    warning = on;
+    updateAlarm();
+}
+
+function updateAlarm() {
+    if (warning && options.effects) {
+        alarm ??= new Audio("game/music/te_bg_hurryup");
+        alarm.loop = true;
+        alarm.volume = options.musicVolume / 100;
+        if (alarm.paused) alarm.play().catch(() => {});
+    } else if (alarm) {
+        alarm.pause();
+        alarm.currentTime = 0;
+    }
 }
 
 function fade(last) {
@@ -52,6 +71,7 @@ function fade(last) {
 /** As the options say. */
 export function setVolumes() {
     if (effects) effects.gain.value = options.effects ? options.effectsVolume / 100 : 0;
+    updateAlarm();
     if (!music) return;
     music.volume = options.musicVolume / 100;
     if (options.music) music.play().catch(() => {});
