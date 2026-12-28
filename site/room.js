@@ -9,7 +9,7 @@ import { choose, options } from "./options.js";
 import { NEXT, Play } from "./play.js";
 import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
-import { play as sound, playMusic, setVolumes } from "./sound.js";
+import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
 import { Watch, snapshot } from "./watch.js";
 
 const ticks = new Worker("ticks.js");       // one for all games: none has to wait for it
@@ -78,6 +78,8 @@ export class Room {
     }
 
     close() {
+        warn(false);
+        playMusic();
         this.channel.close();
         this.watch.reset();
         clearTimeout(this.resultTimer);
@@ -708,7 +710,10 @@ export class Room {
     warn() {
         if (!this.play) return;
         const { field } = this.play;
-        this.me.board.warn(Array.from({ length: 10 }, (_, column) => field.at(column, 4)).some(Boolean));
+        let column = 0;
+        while (column < 10 && !field.at(column, 4)) column++;
+        this.me.board.warn(column < 10);
+        warn(column < 10);
     }
 
     /** The player's own game is over; the others hear how it was. */
@@ -722,6 +727,7 @@ export class Room {
         this.screen.items.hsv_start.animation.stop();
         this.drawPiece();
         this.me.board.warn(false);
+        warn(false);
         this.report("Room_OrderTypeIWillDieTetris", {
             out: 1, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
             time: Math.round(this.time), speed: lines / minutes, attack_speed: attacks / minutes,
@@ -995,9 +1001,18 @@ export class Room {
 
 const PLAYER = "v4e";                       // a role in the room
 const MUSIC = {
-    waiting: "te_bg_title_01_tetris2008_ar",
-    game: ["te_bg_multi_01", "te_bg_multi_02", "te_bg_multi_03", "te_bg_multi_10_kalinka",
-           "te_bg_multi_14_fallingblocks", "te_bg_multi_15_karobayniki"],
+    waiting: "te_bg_daegi",
+    // The nineteen slots of Tet4's multiplayer draw, including four single-player tracks.
+    game: [
+        "te_bg_multi_03_togettetris_mr", "te_bg_multi_05_rollingblocks", "te_bg_multi_07_goodtime_ar",
+        "te_bg_multi_08_changethegame_mr", "te_bg_multi_09_step_mr", "te_bg_multi_10_kalinka",
+        "te_bg_multi_11_fillmeup_ar", "te_bg_multi_03_togettetris_ar",
+        "te_bg_multi_01", "te_bg_multi_02", "te_bg_multi_03",
+        "te_bg_single_02_fallingstar_mr", "te_bg_single_04_yayayaya_mr",
+        "te_bg_single_06_katsusha", "te_bg_single_12_lastkiss_mr",
+        "te_bg_multi_13_lonelytime", "te_bg_multi_14_fallingblocks",
+        "te_bg_multi_15_karobayniki", "te_bg_multi_16_rollingblocks2",
+    ],
 };
 const DONE = { left: "move", right: "move", down: "softdrop",
                clockwise: "rotate_right", counterclockwise: "rotate_left",

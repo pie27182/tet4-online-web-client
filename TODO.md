@@ -11,8 +11,8 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
   for a lower one. The bonus digits and the bar of the board are empty, too.
 - **Happy Cube:** with a new bag, by chance, the O of that bag is the cube; two lines at once with it →
   `Room_GaeaGameValueSvcKorToS` "HappyCubeEvent".
-- **Music:** `TE_BG` "hurryup" while the alarm of the own field is on (`Board.warn`). Which track the
-  original picks for a game: not read yet.
+- **Music:** find when the game sets the one-shot override at GameInfo + 0x214
+  for track six. The ordinary draw has 19 slots.
 - **Launcher controls:** custom bindings and DAS, ARR and SDF from the desktop launcher.
 - **Maps and tips:** the no-item maps all have level 0. Check the level display in other modes
   and when the tips change by themselves.

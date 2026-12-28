@@ -105,7 +105,8 @@ def main() -> None:
     sounds = {path.stem.lower(): path.read_bytes() for name, path in sorted(game.items())
               if name.endswith(".hso")}                         # they are Ogg, MP3 and WAV files
     (out / "music").mkdir(exist_ok=True)
-    for name in [name for name in sounds if len(sounds[name]) > MUSIC]:
+    loops = {"te_bg_daegi", "te_bg_hurryup"}
+    for name in [name for name, data in sounds.items() if len(data) > MUSIC or name in loops]:
         (out / "music" / name).write_bytes(sounds.pop(name))
     write_pack(out / "sounds.pack", {}, {name: (data,) for name, data in sounds.items()})
 
