@@ -1,0 +1,183 @@
+// The original's animations: pictures that move, turn, grow and fade. convert.py has read them:
+// each has parts, a part has layers, and a layer keys for its motions, [step, way, values...].
+
+const WAYS = [                              // from the values of one key to those of the next
+    (share) => share,
+    (share) => 1 - Math.cos(share * Math.PI / 2),
+    (share) => Math.sin(share * Math.PI / 2),
+    (share) => share ** 2,
+    (share) => 1 - (1 - share) ** 2,
+    (share) => share ** 3,
+    (share) => 1 - (1 - share) ** 3,
+];
+const BLENDS = { 2: "lighter", 7: "screen", 9: "lighten" };
+
+const running = new Set();                  // functions to call for every picture on the monitor
+
+function tick(time) {
+    for (const each of running) each(time);
+    if (running.size) requestAnimationFrame(tick);
+}
+
+export function eachFrame(action) {
+    if (!running.size) requestAnimationFrame(tick);
+    running.add(action);
+}
+
+/** The values of a layer's motion at this step. */
+function at(layer, motion, step) {
+    const keys = layer.motions[motion] ?? [];
+    let last = keys.length;
+    while (last && keys[last - 1][0] > step) last--;
+    if (!last) return layer[motion];
+    const [begin, way, ...values] = keys[last - 1], next = keys[last];
+    if (way < 0 || !next) return values;
+    const share = WAYS[way]((step - begin) / (next[0] - begin)), rest = 1 - share;
+    if (values.length === 6) {              // a Bézier curve, with its two points between
+        return [0, 1].map((i) => rest ** 3 * values[i] + 3 * rest ** 2 * share * values[2 + i]
+            + 3 * rest * share ** 2 * values[4 + i] + share ** 3 * next[2 + i]);
+    }
+    return values.map((value, i) => value + (next[2 + i] - value) * share);
+}
+
+export class Animation {
+    /** In an element, or without one: then `draw` puts it into a picture of the caller's. */
+    constructor(pack, name, element) {
+        Object.assign(this, pack.animations[name]);
+        this.pack = pack;
+        this.name = name;
+        this.element = element;
+    }
+
+    /** Its pictures, once they are decoded. */
+    load() {
+        return this.pictures ??= Promise.all(this.pivots.map((_, number) =>
+            createImageBitmap(this.pack.file(`${this.name}/${number}`)))).then(
+            (pictures) => this.pictures = pictures);
+    }
+
+    draw(context, part, step, left = 0, top = 0) {
+        for (const layer of part.layers) {
+            const state = this.state(layer, step);
+            if (!state) continue;
+            context.save();
+            context.globalAlpha *= state.alpha;
+            context.globalCompositeOperation = state.blend;
+            context.translate(left + state.x, top + state.y);
+            context.rotate(state.rotation);
+            context.scale(state.width, state.height);
+            context.drawImage(state.picture, state.left, state.top);
+            context.restore();
+        }
+    }
+
+    /** How a layer looks at this step; nothing if it cannot be seen. */
+    state(layer, step) {
+        const [number, until] = at(layer, "picture", Math.floor(step));
+        const picture = this.pictures[number];
+        if (!layer.shown || !picture || until >= 0 && until < Math.floor(step)) return null;
+        const [x, y] = at(layer, "place", step), [width, height] = at(layer, "scale", step);
+        const [pivotX, pivotY] = at(layer, "pivot", step), [effect, alpha] = at(layer, "look", step);
+        return {
+            picture, x, y, width,
+            height: (at(layer, "height", step) ?? [height])[0],
+            rotation: at(layer, "rotation", step)[0],
+            left: this.pivots[number][0] - pivotX, top: this.pivots[number][1] - pivotY,
+            alpha: alpha / 255, blend: BLENDS[effect] ?? "source-over",
+        };
+    }
+
+    /** The rectangle that all its parts stay in. */
+    bounds() {
+        const xs = [0], ys = [0];
+        for (const { steps, layers } of this.parts) for (let step = 0; step < steps; step++) {
+            for (const layer of layers) {
+                const state = this.state(layer, step);
+                if (!state) continue;
+                const { picture, left, top, rotation } = state;
+                const cos = Math.cos(rotation), sin = Math.sin(rotation);
+                for (const x of [left * state.width, (left + picture.width) * state.width]) {
+                    for (const y of [top * state.height, (top + picture.height) * state.height]) {
+                        xs.push(state.x + x * cos - y * sin);
+                        ys.push(state.y + x * sin + y * cos);
+                    }
+                }
+            }
+        }
+        const left = Math.floor(Math.min(...xs)), top = Math.floor(Math.min(...ys));
+        return [left, top, Math.ceil(Math.max(...xs)) - left, Math.ceil(Math.max(...ys)) - top];
+    }
+
+    part(which) {
+        return this.parts.find(({ name }) => name === which) ?? this.parts[which] ?? this.parts[0];
+    }
+
+    /** Plays a part in the element, `times` over (0: until it is stopped), and then hides it.
+     *  `from`: where to begin; `wait`: how long before; `stay`: the end is seen on. */
+    async play(which = this.first, times = 0, { from = 0, wait = 0, stay = false } = {}) {
+        this.stop();
+        const part = this.part(which), begin = performance.now() + wait - from;
+        const frame = this.running = (time) => {
+            const step = Math.max(0, time - begin) / part.step;
+            const over = times && step >= times * part.steps;
+            context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            if (time >= begin + from) this.draw(context, part,
+                over ? part.steps - 1 : step % part.steps, -this.left, -this.top);
+            if (over && stay) running.delete(frame);
+            else if (over) this.stop();
+        };
+        await this.load();
+        if (this.running !== frame) return;
+        if (!this.canvas) this.makeCanvas();
+        const context = this.canvas.getContext("2d");
+        this.element.hidden = false;
+        eachFrame(frame);
+    }
+
+    makeCanvas() {
+        const [left, top, width, height] = this.bounds();
+        this.left = left;
+        this.top = top;
+        this.canvas = Object.assign(document.createElement("canvas"), { width, height });
+        this.canvas.style.translate = `${left}px ${top}px`;
+        this.element.append(this.canvas);
+    }
+
+    stop() {
+        running.delete(this.running);
+        this.running = null;
+        this.element.hidden = true;
+    }
+}
+
+/** Short animations here and there over one place, all of them on one canvas. */
+export class Effects {
+    constructor(owner, left, top, width, height) {
+        this.canvas = Object.assign(document.createElement("canvas"), { width, height });
+        this.canvas.style.left = `${left}px`;
+        this.canvas.style.top = `${top}px`;
+        this.context = this.canvas.getContext("2d");
+        this.context.translate(-left, -top);
+        this.area = [left, top, width, height];
+        this.playing = new Set();
+        this.frame = (time) => this.draw(time);
+        owner.prepend(this.canvas);
+    }
+
+    async add(animation, which, x, y, from = 0) {
+        const begin = performance.now() - from;
+        await animation.load();
+        this.playing.add({ animation, part: animation.part(which), x, y, begin });
+        eachFrame(this.frame);
+    }
+
+    draw(time) {
+        this.context.clearRect(...this.area);
+        for (const one of this.playing) {
+            const { animation, part, x, y, begin } = one, step = (time - begin) / part.step;
+            if (step >= part.steps) this.playing.delete(one);
+            else animation.draw(this.context, part, Math.max(step, 0), x, y);
+        }
+        if (!this.playing.size) running.delete(this.frame);
+    }
+}

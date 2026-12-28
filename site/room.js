@@ -1,0 +1,862 @@
+// A room: its players and their fields, the chat, and the games that are played there. Each
+// player's client plays that player's own game and tells the others what happens in it.
+
+import { Board, GREY } from "./board.js";
+import { Keys } from "./keys.js";
+import { Connection } from "./net.js";
+import { choose, options } from "./options.js";
+import { NEXT, Play } from "./play.js";
+import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
+import { Screen } from "./screen.js";
+import { play as sound, playMusic, setVolumes } from "./sound.js";
+
+const SEATS = [0, 1, 2, 3, 4, 5];
+const [NO_LIMIT, HOLD_LIMITS] = [0, [0, 5, 6, 7]];          // tiles of the number of holds
+const RANDOM_MAPS = [[], [0, 1, 2, 3], [1, 3], [2, 3]];     // the kinds in a random choice
+const TEAMS = [0, 1, 2, 3];                 // none, A, B and C
+const [WAITING, PLAYING, OUT] = [0, 1, 2];
+const COUNTDOWN = 3255;                     // milliseconds from the start until pieces fall
+const SHUT_AFTER = 5000;                    // and until the lower next pieces are hidden
+const OPEN_NEXT = 2;                        // those that everyone sees
+const HOLDS = 5;
+const RESULT_TIME = 10000;
+const NEVER = 0xFFFFFFFF;
+
+// The numbers of the texts that the room says by itself
+const [ENTERED, LEFT, HOST, STARTED, ENDED, WRONG_TEAMS] = [5400, 5401, 5103, 5111, 5102, 5112];
+const [PRACTICE, PRACTICE_OVER, GHOST_ON, GHOST_OFF] = [5601, 5600, 5502, 5503];
+const [WILL_LEAVE, WILL_STAY] = [5703, 5225];
+const CLEARED = {                           // and those of cleared lines, with their sounds
+    0: [4900, "single"], 1: [4901, "double"], 2: [4902, "triple"],
+    3: [4903, "tetris"], 4: [4904, "b2btetris"], 5: [5231, "Tsingle"],
+    6: [5232, "Tdouble"], 7: [5233, "Ttriple"], 8: [5234, "b2bTsingle"],
+    9: [5235, "b2bTdouble"], 10: [5236, "b2bTtriple"], 11: [4906, "Tspin"],
+    12: [4906, "Tspin"], 13: [5231, "Tsingle"], 14: [5234, "b2bTsingle"],
+};
+const [GARBAGE_TEXT, COMBO_TEXT, BY_COMBO] = [5705, 5101, 0x80];
+
+export class Room {
+    constructor(pack, lobby, exit) {
+        this.lobby = lobby;
+        this.exit = exit;                   // called once the player has left
+        this.screen = new Screen(pack, pack.screens.room);
+        this.boards = SEATS.map((at) => new Board(
+            this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
+        this.plates = SEATS.map((at) => plate(
+            this.screen, at ? `group_player_sub${at}` : "group_player_main"));
+        this.keys = new Keys((action) => this.act(action));
+        this.previews = this.makePreviews();
+        this.ticks = new Worker("ticks.js");
+        this.makeButtons();
+        addEventListener("keydown", this.pressed = (event) => this.press(event));
+        addEventListener("keyup", this.released = (event) => this.keys.release(event));
+        addEventListener("blur", this.gone = () => this.keys.releaseAll());
+    }
+
+    // ---- The connection
+
+    async enter({ room, game_port }) {
+        Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0, level: 0,
+                              practising: false, leaving: false, mapsOpen: false });
+        this.members = SEATS.map(() => null);
+        this.channel = new Connection(game_port, this.handlers, () => this.close());
+        await this.channel.ready;
+        const { result } = await this.channel.ask("Room_EnterRoomToS",
+            { room, member: this.lobby.name, role: PLAYER }, "Room_EnterRoomToC");
+        if (result) return this.close();
+        this.drawHead();
+        this.drawPoints();
+        this.showTip(Math.floor(Math.random() * 100));
+        this.wait();
+        playMusic(MUSIC.waiting);
+    }
+
+    close() {
+        this.ticks.terminate();
+        removeEventListener("keydown", this.pressed);
+        removeEventListener("keyup", this.released);
+        removeEventListener("blur", this.gone);
+        this.screen.element.remove();
+        this.exit();
+    }
+
+    get handlers() {
+        const member = (seat) => this.members[seat], others = (handler) => (message) => {
+            if (message.seat !== this.seat && member(message.seat)) {
+                handler(member(message.seat), message);
+            }
+        };
+        return {
+            Room_AddMemberToC: (message) => this.add(message),
+            Room_DeleteMemberToC: ({ member: name, host }) => this.remove(name, host),
+            Room_GetRoomInfoToC: () => this.drawHead(),
+            Room_ReqBanishMemberToC: ({ member: name }) => {
+                if (name !== this.lobby.name) return;
+                this.lobby.banished.add(this.number);
+                this.leave();
+            },
+            Chatting_ChatStringToC: ({ member: name, k41e: text }) => {
+                this.window("chat_textwnd").add(`${name} : ${text}`, Number(name === this.lobby.name));
+            },
+            Room_OrderTypeMapSetTetrisToC: ({ name, random }) => this.showMap(name, random),
+            Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
+            Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
+            Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
+                const own = items.find(({ member: name }) => name === this.lobby.name);
+                this.useful = own ?? this.useful;
+            },
+            Room_OrderTypePolyMinoPutTetris: others(({ field, board }, message) => {
+                const piece = pieceOf(message);
+                field.put(piece);
+                board.draw(field);
+                board.showLanded(piece, 0);
+            }),
+            Room_OrderTypePolyMinoPutPieceTetris: others(({ field, board }, message) => {
+                field.put(pieceOf(message));
+                board.draw(field);
+            }),
+            Room_OrderTypeCheckCollapseTetris: others((who, { _1: kind }) => {
+                const rows = who.field.fullRows();
+                who.field.remove(rows);
+                who.board.draw(who.field);
+                who.board.showLines(rows, kind);
+                this.addLines(who, rows.length);
+            }),
+            Room_OrderTypeComboTetris: ({ seat, _1: count, _2: lines }) => {
+                this.say(COMBO_TEXT, seat + 1, count, lines);
+                if (seat !== this.seat) member(seat)?.board.showCombo(count);
+            },
+            Room_OrderTypeGarbageSendTetris: ({ seat, _1: lines, _2: hole, _3: kind }) => {
+                if (lines && kind < BY_COMBO) {
+                    const { texts } = this.lobby.pack;
+                    this.tell(`${seat + 1}P : ${texts[CLEARED[kind][0]]} ${format(texts[4905], lines)}`);
+                }
+                if (member(seat)) this.attacked(member(seat), lines, hole);
+            },
+            Room_OrderTypeLineUpTetris: ({ _2: seat, _3: hole, _4: lines }) => {
+                if (seat === this.seat || !member(seat)) return;
+                const { field, board } = member(seat);
+                for (let line = 0; line < lines; line++) field.rise(hole);
+                board.draw(field);
+            },
+            Room_OrderTypeIWillDieTetris: ({ seat, out }) => {
+                if (member(seat)) this.isOut(member(seat), out);
+            },
+            Room_OrderTypeLetsGameEndTetrisToC: ({ reports }) => this.end(reports),
+        };
+    }
+
+    send(name, values) {
+        this.channel.send(name, { seat: this.seat, ...values });
+    }
+
+    /** What happens in the player's game; not when practising. */
+    report(name, values) {
+        if (!this.practising) this.send(name, values);
+    }
+
+    // ---- The players in their seats. The own one has the large field, the others the small
+    //      ones in the order of their seats.
+
+    add(member) {
+        const { seat } = member;
+        this.members[seat] = Object.assign(member, {
+            state: WAITING, team: 0, lines: 0, field: new Field(),
+        });
+        if (member.member === this.lobby.name) this.seat = seat;
+        this.host = member.host;
+        if (this.seat === undefined) return;
+        if (seat === this.seat) this.members.forEach((one) => one && this.place(one));
+        else this.place(member);
+        this.say(ENTERED, member.member);
+        this.drawPlates();
+        this.drawButtons();
+    }
+
+    place(member) {
+        const at = member.seat === this.seat ? 0 : member.seat + (member.seat < this.seat);
+        member.board = this.boards[at];
+        member.plate = this.plates[at];
+        member.board.draw(member.field);
+    }
+
+    remove(name, host) {
+        if (name === this.lobby.name) {
+            this.channel.close();
+            return this.close();
+        }
+        const member = this.members.find((one) => one?.member === name);
+        this.host = host;
+        if (!member) return;
+        this.say(LEFT, name);
+        this.members[member.seat] = null;
+        member.board.draw(new Field());
+        member.plate.show("rank", false);
+        this.drawPlates();
+        this.drawButtons();
+        this.judge();
+    }
+
+    get me() {
+        return this.members[this.seat];
+    }
+
+    get isHost() {
+        return this.host === this.lobby.name;
+    }
+
+    get playing() {
+        return this.members.filter((member) => member?.state === PLAYING);
+    }
+
+    drawPlates() {
+        const { emblems, pack: { texts } } = this.lobby;
+        for (const [at, plate] of this.plates.entries()) {
+            const member = this.members.find((one) => one?.plate === plate);
+            plate.show("player_info", !!member);
+            plate.show("host", member?.member === this.host);
+            if (!member) continue;
+            const { seat, team, grade_name, rating, member: name } = member;
+            const known = this.lobby.members.get(name);
+            plate.tile("teampad", team);
+            plate.tile("number", seat);
+            plate.text("grade", grade_name);
+            plate.text("rating", at ? `*${rating}` : `*${rating} ( ${member.change ?? 0} )`);
+            plate.text("title", this.lobby.titleOf(known));
+            plate.text("name", name);
+            this.lobby.drawEmblem(plate.element("emblem"), { ...known, ...member }, at ? "s" : "l");
+        }
+    }
+
+    setTeam(seat, team) {
+        if (!this.members[seat]) return;
+        this.members[seat].team = team;
+        this.drawPlates();
+    }
+
+    // ---- What is written and pressed
+
+    window(name) {
+        return this.screen.items[name].window;
+    }
+
+    tell(text) {
+        this.window("system_textwnd").add(text);
+    }
+
+    say(number, ...values) {
+        this.tell(format(this.lobby.pack.texts[number], ...values));
+    }
+
+    drawHead() {
+        const { title, options: rules } = this.lobby.rooms.get(this.number);
+        if (!rules) return;
+        this.rules = rules;
+        this.screen.text("room_id", this.lobby.channelName);
+        this.screen.text("room_title", `${this.number}번 : ${title}`);
+        this.screen.tile("room_mode", Math.max("NPS".indexOf(rules[5]), 0));
+        this.screen.tile("game_mode", "YNRSH".indexOf(rules[0]));
+    }
+
+    makeButtons() {
+        const { screen } = this;
+        for (const name of HIDDEN) screen.show(name, false);
+        screen.radio(Object.keys(TABS), (tab) => screen.showOnly(Object.values(TABS), TABS[tab]));
+        screen.check(Object.keys(TABS), "tab_tip");
+        screen.showOnly(Object.values(TABS), "group_tip");
+        screen.show("map_bossman");
+        screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
+        screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
+        screen.show("tab_myrecord", false);
+        for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
+        screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
+        for (const [name, option] of Object.entries(SLIDERS)) {
+            const { bar } = screen.items[name];
+            bar.move(options[option]);
+            bar.changed = (value) => this.choose({ [option]: value });
+        }
+        screen.click("button_exit", () => this.leave());
+        screen.click("button_start", () => this.askToStart());
+        screen.click("button_practice", () => this.practise());
+        screen.click("button_practice_stop", () => this.finish());
+        screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
+        screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
+        for (const name of ["button_map_x", "button_mapselect"]) screen.click(name, () => {
+            this.mapsOpen = !this.mapsOpen;
+            this.drawButtons();
+        });
+        screen.click("button_exit_reserve", () => this.setLeaving(true));
+        screen.click("button_exit_cancel", () => this.setLeaving(false));
+        for (const team of TEAMS) screen.click(`button_team${team}`, () => {
+            this.send("Room_OrderTypeChangeTeamTetris", { team });
+        });
+        const edit = screen.get("chat_edit");
+        edit.value = "";
+        edit.onkeydown = ({ key, isComposing }) => {
+            if (key !== "Enter" || isComposing) return;
+            if (edit.value.trim()) this.channel.send("Chatting_ChatStringToS",
+                { role: PLAYER, member: this.lobby.name, k41e: edit.value.trim() });
+            edit.value = "";
+            edit.blur();
+        };
+    }
+
+    showTip(number) {
+        const { animation } = this.screen.items.hsv_tip, { length } = animation.parts;
+        this.tip = (number + length) % length;
+        animation.play(this.tip);
+        this.screen.text("tippage", `${this.tip + 1}/${length}`);
+    }
+
+    choose(changes) {
+        choose(changes);
+        setVolumes();
+        this.screen.checked("checkbox_ghost", options.ghost);
+        if ("ghost" in changes) this.say(options.ghost ? GHOST_ON : GHOST_OFF);
+        this.drawPiece();
+    }
+
+    drawButtons() {
+        const { screen, me, practising } = this, others = this.members.some((one) => one && one !== me);
+        const waiting = !practising && !this.playing.length, host = waiting && this.isHost;
+        const ready = host && others, plays = me?.state === PLAYING;
+        screen.show("button_start", ready);
+        screen.show("button_practice", waiting && !ready);
+        screen.show("button_practice_stop", practising);
+        screen.show("button_exit", !practising && (waiting || plays));
+        screen.enable("button_exit", waiting);
+        screen.show("button_exit_reserve", !practising && !waiting && !plays && !this.leaving);
+        screen.show("button_exit_cancel", !practising && !waiting && !plays && this.leaving);
+        screen.show("group_map_wnd", host && this.mapsOpen);
+        screen.enable("button_mapselect", host);
+        for (const team of TEAMS) screen.enable(`button_team${team}`, waiting);
+    }
+
+    setLeaving(leaving) {
+        this.leaving = leaving;
+        this.say(leaving ? WILL_LEAVE : WILL_STAY);
+        this.drawButtons();
+    }
+
+    leave() {
+        this.channel.send("Room_ExitRoomToS", { member: this.lobby.name });
+    }
+
+    press(event) {
+        const { target, code, ctrlKey } = event;
+        if (ctrlKey && code === "KeyS") {
+            this.askToStart();
+            return event.preventDefault();
+        }
+        if (target.matches("input")) return;
+        if (code === "Enter") return this.screen.get("chat_edit").focus();
+        if (code === "Space" && !this.play) this.askToStart();
+        if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
+        if (this.keys.press(event)) event.preventDefault();
+    }
+
+    // ---- Before a game
+
+    wait() {
+        this.drawButtons();
+        this.drawNumbers();
+        this.drawNext(0);
+        this.drawLimit(this.useful?.hold ? NEVER : HOLDS);
+        this.previews[0](null);
+    }
+
+    get maps() {
+        return this.lobby.pack.maps[this.rules[0]] ?? [];
+    }
+
+    /** Only the host does. A map's number is its place after the kinds of random maps. */
+    chooseMap(place) {
+        const count = RANDOM_MAPS.length + this.maps.length;
+        place = this.mapPlace = (place + count) % count;
+        this.screen.tile("map_wnd_title_noitem", place);
+        this.send("Room_OrderTypeMapSetTetrisToS",
+                  { place, random: place < RANDOM_MAPS.length ? place : 0 });
+    }
+
+    showMap(name, random) {
+        this.map = name;
+        this.random = random;
+        for (const member of this.members) if (member) this.clear(member);
+    }
+
+    /** A field as it is before a game. */
+    clear(member) {
+        const { board, field } = member, { element, name } = board.items.random;
+        field.fill(this.random ? [] : this.cellsOf(this.map));
+        board.draw(field);
+        element.hidden = !this.random;
+        this.screen.tile(name, Math.max(this.random - 1, 0));
+    }
+
+    cellsOf(map) {
+        return this.maps.find(({ name }) => name === map)?.cells ?? [];
+    }
+
+    /** The name of the map to play on: a random one is chosen now. */
+    pickMap() {
+        const kinds = RANDOM_MAPS[this.random];
+        if (!kinds.length) return this.map;
+        const maps = this.maps.filter(({ kind }) => kinds.includes(kind));
+        return maps[Math.floor(Math.random() * maps.length)].name;
+    }
+
+    askToStart() {
+        const members = this.members.filter(Boolean), teams = new Set(members.map(({ team }) => team));
+        if (!this.isHost || this.playing.length || members.length < 2) return;
+        if (teams.size > 1 && teams.has(0) || teams.size === 1 && !teams.has(0)) {
+            return this.say(WRONG_TEAMS);
+        }
+        this.send("Room_OrderTypeLetsGameStartTetris", {
+            map: this.pickMap(), place: this.mapPlace, random: this.random,
+            players: this.members.map((member) => member?.member ?? ""),
+            teams: this.members.map((member) => member?.team ?? 0),
+        });
+    }
+
+    // ---- A game
+
+    start({ map, players, teams }) {
+        this.hideResult();
+        this.practising = false;
+        for (const [seat, member] of this.members.entries()) {
+            if (!member) continue;
+            const plays = players.includes(member.member);
+            Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat], lines: 0 });
+            member.field.fill(plays ? this.cellsOf(map) : []);
+            member.board.draw(member.field);
+            member.board.items.random.element.hidden = true;
+            member.plate.show("rank", false);
+        }
+        this.say(STARTED);
+        this.drawPlates();
+        this.level = 0;
+        if (this.me.state === PLAYING) this.begin();
+        this.drawButtons();
+    }
+
+    /** A game alone while one waits. Nobody else hears of it. */
+    practise() {
+        const { me } = this;
+        this.practising = true;
+        me.lines = 0;
+        me.field.fill(this.cellsOf(this.pickMap()));
+        me.board.draw(me.field);
+        me.board.items.random.element.hidden = true;
+        this.level = 0;
+        this.say(PRACTICE);
+        this.begin();
+        this.drawButtons();
+    }
+
+    /** The countdown and the player's own game. */
+    begin() {
+        const { useful } = this;
+        this.play = new Play(this.me.field, this.events, useful?.hold ? NEVER : HOLDS);
+        this.play.level = this.level;
+        this.time = 0;
+        this.countdown = COUNTDOWN;
+        this.shut = useful?.next ? Infinity : SHUT_AFTER;
+        this.last = performance.now();
+        this.ticks.onmessage = () => this.tick(performance.now());
+        this.open = 0;
+        this.drawHold();
+        this.drawNumbers();
+        this.screen.items.hsv_start.animation.play(0, 1);
+        sound("start");
+        playMusic(MUSIC.game[Math.floor(Math.random() * MUSIC.game.length)]);
+    }
+
+    tick(now) {
+        const time = now - this.last;
+        this.last = now;
+        if (this.countdown > 0) {
+            this.countdown -= time;
+            if (this.countdown > 0) return;
+            this.report("RoomOrderTypePostGameStartTetris");
+            this.play.begin();
+            this.drawNext(NEXT);
+        }
+        this.time += time;
+        if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
+        this.keys.update(time);
+        this.play?.update(time);
+        this.drawTime();
+    }
+
+    act(action) {
+        if (!this.play || this.countdown > 0) return;
+        const done = this.play.act(action);
+        const name = done ? DONE[action] : FAILED[action];
+        if (name) sound(name);
+    }
+
+    /** What happens in the player's own game. */
+    get events() {
+        const { me } = this;
+        return {
+            moved: () => this.drawPiece(),
+            held: () => this.drawHold(),
+            landed: (piece, landing) => this.landed(me, piece, landing),
+            stuck: (piece) => {
+                if (piece) this.report("Room_OrderTypePolyMinoPutPieceTetris", wire(piece));
+                this.finish();
+            },
+        };
+    }
+
+    landed({ field, board }, piece, { rows, lines, spin, combo, kind }) {
+        this.keys.newPiece();
+        this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
+        board.showLanded(piece, rows);
+        sound(rows ? "harddrop" : "lockdown");
+        field.remove(lines);
+        board.draw(field);
+        if (kind !== NOTHING) {
+            board.showLines(lines, kind, piece.top);
+            sound(CLEARED[kind][1]);
+            this.report("Room_OrderTypeCheckCollapseTetris", { _1: kind, _2: Number(!!spin) });
+        }
+        const players = this.playing.length, seconds = this.time / 1000;
+        this.attack(sent(kind, players, seconds), kind);
+        if (combo > 1) board.showCombo(combo - 1);
+        if (combo > 1) sound(`combo_0${Math.min(combo - 1, 8)}`);
+        if (combo > 2) {
+            const more = sentByCombo(combo, players, seconds);
+            this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
+            this.attack(more, BY_COMBO);
+        }
+        this.addLines(this.me, lines.length);
+        this.warn();
+        this.drawNumbers();
+        this.drawNext();
+    }
+
+    /** The level goes by the player with the most lines. */
+    addLines(member, lines) {
+        member.lines += lines;
+        const level = levelOf(member.lines);
+        if (level <= this.level) return;
+        this.level = level;
+        if (!this.play) return;
+        this.play.level = level;
+        this.me.board.showLevel();
+        sound("Levelup");
+        this.drawNumbers();
+    }
+
+    attack(lines, kind) {
+        if (!lines) return;
+        this.play.tally.sent += lines;
+        this.report("Room_OrderTypeGarbageSendTetris",
+                  { _1: lines, _2: Math.floor(Math.random() * 10), _3: kind });
+    }
+
+    /** Lines from another player, unless it is one of the same team. */
+    attacked(from, lines, hole) {
+        const { me, play } = this;
+        if (from === me || !lines || me.state !== PLAYING || !play) return;
+        if (from.team && from.team === me.team) return;
+        this.report("Room_OrderTypeLineUpTetris", { _2: this.seat, _3: hole, _4: lines });
+        play.rise(lines, hole);
+        me.board.draw(me.field);
+        sound("lineattacked");
+        this.warn();
+    }
+
+    warn() {
+        const { field, board } = this.me;
+        board.warn(Array.from({ length: 10 }, (_, column) => field.at(column, 4)).some(Boolean));
+    }
+
+    /** The player's own game is over; the others hear how it was. */
+    finish() {
+        if (!this.play) return;
+        const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
+        const minutes = Math.max(this.time, 1) / 60000;
+        this.play = null;
+        this.ticks.onmessage = null;
+        this.screen.items.hsv_start.animation.stop();
+        this.drawPiece();
+        this.me.board.warn(false);
+        this.report("Room_OrderTypeIWillDieTetris", {
+            out: 1, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
+            time: Math.round(this.time), speed: lines / minutes, attack_speed: attacks / minutes,
+        });
+        if (!this.practising) return;
+        this.practising = false;
+        this.say(PRACTICE_OVER);
+        this.clear(this.me);
+        this.wait();
+        playMusic(MUSIC.waiting);
+    }
+
+    isOut(member, out) {
+        if (member.state !== PLAYING) return;
+        const place = this.playing.length;
+        member.state = OUT;
+        member.plate.tile("rank", place - 1);
+        member.plate.show("rank", true);
+        if (out && place > 1) {
+            member.field.cells.forEach((cell, at, cells) => cells[at] = cell && GREY);
+            member.board.draw(member.field);
+            sound("retire");
+        }
+        this.judge();
+    }
+
+    /** The last one in, or the last team, has won. */
+    judge() {
+        const { me, playing } = this;
+        if (me?.state !== PLAYING || !this.play) return;
+        if (playing.some((one) => one !== me && !(one.team && one.team === me.team))) return;
+        this.finish();
+    }
+
+    end(reports) {
+        this.say(ENDED);
+        this.play = null;
+        this.ticks.onmessage = null;
+        for (const member of this.members) if (member) {
+            const report = reports.find(({ member: name }) => name === member.member);
+            member.state = WAITING;
+            if (!report) continue;
+            member.change = signed(report.rating_after - report.rating);
+            Object.assign(member, { rating: report.rating_after, grade: report.grade_after,
+                                    grade_name: report.grade_name });
+        }
+        this.drawPlates();
+        this.showResult(reports);
+        playMusic(MUSIC.waiting);
+        if (this.leaving) return this.leave();
+        this.wait();
+    }
+
+    // ---- The board at the end of a game, the winner first
+
+    showResult(reports) {
+        const { screen } = this, own = reports.find(({ member }) => member === this.lobby.name);
+        for (let row = 1; row <= 6; row++) {
+            const report = reports[row - 1], add = 6 * (row - 1);
+            for (const name of [`rank_${row}`, `team_${row}`, `group_result_emblem${row}`,
+                                `group_gauge_${row}`]) screen.show(name, !!report);
+            for (const [name, text] of Object.entries(RESULT)) {
+                const at = name === "tp" ? row + 6 : row;
+                screen.text(`${name}_${at}`, report ? text(report) : "");
+            }
+            if (!report) continue;
+            screen.tile(`rank_${row}`, report.rank - 1);
+            screen.show(`team_${row}`, report.team > 0);
+            screen.tile(`team_${row}`, Math.max(report.team - 1, 0));
+            screen.get(`rating_${row}`).style.opacity = report.left ? 0.5 : 1;
+            this.drawChange(row, report.rating_after - report.rating);
+            const { gender } = this.lobby.members.get(report.member) ?? {};
+            this.lobby.drawEmblem(screen.get(`group_result_emblem${row}`),
+                { emblem: report.emblem || undefined, grade: report.grade_after, gender }, "xs");
+        }
+        const place = reports.indexOf(own), box = screen.items.result_mebox;
+        if (own) {
+            box.element.style.top = `${place * 38 + 104}px`;
+            box.animation.play(0, 0);
+            screen.items.ef_winlose.animation.play(own.rank === 1 ? "ani_win" : "ani_lose", 1);
+            sound(own.rank === 1 ? "TE_BG_win1" : "TE_BG_lose1");
+        }
+        screen.show("group_level_txt");
+        screen.show("group_result");
+        this.resultTimer = setTimeout(() => this.hideResult(), RESULT_TIME);
+        screen.click("group_result", () => this.hideResult());
+    }
+
+    hideResult() {
+        clearTimeout(this.resultTimer);
+        this.screen.show("group_result", false);
+    }
+
+    /** The change of the rating in three digits, green or red. */
+    drawChange(row, change) {
+        const { screen } = this, up = change >= 0, digits = Math.abs(change);
+        const signs = [], numbers = { plus: [], minus: [] };
+        for (const item of screen.within(screen.items[`group_gauge_${row}`])) {
+            const [, number, kind] = /^rating_(number_)?(plus|minus)/.exec(item.name) ?? [];
+            if (number) numbers[kind].push(item.name);
+            else if (kind) signs.push([item.name, kind]);
+            else item.element.hidden = true;
+        }
+        for (const [name, kind] of signs) screen.show(name, (kind === "plus") === up);
+        for (const kind of ["plus", "minus"]) for (const [at, name] of numbers[kind].entries()) {
+            screen.show(name, (kind === "plus") === up);
+            screen.tile(name, Math.floor(digits / 10 ** (2 - at)) % 10);
+        }
+    }
+
+    // ---- The player's own panel
+
+    drawPiece() {
+        const { play, me } = this, piece = play?.piece;
+        me?.board.drawPiece(piece, piece && options.ghost ? me.field.landing(piece) : undefined);
+    }
+
+    /** Canvases for the held piece and the next ones, each with its place in the middle. */
+    makePreviews() {
+        const { screen } = this, group = screen.get("group_my_game_info");
+        const [groupX, groupY] = screen.items.group_my_game_info.at;
+        return PREVIEWS.map(([left, top, width, height, size]) => {
+            const canvas = Object.assign(document.createElement("canvas"), { width, height });
+            canvas.style.left = `${left - groupX}px`;
+            canvas.style.top = `${top - groupY}px`;
+            group.append(canvas);
+            const name = `mino_next_${size === 16 ? 16 : 10}`;
+            const picture = createImageBitmap(screen.pack.file(screen.items[name].picture));
+            return async (type, grey) => {
+                const blocks = await picture, context = canvas.getContext("2d");
+                context.clearRect(0, 0, width, height);
+                if (type === null || type === undefined) return;
+                const cells = [...cellsOf(new Piece(type).box)];
+                const [columns, rows] = [0, 1].map((axis) => cells.map((cell) => cell[axis]));
+                const x = Math.min(...columns), y = Math.min(...rows);
+                const across = Math.max(...columns) - x + 1, down = Math.max(...rows) - y + 1;
+                for (const [column, row, cell] of cells) {
+                    context.drawImage(blocks, (grey ? GREY : cell) * size, 0, size, size,
+                        Math.trunc((width - size * across) / 2) + size * (column - x),
+                        Math.trunc((height - size * down) / 2) + size * (row - y), size, size);
+                }
+            };
+        });
+    }
+
+    /** The first `count` of the next pieces, or as many as last time. */
+    drawNext(count = this.open) {
+        this.open = count;
+        const [, ...next] = this.previews;
+        next.forEach((preview, at) => preview(at < this.open ? this.play?.queue[at] : null));
+    }
+
+    shutNext() {
+        this.drawNext(OPEN_NEXT);
+        this.screen.show("group_nextclose_ani");
+        for (const at of [0, 1, 2, 3]) {
+            this.screen.items[`hsv_close${at}`].animation.play(0, 1, { stay: true });
+        }
+        sound("next");
+    }
+
+    drawHold() {
+        const { held, holds } = this.play, left = holds.most - holds.used;
+        this.previews[0](held, left <= 0);
+        this.drawDigits("hold_num", 4, holds.used);
+        this.drawLimit(holds.most);
+        this.drawNext();
+    }
+
+    drawLimit(most) {
+        this.screen.tile("hold_limit", most === NEVER ? NO_LIMIT : HOLD_LIMITS.indexOf(most));
+    }
+
+    /** TP, today's and all of them, and the Happy Cubes. */
+    drawPoints() {
+        const { points = 0, cubes = 0, day: { tp = 0, tp_goal: goal } } = this.lobby;
+        const digits = (count) => Array.from({ length: count }, (_, at) => at || "");
+        const show = (name, value, count) => {
+            const text = String(Math.min(value, 10 ** count - 1)).padStart(count);
+            digits(count).forEach((number, at) => {
+                this.screen.show(name + number, text[at] !== " ");
+                this.screen.tile(name + number, Number(text[at]));
+            });
+        };
+        show("point_todaynum", tp, 6);
+        show("point_totalnum", points, 6);
+        show("happyc_num", cubes, 3);
+        const { element, size } = this.screen.items.point_500progressive;
+        element.style.width = `${goal ? Math.min(tp / goal, 1) * size[0] : 0}px`;
+    }
+
+    drawNumbers() {
+        this.drawDigits("my_number_line", 3, this.play?.tally.lines ?? 0);
+        this.drawDigits("my_number_speed_level", 2, (this.level ?? 0) + 1);
+        if (!this.play) this.drawDigits("hold_num", 4, 0);
+        this.drawTime();
+    }
+
+    drawTime() {
+        const seconds = Math.floor((this.time ?? 0) / 1000);
+        if (seconds === this.shownSeconds) return;
+        this.shownSeconds = seconds;
+        const digits = [seconds / 600, seconds / 60 % 10, seconds % 60 / 10, seconds % 10];
+        digits.forEach((digit, at) => this.screen.tile(`my_number_time${at}`, Math.floor(digit)));
+    }
+
+    /** A number in tiles, without zeros before it. */
+    drawDigits(name, count, value) {
+        const text = String(value).padStart(count);
+        for (let at = 0; at < count; at++) {
+            this.screen.show(`${name}${at}`, text[at] !== " ");
+            if (text[at] !== " ") this.screen.tile(`${name}${at}`, Number(text[at]));
+        }
+    }
+}
+
+// ---- What the drawing goes by
+
+const PLAYER = "v4e";                       // a role in the room
+const MUSIC = {
+    waiting: "te_bg_title_01_tetris2008_ar",
+    game: ["te_bg_multi_01", "te_bg_multi_02", "te_bg_multi_03", "te_bg_multi_10_kalinka",
+           "te_bg_multi_14_fallingblocks", "te_bg_multi_15_karobayniki"],
+};
+const DONE = { left: "move", right: "move", down: "softdrop",
+               clockwise: "rotate_right", counterclockwise: "rotate_left",
+               hold: "hold" };
+const FAILED = { left: "movefail", right: "movefail", hold: "holdfail",
+                 clockwise: "movefail", counterclockwise: "movefail" };
+const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bgm: "music" };
+const SLIDERS = { slide_bgm: "musicVolume", slide_effect: "effectsVolume" };
+const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_map: "group_map",
+               tab_keysetting: "group_keysetting" };
+const HIDDEN = [
+    "button_start", "button_practice", "button_practice_stop", "button_exit_reserve",
+    "button_exit_cancel", "group_result", "group_my_result", "group_nextclose_ani",
+    "group_collapsedline_ani", "selfexe_ani", "group_happycube", "group_map_wnd",
+    "group_item_effect", "my_item_decr", "0224_tpacktopbtn", "button_invite_friend",
+    "point_tp_todaynoti", "happyc_effect_f",
+];
+// [x, y, width, height, size of a block]: the held piece, then the next ones
+const PREVIEWS = [[319, 279, 67, 47, 12], [667, 105, 83, 111, 16], [676, 226, 67, 46, 12],
+                  [676, 287, 67, 46, 12], [676, 348, 67, 46, 12], [676, 409, 67, 46, 12],
+                  [676, 470, 67, 46, 12]];
+const RESULT = {                            // the texts of a row at the end
+    id: ({ member }) => member, level: ({ grade_name }) => grade_name,
+    rating: ({ rating_after }) => rating_after, speed: ({ speed }) => speed.toFixed(1),
+    attackline: ({ attack_lines }) => attack_lines, combo: ({ max_combo }) => max_combo,
+    attackspeed: ({ attack_speed }) => attack_speed.toFixed(1), tp: ({ tp }) => `+${tp}`,
+};
+
+const signed = (number) => number > 0 ? `+${number}` : number;
+const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());
+/** A piece in a message; its place can be less than nothing. */
+const wire = ({ type, box, left, top }) => ({ _1: type, _2: box, _3: left >>> 0, _4: top >>> 0 });
+const pieceOf = ({ _2: box, _3: left, _4: top }) => ({ box, left: left | 0, top: top | 0 });
+
+/** A player's name, grade and number under the field, by short names. */
+function plate(screen, group) {
+    const items = Object.fromEntries(Object.entries({
+        player_info: "group_player_info", teampad: "teampad", number: "pos_",
+        emblem: "group_gamer_emblem", grade: "level_", rating: "rating_", name: "id_",
+        title: "title_", host: "hostmark", rank: "rank_",
+    }).map(([key, name]) => [key, screen.find(group, name)]));
+    const keep = new Set(Object.values(items));
+    for (const item of screen.within(screen.items[group])) {
+        if (!keep.has(item) && item.type !== "Group") item.element.hidden = true;
+        if (item.type === "Group") item.element.hidden = item.name.startsWith("superhost");
+    }
+    items.rank.element.hidden = true;
+    return {
+        element: (key) => items[key].element,
+        show: (key, shown) => items[key].element.hidden = !shown,
+        tile: (key, index) => screen.tile(items[key].name, index),
+        text: (key, text) => items[key].element.textContent = text,
+    };
+}

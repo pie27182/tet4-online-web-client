@@ -1,0 +1,192 @@
+// The rules of a field, as the original has them: the pieces and how they turn, what fits
+// where, full lines, garbage, and what a cleared line sends to the others.
+
+export const [COLUMNS, ROWS, HIDDEN] = [10, 20, 20];        // the hidden rows are above: -20 to -1
+export const GARBAGE = 15;
+
+// Where a turned piece may go: for each rotation five places [x, y]. The difference between
+// those of the old rotation and of the new one is a try, the first that fits is taken.
+const USUAL = [
+    [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]],
+    [[1, 1], [2, 1], [2, 2], [1, -1], [2, -1]],
+    [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]],
+    [[1, 1], [0, 1], [0, 2], [1, -1], [0, -1]],
+];
+const SQUARE = [[1, 1], [1, 2], [0, 2], [0, 1]].map((place) => Array(5).fill(place));
+const LONG = [
+    [[1, 1], [0, 1], [3, 1], [0, 1], [3, 1]],
+    [[1, 1], [2, 1], [2, 1], [2, 0], [2, 3]],
+    [[1, 1], [3, 1], [0, 1], [3, 2], [0, 2]],
+    [[1, 1], [1, 1], [1, 1], [1, 3], [1, 0]],
+];
+
+const PIECES = [                            // rows of the box, colour, side of the box
+    { name: "T", rows: ["0100", "1110"], colour: 7, side: 3, places: USUAL },
+    { name: "O", rows: ["0110", "0110"], colour: 3, side: 3, places: SQUARE },
+    { name: "I", rows: ["0000", "1111"], colour: 5, side: 4, places: LONG },
+    { name: "L", rows: ["0010", "1110"], colour: 2, side: 3, places: USUAL },
+    { name: "J", rows: ["1000", "1110"], colour: 6, side: 3, places: USUAL },
+    { name: "Z", rows: ["1100", "0110"], colour: 1, side: 3, places: USUAL },
+    { name: "S", rows: ["0110", "1100"], colour: 4, side: 3, places: USUAL },
+];
+export const T = 0;
+
+export class Piece {
+    constructor(type) {
+        const { rows, colour } = PIECES[type];
+        this.type = type;
+        this.rotation = 0;
+        this.box = [...rows.join("").padEnd(16, "0")].map((cell) => Number(cell) && colour);
+        this.left = 3;                      // where the box is
+        this.top = -2 + Number(!rows[1].includes("1"));
+    }
+
+    /** Its box and the five places for it, turned once. */
+    *turned(clockwise) {
+        const { side, places } = PIECES[this.type], last = side - 1;
+        const rotation = (this.rotation + (clockwise ? 1 : 3)) % 4, box = Array(16).fill(0);
+        for (let row = 0; row < side; row++) for (let column = 0; column < side; column++) {
+            box[4 * row + column] = clockwise ? this.box[4 * (last - column) + row]
+                : this.box[4 * column + last - row];
+        }
+        for (const [number, [x, y]] of places[this.rotation].entries()) {
+            const [newX, newY] = places[rotation][number];
+            yield { rotation, box, left: this.left + x - newX, top: this.top + y - newY, number };
+        }
+    }
+}
+
+/** What a box holds: [column, row, cell] of each of its cells. */
+export function* cellsOf(box) {
+    for (let at = 0; at < 16; at++) if (box[at]) yield [at % 4, at >> 2, box[at]];
+}
+
+export class Field {
+    constructor() {
+        this.clear();
+    }
+
+    clear() {
+        this.cells = new Uint8Array(COLUMNS * (HIDDEN + ROWS));
+    }
+
+    /** The visible part as a map has it: 200 cells. */
+    fill(cells) {
+        this.clear();
+        this.cells.set(cells, COLUMNS * HIDDEN);
+    }
+
+    at(column, row) {
+        return this.cells[COLUMNS * (row + HIDDEN) + column];
+    }
+
+    set(column, row, cell) {
+        this.cells[COLUMNS * (row + HIDDEN) + column] = cell;
+    }
+
+    isFree(column, row) {
+        return column >= 0 && column < COLUMNS && row >= -HIDDEN && row < ROWS
+            && !this.at(column, row);
+    }
+
+    fits({ box, left, top }) {
+        for (const [x, y] of cellsOf(box)) if (!this.isFree(left + x, top + y)) return false;
+        return true;
+    }
+
+    /** Puts what there is room for. */
+    put({ box, left, top }) {
+        for (const [x, y, cell] of cellsOf(box)) {
+            if (this.isFree(left + x, top + y)) this.set(left + x, top + y, cell);
+        }
+    }
+
+    /** The row where a piece would land. */
+    landing(piece) {
+        let { box, left, top } = piece;
+        while (this.fits({ box, left, top: top + 1 })) top++;
+        return top;
+    }
+
+    fullRows() {
+        const rows = [];
+        for (let row = -HIDDEN; row < ROWS; row++) {
+            const at = COLUMNS * (row + HIDDEN);
+            if (this.cells.subarray(at, at + COLUMNS).every(Boolean)) rows.push(row);
+        }
+        return rows;
+    }
+
+    /** Takes full rows out; those above come down. */
+    remove(rows) {
+        for (const row of rows) {
+            const end = COLUMNS * (row + HIDDEN);
+            this.cells.copyWithin(COLUMNS, 0, end);
+            this.cells.fill(0, 0, COLUMNS);
+        }
+    }
+
+    /** One more row of garbage from below. False if cells had to go out at the top. */
+    rise(hole) {
+        const lost = this.cells.subarray(0, COLUMNS).some(Boolean);
+        this.cells.copyWithin(0, COLUMNS);
+        for (let column = 0; column < COLUMNS; column++) {
+            this.set(column, ROWS - 1, column === hole ? 0 : GARBAGE);
+        }
+        return !lost;
+    }
+
+    /** A T that was turned into its place: 2, or 1 if it did not need much for it, or 0. */
+    spin({ type, left, top, rotation, turn }) {
+        if (type !== T || !turn) return 0;
+        const corners = [[0, 0], [2, 0], [0, 2], [2, 2]];
+        if (corners.filter(([x, y]) => !this.isFree(left + x, top + y)).length < 3) return 0;
+        return (turn === 2 || turn === 3) && rotation !== 2 ? 1 : 2;
+    }
+}
+
+// ---- What cleared lines are, and what they send
+
+export const NOTHING = 15;
+const [SPIN, TETRIS, LONE] = [2, 3, [11, 12]];
+
+/** The number of what was cleared: 0 to 3 lines, 4 a tetris after another, 5 to 10 with a T
+ *  turned in (again after another from 8 on), 11 and 12 the same without lines, 13 and 14 the
+ *  small one. `again`: the last ones were such, too. */
+export function kindOf(lines, spin, again) {
+    if (!lines) return spin ? LONE[SPIN - spin] : NOTHING;
+    if (spin && spin < SPIN && lines === 1) return again ? 14 : 13;
+    if (spin) return lines + (again ? 7 : 4);
+    return lines - 1 + (lines === TETRIS + 1 && again ? 1 : 0);
+}
+
+const SENT = [                              // by that number, for 2, 3 and more players
+    [0, 1, 2, 4, 5, 2, 4, 6, 3, 5, 7, 0, 0, 2, 3],
+    [0, 1, 2, 3, 4, 2, 3, 4, 3, 4, 5, 0, 0, 2, 3],
+    [0, 0, 1, 2, 3, 1, 2, 3, 2, 3, 4, 0, 0, 1, 2],
+];
+const COMBO = [                             // by the number of pieces that cleared, one by one
+    [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4],
+    [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3],
+    [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2],
+    [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+];
+const of = (table, players) => table[Math.min(Math.max(players, 2) - 2, table.length - 1)];
+
+/** From a minute on more is sent, every quarter of a minute. */
+function more(lines, seconds) {
+    const factor = seconds < 60 ? 10 : Math.min(11 + Math.floor((seconds - 60) / 15), 16);
+    return Math.trunc(lines * factor / 10);
+}
+
+export const sent = (kind, players, seconds) => more(of(SENT, players)[kind] ?? 0, seconds);
+export const sentByCombo = (count, players, seconds) =>
+    more(of(COMBO, players)[Math.min(count, 10)], seconds);
+
+// ---- Falling
+
+export const MOST_LEVEL = 14;
+export const levelOf = (lines) => Math.min(Math.floor(lines / 10), MOST_LEVEL);
+
+/** Milliseconds for a row. */
+export const fallTime = (level) => Math.trunc((0.8 - 0.007 * level) ** level * 1000);

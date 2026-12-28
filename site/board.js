@@ -1,0 +1,125 @@
+// A field on the screen: its blocks, the piece that falls, and what flashes over them.
+
+import { Effects } from "./animation.js";
+import { COLUMNS, NOTHING, ROWS, cellsOf } from "./rules.js";
+
+const GHOST = 0x37 / 0xFF;                  // how much one sees of it
+export const GREY = 0x2F;                   // the blocks of one who is out
+const MARGIN = 40;                          // the effects go a little over the field's edge
+const MESSAGES = {                          // which part of an animation belongs to which kind
+    2: 0, 3: 1, 4: 5, 5: 2, 6: 3, 7: 4, 8: 6, 9: 7, 10: 8, 11: 9, 12: 9, 13: 2, 14: 6,
+};
+
+export class Board {
+    /** In a group of the room's screen; the player's own is the large one. */
+    constructor(screen, group, large) {
+        const find = (name) => screen.find(group, name);
+        this.screen = screen;
+        this.large = large;
+        this.items = Object.fromEntries(Object.entries({
+            back: "field_back", field: "group_field_matrix", blocks: "group_matrix_mino",
+            effects: "group_matrix_effect", block: "mino_field", landed: "hsv_fix",
+            dropped: "hsv_harddrop", line: "hsv_linedelete", message: "hsv_collapse",
+            combo: "hsv_combo", ones: "hsv_combo_number", level: "hsv_levelup",
+            levelBack: "hsv_levelup_back", alarm: "ef_alarm", random: "random_map",
+        }).map(([key, name]) => [key, find(name)]));
+        this.tens = screen.items[large ? "hsv_combo_number_main1" : this.items.ones.name.replace(
+            /\d*$/, (number) => Number(number) + 1)];
+        this.size = this.items.block.size[0];
+        for (const { type, element } of screen.within(screen.items[group])) {
+            element.hidden = type !== "Group" && element !== this.items.back.element;
+        }
+        this.settled = this.layer();
+        this.falling = large && this.layer();
+        const { size } = this;
+        this.effects = new Effects(this.items.effects.element, -MARGIN, -MARGIN - 9 * size,
+                                   COLUMNS * size + 2 * MARGIN, (ROWS + 9) * size + 2 * MARGIN);
+        this.picture = createImageBitmap(screen.pack.file(this.items.block.picture));
+        this.picture.then((picture) => this.picture = picture);
+    }
+
+    /** A canvas for the rows from -1 on. */
+    layer() {
+        const canvas = document.createElement("canvas"), { size } = this;
+        Object.assign(canvas, { width: COLUMNS * size, height: (ROWS + 1) * size });
+        canvas.style.top = `${-size}px`;
+        this.items.blocks.element.append(canvas);
+        this.items.blocks.element.hidden = false;
+        return canvas.getContext("2d");
+    }
+
+    async draw(field) {
+        const picture = await this.picture, context = this.settled, { size } = this;
+        context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
+        for (let row = this.large ? -1 : 0; row < ROWS; row++) {
+            for (let column = 0; column < COLUMNS; column++) {
+                const cell = field.at(column, row);
+                if (cell) this.block(context, picture, cell, column, row);
+            }
+        }
+    }
+
+    block(context, picture, cell, column, row) {
+        const { size } = this;
+        context.drawImage(picture, cell * size, 0, size, size,
+                          column * size, (row + 1) * size, size, size);
+    }
+
+    /** The piece, and its ghost in the row where it would land. */
+    async drawPiece(piece, landing) {
+        const picture = await this.picture, context = this.falling, { size } = this;
+        context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
+        if (!piece) return;
+        const cells = [...cellsOf(piece.box)];
+        context.globalAlpha = GHOST;
+        if (landing !== undefined && landing !== piece.top) for (const [x, y, cell] of cells) {
+            this.block(context, picture, cell, piece.left + x, landing + y);
+        }
+        context.globalAlpha = 1;
+        for (const [x, y, cell] of cells) {
+            this.block(context, picture, cell, piece.left + x, piece.top + y);
+        }
+    }
+
+    showLanded({ box, left, top }, rows) {
+        const { size, items, effects } = this, lowest = {};
+        for (const [x, y] of cellsOf(box)) {
+            if (top + y < 0) continue;
+            effects.add(items.landed.animation, 0, (left + x) * size, (top + y) * size);
+            lowest[left + x] = Math.max(lowest[left + x] ?? 0, top + y);
+        }
+        if (rows) for (const [column, row] of Object.entries(lowest)) {
+            effects.add(items.dropped.animation, 0, column * size + 18, row * size - 218);
+        }
+    }
+
+    showLines(rows, kind, last) {
+        const { items, size, large } = this;
+        if (large) for (const row of rows) if (row >= 0) {
+            this.effects.add(items.line.animation, 2, 0, (row + 1) * size, 100);
+        }
+        if (kind === NOTHING || !(kind in MESSAGES)) return;
+        if (large) items.message.element.style.top = `${last * size}px`;
+        items.message.animation.play(MESSAGES[kind], 1);
+    }
+
+    showCombo(count) {
+        const { combo, ones } = this.items, shown = Math.min(count, 99);
+        combo.animation.play(0, 1);
+        if (shown > 9) this.tens.animation.play(Math.floor(shown / 10), 1);
+        ones.animation.play(shown % 10, 1);
+    }
+
+    showLevel() {
+        this.items.level.animation.play(0, 1, { wait: 300 });
+        this.items.levelBack?.animation.play(0, 1);
+    }
+
+    /** The red light of a field that is nearly full. */
+    warn(on) {
+        const { alarm } = this.items;
+        if (!alarm || on === !alarm.element.hidden) return;
+        if (on) alarm.animation.play(0, 0);
+        else alarm.animation.stop();
+    }
+}
