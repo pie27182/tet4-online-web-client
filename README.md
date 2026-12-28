@@ -8,7 +8,7 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 
 | | |
 |---|---|
-| Sign-in | accounts, the first nickname, the choice of an arena |
+| Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords |
 | Rooms | up to six players, maps, teams, chat, practising alone |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
@@ -32,13 +32,29 @@ a folder with the original client, and Python 3.10 or later.
    python3 convert.py /path/to/the/game
    ```
 
-2. Start tet4-server with this folder's `site`:
+2. With the two repositories next to each other, start the server in its own terminal.
 
    ```bash
-   python3 -m tet4server --web /path/to/tet4-online-web-client/site
+   cd ../tet4-server
+   python3 -m tet4server
    ```
 
-3. Open `http://localhost:8080`.
+3. In the web client's folder, start the local page and open `http://127.0.0.1:3000`.
+
+   ```bash
+   python3 -m pip install aiohttp
+   python3 serve.py
+   ```
+
+   This uses the server's own Python modules and listens on loopback only. If you run
+   several channels, pass the same `--channels` count to both commands.
+
+For versions of tet4-server with built-in web support, steps 2 and 3 can be replaced by
+one command in the server's folder. Open `http://localhost:8080`.
+
+```bash
+python3 -m tet4server --web /path/to/tet4-online-web-client/site
+```
 
 The game's files belong to their owners. Whether you may offer them on a public site is for you to
 settle.

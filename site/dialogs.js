@@ -1,8 +1,6 @@
 // The dialogs over the lobby. Each is a group of its screen's objects, and a promise of what the
 // player chose in it.
 
-import { encode } from "./codec.js";
-
 export class Dialogs {
     constructor(screen) {
         this.screen = screen;
@@ -111,41 +109,6 @@ export class Dialogs {
                 + (screen.checked(friends) ? "F" : "N"),
             limit: Number(sizes.find((name) => screen.checked(name)).at(-1)), k200e: "G",
         };
-    }
-
-    /** The player's first nickname: checked, taken, and then returned; or null. */
-    async nickname(channel) {
-        const { screen } = this, edit = screen.get("edit_nickname1");
-        let free = null;
-        const tell = (one, other = "") => {
-            screen.text("text_low3", one);
-            screen.text("text_low4", other);
-        };
-        const refused = () => tell("해당 닉네임은 사용하실 수 없습니다.", "다른 닉네임을 입력해 주세요.");
-        for (const name of ["group_nick_create", "btn_nameok1", "text_low3", "text_low4",
-                            "button_gamestart1", "button_name_X1"]) screen.show(name);
-        edit.value = "";
-        tell("");
-        screen.click("btn_nameok1", async () => {
-            const name = edit.value, { length } = encode(name);
-            if (length < 4 || length > 12) return tell("한글2~6자, 영문4~12자로 입력해야 합니다.");
-            const { result } = await channel.ask("Channel_CheckUserIdToS", { member: name },
-                                                 "Channel_CheckUserIdToC");
-            if (result) return refused();
-            free = name;
-            tell("해당 닉네임은 사용하실 수 있습니다.");
-        });
-        const answer = this.open("ch_nickname", {
-            button_gamestart1: async () => {
-                if (edit.value !== free) return tell("사용가능확인을 해 주세요.");
-                const { result } = await channel.ask("Channel_MakeUserIdToS", { member: free },
-                                                     "Channel_MakeUserIdToC");
-                return result ? refused() : free;
-            },
-            button_name_X1: () => null,
-        });
-        edit.focus();
-        return answer;
     }
 
     /** Which rooms quick join may choose; the browser keeps them. */
