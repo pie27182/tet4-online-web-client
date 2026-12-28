@@ -22,6 +22,10 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 ## Host it
 
+For a public page on **HTTPS port 443**, follow [Deploy the web client](DEPLOY.md).
+Players open a link such as `https://play.example.org`. All channels use that same address.
+The steps below run a private copy on one computer.
+
 The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
 a folder with the original client, and Python 3.10 or later.
 
@@ -36,7 +40,7 @@ a folder with the original client, and Python 3.10 or later.
 
    ```bash
    cd ../tet4-server
-   python3 -m tet4server
+   python3 -m tet4server --db tet4.db
    ```
 
 3. In the web client's folder, start the local page and open `http://127.0.0.1:3000`.
