@@ -6,8 +6,8 @@ This client does what the original one does. Before you write how something beha
 order:
 
 1. **The decompiled client.** Times, tables, places on the screen, which message is sent when.
-2. **The game's own files.** Screens, pictures, animations and texts come out of them by `convert.py`;
-   do not draw or type them again.
+2. **The game's own files.** Use the XML layout, the original text tables and the pictures as
+   references. Draw controls in the browser and keep captions as text. See [Native UI](UI.md).
 3. **The running client**, with [tet4-server](https://github.com/pie27182/tet4-server) at
    `--log-level DEBUG`: the log shows every message with its fields.
 
@@ -30,7 +30,7 @@ This client loads that same file, so there is no second list to keep.
 
 Run `node --test test/*.mjs` with Node 22.12 or newer for the game checks. No install step is needed.
 
-1. Play it in two browser windows with two accounts of your own server.
+1. For UI work, test in one Chromium window. For multiplayer changes, use two test accounts.
 2. If messages have changed, play it beside the original client, too, and compare both screens: fields,
    garbage, results.
 3. Say in the pull request what you have checked, and where the facts are from.

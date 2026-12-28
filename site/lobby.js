@@ -4,8 +4,10 @@ import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
 import { RANDOM_NAMES } from "./maps.js";
+import { choose, options } from "./options.js";
 import { Room } from "./room.js";
 import { Screen, loadPack } from "./screen.js";
+import { playMusic } from "./sound.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -386,6 +388,7 @@ export class Lobby {
     leftRoom() {
         this.room = null;
         this.screen.element.hidden = false;
+        this.lobbyMusic();
     }
 
     // ---- Players
@@ -562,8 +565,21 @@ export class Lobby {
 
     // ---- The rest
 
+    lobbyMusic() {
+        this.screen.show("ch_MainFrame_SoundOnBut", options.lobbyMusic);
+        this.screen.show("ch_MainFrame_SoundOffBut", !options.lobbyMusic);
+        playMusic(options.lobbyMusic ? "te_bg_title_01_tetris2008_ar" : undefined);
+    }
+
     makeButtons() {
         const { screen, dialogs } = this;
+        this.lobbyMusic();
+        for (const name of ["ch_MainFrame_SoundOnBut", "ch_MainFrame_SoundOffBut"]) {
+            screen.click(name, () => {
+                choose({ lobbyMusic: !options.lobbyMusic });
+                this.lobbyMusic();
+            });
+        }
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(

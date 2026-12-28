@@ -1,0 +1,119 @@
+/* Blue glass and the grid of squares behind the game. */
+#game .face { box-sizing: border-box; }
+#game .lobby-frame, #game .room-frame {
+    overflow: hidden;
+    background: linear-gradient(#263e7e, #294a99 28%, #296ac0);
+    box-shadow: inset 0 0 0 1px #98b4fb, inset 0 0 0 3px #142b60, inset 0 0 10px 4px #0e245b66;
+}
+.mosaic {
+    position: absolute; pointer-events: none;
+    mask-image: linear-gradient(transparent, black 44%, #000a);
+}
+#game .mosaic { top: 3px; left: 3px; width: 1018px; height: 212px; }
+.lobby-frame::before, .room-frame::before {
+    content: ""; position: absolute; inset: 4px 4px auto; height: 33px;
+    background: repeating-linear-gradient(135deg, #0001 0 1px, transparent 1px 4px), #1014381c;
+    box-shadow: 0 1px #c5dfff19;
+}
+.lobby-frame::after, .room-frame::after {
+    content: ""; position: absolute; inset: auto 4px 4px; height: 22px;
+    background: #041f6b2b; clip-path: ellipse(49% 100% at 50% 113%);
+}
+.brand { left: 44px; top: 52px; width: 156px; height: 103px; background: url(game/logo.webp); }
+.credits { left: 383px; top: 48px; width: 315px; height: 35px; background: url(game/credits.webp); }
+.arena-name, .player-panel {
+    border-radius: 4px; background: #121b4091; box-shadow: 0 -1px 1px #a9d2fa47;
+}
+.arena-name { left: 32px; top: 170px; width: 251px; height: 43px; }
+.player-panel {
+    left: 724px; top: 39px; width: 273px; height: 174px;
+    color: #b2d8fa; font: 12px/14px var(--wide);
+}
+.player-panel span { position: absolute; top: 49px; right: 132px; }
+.player-panel span + span { top: 91px; }
+.player-panel span::after { content: " :"; }
+.player-panel::after {
+    content: ""; position: absolute; left: 115px; top: 65px; width: 121px; height: 6px;
+    background: #03233b; box-shadow: inset 0 1px 1px black, 0 0 0 1px #36598b;
+}
+.lobby-body {
+    left: 20px; top: 213px; width: 984px; height: 466px; border-radius: 9px 9px 2px 2px;
+    background: linear-gradient(#5884d0 6px, #84a1e4 7px, #3b69cf 8px, #2f62d7);
+    box-shadow: 0 0 0 2px #172f68, 0 2px 8px 2px #081436a8;
+}
+.room-list {
+    left: 13px; top: 47px; width: 701px; height: 405px; border-radius: 7px;
+    background: linear-gradient(#173a5d, #0e2a48 65%, #0f1f34);
+    box-shadow: inset -21px 0 #154573, inset 0 2px 4px #001847, 0 0 0 1px #071a42;
+}
+.notice {
+    left: 347px; top: 18px; width: 346px; height: 25px; border-radius: 4px;
+    background: linear-gradient(#314575 45%, #26385f 55%, #304472);
+    box-shadow: inset 0 1px 2px #0e2345, 0 1px #6dd1ea;
+}
+.notice::after { content: "◀"; margin-left: 6px; font: 10px/25px Arial; color: #5994c2; }
+#game .chat-panel {
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(#3274ed, #2965ee 24px, transparent 25px 34px, #2450bd 35px);
+    box-shadow: inset 0 -1px #083a88;
+}
+.chat-panel::before {
+    content: ""; position: absolute; inset: auto 44px 5px 4px; height: 21px;
+    background: #1b3f9e; border-radius: 4px; box-shadow: inset 0 1px 2px #0d3069;
+}
+
+#game .room-frame {
+    background: radial-gradient(ellipse 52% 25% at 12% 0, #0d1b3f44 99%, transparent),
+                linear-gradient(#192858, #1f3e7c 48%, #21498d 68%, #2967b6);
+}
+#game .room-frame .mosaic {
+    height: 762px; opacity: .63;
+    mask-image: linear-gradient(#000 0, transparent 21%, transparent 76%, #000);
+}
+.wing {
+    inset: 38px 254px 48px 284px; background: linear-gradient(#0f1d4322, transparent);
+    box-shadow: 0 0 6px #0a183e99;
+}
+.chat-well {
+    left: 780px; top: 525px; width: 226px; height: 121px;
+    box-shadow: inset -18px -20px #0d275037, inset 0 0 0 1px #0e3471;
+    background: linear-gradient(#163571aa, #183d7d99);
+}
+
+/* Caption buttons have a brighter blue, flat counterpart in a room. */
+#game .caption, #game .room-caption {
+    white-space: pre; color: #b0cdfc; font: bold 11px/18px var(--wide);
+    text-shadow: 0 1px 1px #0e224c;
+}
+#game .caption {
+    background: linear-gradient(#506ca1, #425a8a);
+    box-shadow: inset 0 1px #fff3, inset 0 0 0 1px #627baa, 0 1px 1px #12204d;
+    border-radius: 3px;
+}
+#game .room-caption { color: #54a7ee; }
+#game .question { background: #182f59; box-shadow: inset 0 0 0 1px #385786; }
+#game .rename { background: linear-gradient(#207ab3, #12538d); }
+.caption::before, .room-caption::before { margin-right: 3px; }
+.question::before { content: "?"; background: #071d46; color: #7195db; padding: 0 3px; }
+.rename::before { content: "↪"; color: #b2ec22; }
+.report::before { content: "▥"; }
+.speaker::before { content: "◀))"; letter-spacing: -1px; }
+.muted::before { content: "◀⊘"; }
+.settings::before { content: "⚙"; }
+.capture::before { content: "▣"; }
+#game .quit-window { font: bold 20px/18px Arial, sans-serif; }
+.max-window::before, .restore::before {
+    content: ""; display: block; width: 10px; height: 7px; margin: auto;
+    border: 1px solid; border-top-width: 3px;
+}
+.restore::before { width: 8px; height: 5px; box-shadow: 2px -2px #172f5e, 3px -3px currentColor; }
+#game .caption:hover, #game .room-caption:hover { color: white; background: #385589; }
+#game .caption:active, #game .room-caption:active { background: #162944; }
+#game .profile-tab {
+    color: #fff; font: 11px/17px var(--wide); border-radius: 3px;
+    background: linear-gradient(#139ece 48%, #0879b0 49%, #109ed3);
+    box-shadow: inset 0 0 0 1px #10467e;
+}
+#game .profile-more { color: #d3dd14; white-space: nowrap; font: 10px/10px var(--wide); letter-spacing: -1px; }
+.profile-more::after { content: " ▸"; color: #91cd22; }
+#game .profile-tab:hover, #game .profile-more:hover { color: #fbff85; }

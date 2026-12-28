@@ -1,0 +1,160 @@
+/* Each key has a lit rim, a recessed round badge and a raised label. */
+#game .lobby-key {
+    --edge: #396900; --ink: #ffffa4; --badge: #2a31003f;
+    --x: 6px; --y: 5px;
+    color: var(--ink); font: bold 16px/1 var(--wide);
+    letter-spacing: -1px; white-space: pre;
+    text-shadow: 0 1px 2px var(--edge), 0 2px 2px var(--edge);
+    -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill;
+}
+.lobby-key::before {
+    content: ""; position: absolute; inset: 1px; border-radius: 2px;
+    background: var(--paint); box-shadow: inset 1px 1px #ffffff80, 0 1px 2px #001c;
+}
+.lobby-key::after {
+    content: ""; position: absolute; left: var(--x); top: var(--y);
+    width: 29px; height: 29px; border-radius: 50%; background: var(--badge);
+}
+.lobby-key span { position: absolute; left: 39px; top: 11px; }
+.lobby-key:hover:enabled { filter: brightness(1.17); }
+.lobby-key:active:enabled { filter: brightness(.94); }
+.lobby-key:active:enabled span { margin-top: 1px; }
+#game .lobby-key:disabled {
+    --paint: linear-gradient(#4888ed, #3063d9); --edge: #2355a3;
+    --ink: #629bde; --badge: #14367c42;
+}
+#game .bag {
+    --paint: linear-gradient(#94b73f 5px, #dfee8b 5px 6px, #bedc16 6px 32px, #78a341);
+    --edge: #738400; --y: 10px; font-size: 15px;
+    clip-path: polygon(0 6px, 6px 0, 100% 0, 100% 42px, 40px 42px, 40px 100%, 0 100%);
+}
+.bag span { top: 15px; }
+#game .solo {
+    --paint: linear-gradient(#f3ae54, #ad8134); --edge: #995700; --ink: #fff3bd;
+    font-size: 15px;
+}
+#game .store {
+    --paint: linear-gradient(#e7c506, #bca005 5px, #feff80 5px 6px, #fcff00 6px, #e3bb00);
+    --edge: #917000; --ink: #fff6a2; --x: 47px; --y: 9px;
+}
+.store::before { inset: 1px 2px 3px 3px; }
+.store span { left: 86px; top: 14px; letter-spacing: 1px; }
+#game .make {
+    --paint: linear-gradient(#9dcb3c 48%, #5c9d4f); --x: 20px; --y: 6px;
+}
+.make span { left: 54px; }
+#game :is(.quick,.quick-options) {
+    --paint: linear-gradient(#3cdee0, #3f9fb6); --edge: #006477; --ink: #e0ffff;
+    --badge: #00454b44; --x: 24px; --y: 17px;
+}
+.quick::before { top: 5px; }
+.quick span { top: 53px; left: 12px; font-size: 14px; }
+#game .quick-options { --x: 12px; --y: 7px; }
+.quick-options::before { top: 5px; box-shadow: inset 1px 1px #ffffff80, 0 -5px #1eb0bd; }
+.quick-options::after { width: 19px; height: 19px; }
+.quick-options span { left: 33px; top: 10px; font-size: 13px; }
+
+/* Badge outlines. The two sides of each closed line share a point. */
+.lobby-key:not(.quit) span::before {
+    content: ""; position: absolute; z-index: 1; width: 22px; height: 22px;
+    left: -29px; top: -2px; background: var(--ink); opacity: .8;
+}
+.store span::before {
+    margin-left: -6px;
+    clip-path: polygon(4% 34%, 26% 34%, 43% 6%, 57% 6%, 74% 34%, 62% 34%, 50% 14%,
+        37% 34%, 96% 34%, 84% 90%, 16% 90%, 4% 34%, 17% 44%, 25% 80%, 75% 80%, 83% 44%, 17% 44%);
+}
+.make span::before {
+    clip-path: polygon(0 51%, 50% 0, 100% 51%, 93% 58%, 87% 52%, 87% 95%, 56% 95%, 56% 71%,
+        44% 71%, 44% 95%, 13% 95%, 13% 52%, 7% 58%, 0 51%, 50% 0, 50% 14%, 23% 42%,
+        23% 85%, 34% 85%, 34% 64%, 42% 60%, 58% 60%, 66% 64%, 66% 85%, 77% 85%, 77% 42%, 50% 14%, 50% 0);
+}
+.quick span::before {
+    margin: -31px 0 0 45px;
+    clip-path: polygon(10% 27%, 89% 6%, 71% 86%, 53% 69%, 26% 96%, 5% 76%, 33% 48%, 10% 27%,
+        30% 32%, 47% 48%, 18% 76%, 26% 83%, 53% 55%, 66% 67%, 76% 18%, 30% 32%);
+}
+#game .bag span::before {
+    width: 12px; height: 12px; margin: 4px; background: none;
+    border-radius: 50%; border: 2px solid; box-shadow: 0 -8px 0 -6px;
+}
+.bag span::after {
+    content: ""; position: absolute; left: -19px; top: -4px; width: 6px; height: 6px;
+    border: solid; border-width: 2px 0 0 2px; border-radius: 100% 0;
+}
+#game .solo span::before {
+    background: radial-gradient(circle at 50% 29%, transparent 3px, currentColor 3px 5px, transparent 5px),
+        radial-gradient(ellipse at 50% 93%, transparent 6px, currentColor 6px 8px, transparent 8px) 50% 100% / 100% 56% no-repeat;
+    border-bottom: 2px solid; height: 18px; width: 16px; margin-left: 3px;
+}
+#game .quick-options span::before {
+    content: "⚙"; font: bold 17px/18px sans-serif; background: none; left: -23px;
+    text-shadow: none; -webkit-text-stroke: 0;
+}
+#game .quit {
+    --paint: linear-gradient(#2e7aef, #2f63d9 53%, #2558cc 55%, #3464d1);
+    --ink: #d3ecff; --edge: #143885; font-size: 20px;
+}
+.quit::before { inset: 4px 5px 6px; border-radius: 5px; box-shadow: inset 1px 1px #ffffff60, 0 0 0 2px #102452, 0 2px 4px #000b; }
+.quit::after { display: none; }
+.quit span { left: 20px; top: 16px; }
+
+/* Arena chooser, roster tabs and sort headings. */
+#game :is(.arena-key,.roster-tab,.buddy-tab,.roster-head,.chat-key) {
+    font: 11px/1 var(--wide); color: white; white-space: pre;
+    box-shadow: inset 0 1px #ffffff57;
+}
+#game .arena-key {
+    background: linear-gradient(#9589cf, #685496); border: 2px solid #39334e;
+    padding-right: 13px; font-weight: bold; text-shadow: 0 1px 2px #160731, 0 0 2px #160731;
+}
+.arena-key::after {
+    content: ""; position: absolute; right: 7px; top: 8px;
+    border: 4px solid transparent; border-left: 5px solid #423260;
+}
+.arena-key::before {
+    content: ""; position: absolute; right: 17px; top: 4px; height: 15px;
+    border-left: 1px solid #fff4; border-right: 1px solid #0002;
+}
+#game .roster-tab {
+    background: linear-gradient(#396ee4, #2658c6); border: 1px solid #0f428b;
+    border-radius: 4px; font-weight: bold; padding-left: 10px;
+}
+.roster-tab::before {
+    content: ""; position: absolute; left: 15px; top: 7px;
+    border: 4px solid transparent; border-left: 6px solid #00c8fd;
+}
+#game .roster-tab.checked {
+    background: linear-gradient(#378dde, #53a7eb); color: #002c57;
+    border-bottom-color: #53a7eb; border-radius: 4px 4px 0 0;
+}
+.roster-tab.checked::before { top: 8px; left: 11px; border: 5px solid transparent; border-top: 6px solid white; }
+.friends::after {
+    content: "N"; position: absolute; right: 3px; top: 3px; width: 8px;
+    background: #ff9700; color: white; font: bold 8px/8px sans-serif;
+}
+#game .buddy-tab {
+    background: linear-gradient(#3b76fb, #2c65e7); border: 1px solid #06449d;
+    border-radius: 4px 4px 0 0; padding-right: 11px;
+}
+#game .buddy-tab.checked { background: linear-gradient(#348bdd, #56a9ef); }
+#game .roster-head {
+    background: linear-gradient(#3994e1, #56a9ef); color: #d7efff;
+    border-top: 1px solid #0f428b; padding-right: 4px;
+}
+#game .roster-head.buddy { background: linear-gradient(#2888ef, #2790ec); color: #00225b; }
+#game .roster-head.first { border-radius: 6px 0 0; padding-right: 8px; }
+#game .roster-head.last { border-radius: 0 6px 0 0; padding-right: 20px; }
+.roster-head:not(.first)::before {
+    content: ""; position: absolute; top: 6px; left: 0; height: 8px;
+    border-left: 1px solid #0002; border-right: 1px solid #fff3;
+}
+#game .chat-key {
+    background: linear-gradient(#206ca6, #0090ff); border: 1px solid #08467b;
+    border-radius: 4px; letter-spacing: -1px; color: #c5ebff;
+}
+#game :is(.arena-key,.roster-tab,.buddy-tab,.roster-head,.chat-key):hover:enabled {
+    color: white; text-shadow: 0 0 3px #00eaff; filter: brightness(1.12);
+}
+#game :is(.arena-key,.roster-tab,.buddy-tab,.roster-head,.chat-key):active:enabled { padding-top: 2px; }
+#game :is(.arena-key,.roster-tab,.buddy-tab,.roster-head,.chat-key):disabled { opacity: .56; }
