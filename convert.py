@@ -77,6 +77,8 @@ def main() -> None:
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
             pictures, animations = {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
+            if name == "room":             # The map list is built by code, outside the XML.
+                files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
             for path in sorted(files - SKIPPED):
                 if "/0205_goothergame/" in path:             # adverts for other games
                     continue

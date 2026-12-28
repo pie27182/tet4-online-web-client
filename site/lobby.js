@@ -3,6 +3,7 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { RANDOM_NAMES } from "./maps.js";
 import { Room } from "./room.js";
 import { Screen, loadPack } from "./screen.js";
 
@@ -619,8 +620,6 @@ const MEMBER_KEYS = {
 const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const RANDOM_MAPS = 4;                      // places of a mode's list before its maps
-const RANDOM_NAMES = { Y: [30028, 30029, 30031, 30032], N: [30028, 30029, 30031, 30032],
-                       R: [174, 175, 176, 177] };
 
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 

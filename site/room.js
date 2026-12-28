@@ -3,6 +3,7 @@
 
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
+import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
 import { NEXT, Play } from "./play.js";
@@ -335,10 +336,13 @@ export class Room {
         screen.radio(Object.keys(TABS), (tab) => {
             screen.showOnly(Object.values(TABS), TABS[tab]);
             screen.show("pop_keysetting", tab === "tab_keysetting");
+            if (tab === "tab_map") {
+                this.mapsOpen = this.isHost && !this.inGame && !this.practising;
+                this.drawButtons();
+            }
         });
         screen.check(Object.keys(TABS), "tab_tip");
         screen.showOnly(Object.values(TABS), "group_tip");
-        screen.show("map_bossman");
         screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
         screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
         screen.show("tab_myrecord", false);
@@ -367,8 +371,9 @@ export class Room {
         screen.click("button_practice_stop", () => this.finish());
         screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
         screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
-        for (const name of ["button_map_x", "button_mapselect"]) screen.click(name, () => {
-            this.mapsOpen = !this.mapsOpen;
+        screen.click("button_mapselect", () => screen.get("tab_map").click());
+        screen.click("button_map_x", () => {
+            this.mapsOpen = false;
             this.drawButtons();
         });
         screen.click("button_exit_reserve", () => this.setLeaving(true));
@@ -421,6 +426,13 @@ export class Room {
         screen.show("button_exit_cancel", reserve && this.leaving);
         screen.show("group_map_wnd", host && this.mapsOpen);
         screen.enable("button_mapselect", host);
+        if (!screen.get("group_map").hidden) {
+            screen.show("map_bossman", !host);
+            screen.show("map_back", host);
+            if (host) this.mapList ??= new MapList(this);
+            if (this.mapList) this.mapList.element.hidden = !host;
+            if (host) this.mapList.select();
+        }
         for (const team of TEAMS) screen.enable(`button_team${team}`, waiting);
     }
 
@@ -468,7 +480,7 @@ export class Room {
         place = this.mapPlace = (place + count) % count;
         this.screen.tile("map_wnd_title_noitem", place);
         this.send("Room_OrderTypeMapSetTetrisToS",
-                  { place, random: place < RANDOM_MAPS.length ? place : 0 });
+                  { place, random: place < RANDOM_MAPS.length ? place : 0, _3: 1 });
     }
 
     showMap(name, random) {
@@ -477,6 +489,7 @@ export class Room {
         const index = this.maps.findIndex((map) => map.name === name);
         this.mapPlace = random || (index < 0 ? 0 : RANDOM_MAPS.length + index);
         this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        this.mapList?.select();
         if (this.inGame) return;
         for (const member of this.members) {
             if (member && !(member === this.me && this.practising)) this.clear(member);
