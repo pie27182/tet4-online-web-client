@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Local web client for a stock tet4-server running on this computer.
+"""Web client for a stock tet4-server running on this computer.
 
 Run beside the server, with both checkouts in the same directory or tet4server on PYTHONPATH.
-Only the game services have WebSocket routes. A browser never chooses a TCP host.
+For public access put a TLS reverse proxy in front and pass --domain.
 """
 import argparse
 import asyncio
 import secrets
+import ssl
 import sys
 from pathlib import Path
 
@@ -82,15 +83,25 @@ async def bridge(ws, port, reader, writer):
 
 
 async def connect(request):
-    if (request.url.host not in (LOCAL, "localhost")
-            or request.headers.get("Origin") != f"http://{request.host}"):
+    domain = request.app["domain"]
+    if domain:
+        if request.host != domain:
+            raise web.HTTPForbidden()
+        origin = f"https://{domain}"
+    else:
+        if request.url.host not in (LOCAL, "localhost"):
+            raise web.HTTPForbidden()
+        origin = f"http://{request.host}"
+    if request.headers.get("Origin") != origin:
         raise web.HTTPForbidden()
     port = int(request.match_info["port"])
     ws = web.WebSocketResponse(max_msg_size=settings.MAX_FRAME + 4)
     if not ws.can_prepare(request).ok:
         raise web.HTTPBadRequest()
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(LOCAL, port), TIMEOUT)
+        tls = request.app["tls"] if port == settings.ACCOUNTS_PORT else None
+        connection = asyncio.open_connection(LOCAL, port, ssl=tls, server_hostname=domain if tls else None)
+        reader, writer = await asyncio.wait_for(connection, TIMEOUT)
     except (OSError, asyncio.TimeoutError):
         raise web.HTTPBadGateway(text="Is tet4-server running?")
     try:
@@ -114,8 +125,10 @@ async def messages(request):
     return web.FileResponse(MESSAGES)
 
 
-def application(channels):
+def application(channels, domain=None, accounts_tls=False):
     app = web.Application()
+    app["domain"] = domain
+    app["tls"] = ssl.create_default_context() if accounts_tls else None
     app.router.add_get("/", index)
     app.router.add_get("/index.html", index)
     app.router.add_get("/messages.txt", messages)
@@ -132,7 +145,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--channels", type=int, default=1, help="as on tet4-server")
+    parser.add_argument("--domain", help="public HTTPS hostname behind a reverse proxy")
+    parser.add_argument("--accounts-tls", action="store_true",
+                        help="verify the account service's TLS certificate for --domain")
     args = parser.parse_args()
+    if args.accounts_tls and not args.domain:
+        parser.error("--accounts-tls needs --domain")
     if not 1 <= args.channels <= settings.MAX_CHANNELS:
         parser.error(f"--channels: 1 to {settings.MAX_CHANNELS}")
-    web.run_app(application(args.channels), host=LOCAL, port=args.port, access_log=None)
+    app = application(args.channels, args.domain, args.accounts_tls)
+    web.run_app(app, host=LOCAL, port=args.port, access_log=None)
