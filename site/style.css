@@ -42,20 +42,30 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 #game .modal .Tile { pointer-events: auto; }
 
 /* The sign-in. */
+body:has(form:not([hidden])) { background: #0a162b; overflow: auto; }
 form {
-    grid-area: 1 / 1; place-self: center; z-index: 1; width: 260px; padding: 24px; display: grid;
-    gap: 12px; font: 12px/1.5 var(--wide); color: #cfe8ff; border: 1px solid #59b4f5;
-    border-radius: 8px; background: linear-gradient(#2f6fd6, #17388f);
+    width: min(300px, 80vw); padding: 28px; display: grid; gap: 16px;
+    font: 14px/1.45 system-ui, sans-serif; color: #daebff; background: #132846;
+    border: 1px solid #2c486c; border-radius: 8px;
 }
-main { grid-area: 1 / 1; }
-form h1 { margin: 0; font-size: 24px; text-align: center; color: #fff; }
-form label { display: grid; gap: 4px; }
-form div { display: none; gap: 12px; }
+form h1 { margin: 0 0 6px; font: bold 22px Galmuri, monospace; color: white; }
+form h1::before {
+    content: ""; display: inline-block; vertical-align: 7px; margin: 0 22px 0 8px;
+    width: 7px; height: 7px; color: #62ddff; background: currentColor;
+    box-shadow: -8px 0, 8px 0, 0 8px;
+}
+form label { display: grid; gap: 5px; }
+form div { display: flex; gap: 12px; }
 form div label { display: block; }
-form[data-registering] div { display: flex; }
+form small { font-size: 13px; color: #b0caea; }
 form input:not([type=radio]), form button {
-    font: inherit; padding: 8px; border: 1px solid #59b4f5; border-radius: 4px;
+    font: inherit; padding: 9px; border: 1px solid #45638a; border-radius: 4px;
 }
-form input:not([type=radio]) { background: #0d2360; color: #fff; }
-form button { background: #3f9cf0; color: #fff; cursor: pointer; }
-form output { min-height: 18px; color: #ffe08a; }
+form input:not([type=radio]) { min-width: 0; background: #0a1930; color: white; }
+form button { background: #62ddff; color: #0a1930; cursor: pointer; font-weight: bold; }
+form button[type=button] { padding: 0; border: 0; background: none; color: #a7dbff; font-weight: normal; }
+form button:hover { filter: brightness(1.15); }
+form button:disabled { opacity: .6; cursor: wait; }
+form :focus-visible { outline: 2px solid #62ddff; outline-offset: 3px; }
+form output { color: #ffe08a; }
+form output:empty { display: none; }

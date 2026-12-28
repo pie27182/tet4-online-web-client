@@ -3,13 +3,14 @@
 import { pack, unpack } from "./codec.js";
 
 const FIRST_CHANNEL = 15001;                // each channel has two ports, and one for browsers
+const bridge = !!document.querySelector('meta[name="tet4-bridge"]');
 
 function open(port) {
     const secure = location.protocol === "https:";
     const web = Number(location.port || (secure ? 443 : 80));
     const channel = Math.max(0, port - FIRST_CHANNEL >> 1);
-    const socket = new WebSocket(
-        `${secure ? "wss" : "ws"}://${location.hostname}:${web + channel}/${port}`);
+    const address = bridge ? `${location.host}/ws` : `${location.hostname}:${web + channel}`;
+    const socket = new WebSocket(`${secure ? "wss" : "ws"}://${address}/${port}`);
     socket.binaryType = "arraybuffer";
     return socket;
 }
@@ -33,18 +34,26 @@ export class Connection {
         this.on = on;
         this.waiting = new Map();
         this.socket = open(port);
-        this.ready = new Promise((resolve) => this.socket.onopen = () => {
-            this.socket.send(new Uint8Array(48));       // a share of zeros: no cipher
-            resolve();
+        this.ready = new Promise((resolve, reject) => {
+            this.socket.onopen = () => {
+                if (!bridge) this.socket.send(new Uint8Array(48));  // native --web handshake
+                resolve();
+            };
+            this.socket.onclose = () => {
+                const error = new Error("connection closed");
+                reject(error);
+                for (const waiting of this.waiting.values()) waiting.reject(error);
+                this.waiting.clear();
+                closed();
+            };
         });
         this.socket.onmessage = ({ data }) => {
             for (const [name, fields] of unpack(new Uint8Array(data).subarray(4))) {
-                this.waiting.get(name)?.(fields);
+                this.waiting.get(name)?.resolve(fields);
                 this.waiting.delete(name);
                 this.on[name]?.(fields);
             }
         };
-        this.socket.onclose = closed;
     }
 
     send(name, values) {
@@ -53,7 +62,7 @@ export class Connection {
 
     /** The next message of this name. */
     hear(name) {
-        return new Promise((resolve) => this.waiting.set(name, resolve));
+        return new Promise((resolve, reject) => this.waiting.set(name, { resolve, reject }));
     }
 
     /** Sends a message and waits for another. */

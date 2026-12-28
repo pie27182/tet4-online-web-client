@@ -1,24 +1,40 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=1024">
-<title>테트리스</title>
+<title>Tet4 Online</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
 <body>
-<main id="game"></main>
-<form>
-    <h1>테트리스</h1>
-    <label>아이디 <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username"
-        title="영문 소문자, 숫자, _ 3~12자"></label>
-    <label>비밀번호 <input name="password" type="password" required minlength="8" maxlength="128"
-        autocomplete="current-password" title="8자 이상"></label>
-    <div>성별 <label><input name="gender" type="radio" value="M" checked> 남</label>
-        <label><input name="gender" type="radio" value="F"> 여</label></div>
+<main id="game" lang="ko" hidden></main>
+<form id="account">
+    <h1>Tet4 Online</h1>
+    <label>Account name
+        <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username"
+            title="3–12 lowercase letters, digits or underscores" autofocus>
+    </label>
+    <label>Password
+        <input name="password" type="password" required minlength="8" maxlength="128"
+            autocomplete="current-password" title="8–128 characters">
+    </label>
+    <div hidden>Character
+        <label><input name="gender" type="radio" value="M" checked> Male</label>
+        <label><input name="gender" type="radio" value="F"> Female</label>
+    </div>
     <output></output>
-    <button value="login">로그인</button>
-    <button value="register">회원가입</button>
+    <button value="login">Sign in</button>
+    <button type="button">Create an account</button>
+</form>
+<form id="nickname" hidden>
+    <h1>Choose a nickname</h1>
+    <label>Nickname
+        <input name="nickname" required maxlength="12" autocomplete="off">
+    </label>
+    <small>Use 4–12 letters or digits. Each Korean syllable counts as two letters.</small>
+    <output></output>
+    <button>Enter lobby</button>
+    <button type="button">Back to sign in</button>
 </form>
 </body>
 </html>
