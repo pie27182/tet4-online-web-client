@@ -22,6 +22,10 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 ## Host it
 
+For a public link like `https://play.example.org`, see [Deploy on port 443](DEPLOY.md).
+The following steps run a local copy. Check `python3 -m tet4server --help` in the server
+folder for `--web`. If it is missing, use the [server revision with browser support](DEPLOY.md#server).
+
 The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
 a folder with the original client, and Python 3.10 or later.
 
@@ -44,9 +48,7 @@ Replace old deployments with a fresh conversion so stale images are not served.
    python3 -m tet4server --db tet4.db --web /path/to/tet4-online-web-client/site
    ```
 
-There is no second program: the server gives out the page and takes the players of all channels at this
-one address. It has to know `--web`, which came after version 0.2.1. For the public, with HTTPS, see
-"Browsers" in its [deployment guide](https://github.com/pie27182/tet4-server/blob/main/docs/DEPLOY.md).
+The server gives out the page and accepts WebSockets for every channel at this one address.
 
 The game's files belong to their owners. Whether you may offer them on a public site is for you to
 settle.
