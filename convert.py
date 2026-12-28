@@ -41,7 +41,12 @@ GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 SKIPPED = {
     "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
-    "tet4/images/t-stamp/t-stamp2.hsv"}                                 # an event long over
+    "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
+    "tet4/tet4channel/images/etc/test_ad.gif",                          # the animated lobby ad
+    "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
+    "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
+WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
+           "shop_bg.png", "myitem_bg.png"}
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -73,6 +78,8 @@ def main() -> None:
             pictures, animations = {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             for path in sorted(files - SKIPPED):
+                if "/0205_goothergame/" in path:             # adverts for other games
+                    continue
                 data = game[path].read_bytes()
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
@@ -86,7 +93,7 @@ def main() -> None:
                 pack["texts"] = read_texts(game["hgkor3.dll"].read_bytes()) \
                     | read_texts(game["tet4.exe"].read_bytes())
             write_pack(out / f"{name}.pack", pack,
-                       dict(zip(pictures, pool.map(convert, pictures.values()))))
+                       dict(zip(pictures, pool.map(convert, pictures.values(), pictures))))
         goods = ET.fromstring(game[GOODS].read_text("cp949").partition("?>")[2])
         icons = {item.findtext("Code"): item.findtext("IconFile").lower()
                  for item in goods.iter("Item") if item.findtext("IconFile")}
@@ -167,7 +174,8 @@ def color(node: ET.Element | None) -> str | None:
 
 def korean(text: str) -> str:
     """The files lack a character where a byte is left over at the end."""
-    return base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    decoded = base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    return decoded.replace("한게임 ID", "ID")
 
 
 def picture_name(node: ET.Element | None) -> str | None:
@@ -296,6 +304,11 @@ def read_texts(data: bytes) -> dict[int, str]:
             if length:
                 texts[number] = data[at + 2:at + 2 + 2 * length].decode("utf-16-le")
             at += 2 + 2 * length
+    # Keep text numbers and the positions of choices in each pipe-separated list.
+    for number, text in texts.items():
+        texts[number] = (text.replace("한게임 하실까요?", "한 게임 하실까요?")
+                         .replace("한게임 테트리스", "테트리스").replace("한게임지킴이", "지킴이")
+                         .replace("한게임", "Tet4"))
     return texts
 
 
@@ -320,13 +333,16 @@ def read_maps(data: bytes) -> list[dict]:
 
 # ---- Pictures
 
-def convert(data: bytes) -> tuple[bytes, int, int]:
+def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
     """A picture as WebP, without loss, and its size; an animated one stays as it is."""
     image = Image.open(io.BytesIO(data))
     if image.format == "GIF" and image.n_frames > 1:
         return data, *image.size
     opaque = image.format == "BMP" or image.mode == "RGB"
     image = image.convert("RGBA")
+    if Path(path).name in WINDOWS and image.size == (1024, 768):
+        # Continue the title bar through the old service logo, before packing the image.
+        image.paste(image.crop((136, 6, 260, 36)), (9, 6))
     if opaque:
         others = ImageChops.difference(image.convert("RGB"),
                                        Image.new("RGB", image.size, SEE_THROUGH))
