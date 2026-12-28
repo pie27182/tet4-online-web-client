@@ -60,18 +60,25 @@ export class Room {
                               practising: false, leaving: false, mapsOpen: false });
         this.members = SEATS.map(() => null);
         this.channel = new Connection(game_port, this.handlers, () => this.close());
-        await this.channel.ready;
-        const { result } = await this.channel.ask("Room_EnterRoomToS",
-            { room, member: this.lobby.name, role: PLAYER }, "Room_EnterRoomToC");
-        if (result) return this.close();
+        try {
+            await this.channel.ready;
+            const { result } = await this.channel.ask("Room_EnterRoomToS",
+                { room, member: this.lobby.name, role: PLAYER }, "Room_EnterRoomToC");
+            if (result) return this.close();
+        } catch {
+            return false;                   // the socket's close handler has left the room
+        }
         this.drawHead();
         this.drawPoints();
         this.showTip(Math.floor(Math.random() * 100));
         this.wait();
         playMusic(MUSIC.waiting);
+        return true;
     }
 
     close() {
+        this.channel.close();
+        for (const item of Object.values(this.screen.items)) item.animation?.stop();
         this.ticks.terminate();
         removeEventListener("keydown", this.pressed);
         removeEventListener("keyup", this.released);
