@@ -15,7 +15,7 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 
 Not yet: items, race, survival, painting, watching, the shop, My Items, profiles, friends, invitations,
 most options, Single Mode. The buttons for them do nothing, and the client stays out of rooms of the
-other modes.
+other modes. [TODO.md](TODO.md) says how to do each of these.
 
 Checked in Chromium, also in one room with the Windows client. Not checked yet: Firefox and Safari. The
 page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
