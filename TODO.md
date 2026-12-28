@@ -5,6 +5,12 @@ facts were read in the decompiled client (`Tet4.exe` 1.3.4) unless a line says "
 those up first. Message names are those of tet4-server's `messages.txt`; fields without a name are `_1`,
 `_2` ... by their place.
 
+## Browser UI
+
+See [UI.md](UI.md) for the conversion and comparison steps. Keep replacing groups of simple
+controls and labels. Check every state against the local files, including disabled and checked.
+Remaining work includes the less common dialogs, results, shop, single player and animated text.
+
 ## 1. Loose ends of rooms and the ordinary game
 
 - **A new grade:** the level-up picture over the result board, sound `TE_BG_RatingLevelUp`; `TE_BG_lose2`
@@ -52,7 +58,7 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
   `{"op": "friends", "name": ..., "ticket": ...}`; see `tools/friends.py` of tet4-server.
 - Invitations: `Channel_InviteGameToMemberToS` and its answers, 15 seconds; menus on a player's name.
 - The line of an operator's notice runs 1 pixel every 16 ms.
-- Options: the same `options.js` as in a room; the sound button.
+- Options: the same `options.js` as in a room.
 
 ## 5. Shop and My Items
 

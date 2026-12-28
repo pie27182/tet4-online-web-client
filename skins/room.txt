@@ -1,0 +1,32 @@
+btn_start.png room-play 게임시작\nspace
+btn_self.png room-play 혼자연습
+tet_underbtn_invite.png room-action 초 대
+tet_underbtn_map.png room-action 맵 선 택
+tet_underbtn_out.png room-action 나 가 기
+tet_underbtn_spectator.png room-action 관전 모드
+tet_underbtn_stop.png room-action 그만하기
+tet_underbtn_ outreservation.png room-action 나가기 예약
+tet_underbtn_ outreservation_delete.png room-action 나가기예약취소
+tet_btn_personal.png room-team 개인
+tet_btn_a.png room-team A
+tet_btn_b.png room-team B
+tet_btn_c.png room-team C
+
+tap_keysetting.png room-tab 키설정
+tap_map.png room-tab 맵
+tap_myinfor.png room-tab 내기록
+tap_option.png room-tab 옵 션
+tap_tip.png room-tab 팁
+tip_btnl.png room-prev
+tip_btnr.png room-next
+btn_pop_x.png room-dismiss ×
+btn_numkey_x.png room-dismiss ×
+mapselect_btn_01.png room-prev
+mapselect_btn_02.png room-next
+mapselect_back.png room-map 맵선택
+bossman.png room-host 맵선택은\n방장만 선택 가능 합니다.
+tet_popback.png room-panel
+pop_back_map.png room-panel
+pop_back_option_che.png room-check
+pop_back_option.png room-options 배경음악\n효과음\n고스트 모드
+keysetting_back.png room-pad 회전방향 변경\n숫자패드\n       A타입       B타입       C타입

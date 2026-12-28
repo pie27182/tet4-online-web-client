@@ -1,0 +1,118 @@
+/* The same lime frame surrounds five different panels. */
+#game :is(.make-box, .quick-box, .password-box, .notice-box, .secret-box) {
+    background: linear-gradient(#dfdc04, #97ad05 27px);
+    border-radius: 7px; color: #444; font: 12px/14px "Malgun Gothic", sans-serif;
+    letter-spacing: -.5px; box-shadow: inset 0 0 0 1px #577111, inset 0 2px #ffff9a;
+}
+:is(.make-box, .quick-box, .password-box, .notice-box, .secret-box)::before {
+    content: ""; position: absolute; inset: 30px 5px 5px; background: #eee;
+    border-radius: 4px; box-shadow: inset 0 1px white;
+}
+:is(.make-box, .quick-box, .password-box, .notice-box, .secret-box) > span {
+    position: absolute; left: 17px; color: #fff; font: bold 13px/30px "Malgun Gothic", sans-serif;
+    text-shadow: 0 1px 2px #455500, 0 0 3px #4f6200;
+}
+.quick-box > div { left: 25px; top: 45px; }
+.password-box > div { top: 52px; width: 100%; text-align: center; }
+.password-box > div::after {
+    content: ""; display: block; margin: 8px auto 0; width: 120px; height: 20px;
+    background: white; border: 1px solid #b0b0b0;
+}
+.notice-box::after, .secret-box::after {
+    content: ""; position: absolute; left: 22px; top: 42px; width: 83px; height: 84px;
+    background: url(game/mascot.webp) center / contain no-repeat;
+}
+.secret-box::after { left: 15px; top: 54px; width: 84px; height: 66px; background-image: url(game/secret.webp); }
+.secret-box > div { top: 46px; left: 106px; line-height: 17px; }
+.secret-box b { display: inline-block; margin-bottom: 5px; }
+.secret-box strong { color: #0075c6; }
+
+/* Creation form. The edit fields, checkboxes and radio buttons follow the XML. */
+#game .quota-box {
+    background: #dedad4; box-shadow: inset 0 0 0 2px #cfcac4;
+    font: 12px/14px "Malgun Gothic", sans-serif; letter-spacing: -.5px; color: #444;
+}
+.quota-box div:first-child { top: 16px; left: 16px; }
+.quota-box div:last-child { top: 9px; left: 81px; display: none; text-align: center; }
+.quota-box:has(~ [data-name=group_text_roomitem]:not([hidden])) div:first-child { display: none; }
+.quota-box:has(~ [data-name=group_text_roomitem]:not([hidden])) div:last-child { display: block; }
+.make-box > div { left: 19px; width: 281px; }
+.make-title, .make-mode, .make-limit { text-indent: 11px; color: #6b8c00; font-weight: bold; }
+.make-title { top: 98px; }
+.make-mode { top: 202px; }
+.make-limit { top: 280px; }
+.make-fields, .make-modes, .make-sizes {
+    background: #fafafa; box-shadow: inset 0 0 0 1px #d7d7d7; box-sizing: border-box;
+}
+.make-fields { top: 115px; height: 80px; }
+.make-fields i { position: absolute; left: 23px; top: 15px; width: 233px; height: 19px;
+    border: 1px solid #b0b0b0; background: white; }
+.make-fields i:last-of-type { left: 73px; top: 43px; width: 80px; }
+.make-fields span { position: absolute; left: 38px; top: 46px; }
+.make-fields b { position: absolute; top: 43px; right: 23px; width: 84px; padding-right: 5px;
+    text-align: right; line-height: 21px; background: #ece5e5; }
+.make-modes { top: 219px; height: 54px; display: grid; grid-template-columns: 94px 85px auto;
+    grid-auto-rows: 18px; padding: 11px 0 0 44px; }
+.make-sizes { top: 297px; height: 54px; display: grid; grid-template-columns: repeat(5, 42px);
+    padding: 21px 0 0 52px; }
+.make-box ul { position: absolute; left: 34px; top: 363px; width: 255px; margin: 0; padding: 0;
+    list-style: square; letter-spacing: -1px; }
+.make-box li { margin-bottom: 6px; }
+.make-box li::marker { font-size: 9px; color: #ff5900; }
+.make-box strong { color: #ff5900; }
+
+/* The white keys and the two sizes of check mark. */
+#game .popup-key { color: #555; font: bold 12px/28px "Malgun Gothic", sans-serif; }
+.popup-key::before {
+    content: ""; position: absolute; inset: 2px; border: 1px solid #b6b6b6;
+    border-radius: 5px; background: linear-gradient(white, #ececec); box-shadow: 0 0 0 2px #e3e3e3;
+}
+.popup-key span { position: relative; }
+#game .popup-key:hover { color: #0079c7; }
+#game .popup-key:disabled { color: #bbb; }
+.popup-key:disabled::before { background: #ebebeb; }
+.popup-key:active::before { background: linear-gradient(#eee, white); }
+.popup-radio::before, .popup-check::before {
+    content: ""; position: absolute; left: 0; top: 0; box-sizing: border-box;
+    width: 14px; height: 14px; border-radius: 50%; border: 1px solid #bfbfbf;
+    background: linear-gradient(#eee, white 50%);
+}
+.popup-radio.checked::after {
+    content: ""; position: absolute; left: 4px; top: 4px; width: 6px; height: 6px;
+    border-radius: 50%; background: #666;
+}
+.popup-check::before { width: 12px; height: 11px; border-radius: 0; border-color: #b0b0b0; }
+.popup-check.checked::after {
+    content: ""; position: absolute; left: 4px; top: 0; width: 3px; height: 6px;
+    border: solid #213344; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.quick-check::before { width: 15px; height: 15px; border-color: #32639a; background: linear-gradient(#ddd, white); }
+.quick-check.checked::after { left: 6px; top: 2px; border-color: #00af22; }
+.quick-check:enabled:hover::before { box-shadow: inset 0 0 3px 1px #ffa229; }
+.popup-check:disabled, .popup-radio:disabled { opacity: .5; }
+
+/* A grid of two-pixel lights forms the five mode badges. */
+#game .quick-row { background: #959595; border-radius: 3px; }
+#game [data-name=ch_popoption_btnbox_noitem] {
+    background: linear-gradient(#4173ab, #6289ac); box-shadow: inset 0 0 0 2px #32639a;
+}
+#game .quick-mode {
+    --top: #00deea; --base: #147d89; --edge: #126a89;
+    background: linear-gradient(var(--top), var(--base)); color: white;
+    box-shadow: inset 0 0 0 1px var(--edge), inset 0 4px #ffffff42, inset 0 -4px #ffffff15;
+    font: 11px/14px var(--wide);
+}
+#game .quick-mode.off { --top: #929292; --base: #636363; --edge: #555; }
+.quick-mode:hover { filter: brightness(1.13); }
+#game .quick-mode:active { background: linear-gradient(var(--base), var(--top)); }
+.quick-mode span { position: absolute; top: 38px; left: 0; width: 100%; }
+.quick-mode::before {
+    content: ""; position: absolute; top: 6px; left: 19px; width: 39px; height: 30px;
+    background: radial-gradient(circle, #fff 1px, transparent 1.2px) 0 0 / 3px 3px;
+}
+.quick-item::before, .quick-plain::before {
+    clip-path: polygon(0 60%, 42% 15%, 70% 50%, 70% 100%, 0 100%, 0 60%, 70% 0, 100% 0, 50% 64%);
+}
+.quick-race::before { clip-path: polygon(0 55%, 28% 0, 72% 0, 100% 55%, 100% 100%, 75% 100%, 75% 80%, 24% 80%, 24% 100%, 0 100%); }
+.quick-survival::before { clip-path: polygon(18% 0, 82% 0, 82% 60%, 100% 60%, 100% 88%, 78% 88%, 78% 100%, 22% 100%, 22% 88%, 0 88%, 0 60%, 18% 60%); }
+.quick-shadow::before { border-radius: 45%; box-shadow: -8px -3px #ffffff28; }

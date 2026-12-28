@@ -79,7 +79,6 @@ export class Room {
 
     close() {
         warn(false);
-        playMusic();
         this.channel.close();
         this.watch.reset();
         clearTimeout(this.resultTimer);

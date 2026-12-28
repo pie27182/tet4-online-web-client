@@ -9,7 +9,7 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | | |
 |---|---|
 | Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
-| Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords |
+| Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Controls | numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
@@ -27,15 +27,15 @@ For a public link like `https://play.example.org`, see [Deploy on port 443](DEPL
 The following steps run a local copy. Check `python3 -m tet4server --help` in the server
 folder for `--web`. If it is missing, use the [server revision with browser support](DEPLOY.md#server).
 
-The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
-a folder with the original client, and Python 3.10 or later.
+The browser draws the main frames and controls with CSS, SVG and live text. The layouts,
+illustrations, sounds and game data still require a local copy of the desktop client and Python 3.10
+or later.
 
 Convert locally and deploy only `site/`. The converter leaves the original game intact, removes
 the old service logo from five backgrounds and omits the animated ad and obsolete service notices.
 Replace old deployments with a fresh conversion so stale images are not served.
 
-1. Convert the game's files, once, and again after an update that changes `convert.py` (it takes a few
-   seconds):
+1. Convert the game's files, once, and again after an update that changes `convert.py` or `skins/`:
 
    ```bash
    python3 -m pip install pillow
@@ -59,6 +59,7 @@ settle.
 | File | What it does |
 |---|---|
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
+| `skins/*.txt`, `site/*.css` | native controls and their labels, replacing the matching images during conversion |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
 | `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
