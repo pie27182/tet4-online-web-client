@@ -42,7 +42,12 @@ GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 SKIPPED = {
     "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
-    "tet4/images/t-stamp/t-stamp2.hsv"}                                 # an event long over
+    "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
+    "tet4/tet4channel/images/etc/test_ad.gif",                          # the animated lobby ad
+    "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
+    "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
+WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
+           "shop_bg.png", "myitem_bg.png"}
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -59,6 +64,32 @@ def drawn_by_the_page() -> set[str]:
 DRAWN = drawn_by_the_page()
 
 
+def read_skins() -> dict:
+    """A picture, CSS classes and an optional label per line. Some filenames contain spaces."""
+    skins = {}
+    for path in sorted(Path(__file__).with_name("skins").glob("*.txt")):
+        for line in path.read_text("utf-8").splitlines():
+            if not line.strip() or line.startswith("#"):
+                continue
+            picture, classes, label = re.fullmatch(
+                r"(.+?\.\w+)\s+(\S+)(?:\s+(.+))?", line.strip()).groups()
+            if picture in skins:
+                raise ValueError(f"{path}: duplicate skin for {picture}")
+            skins[picture] = (classes.replace(".", " "), (label or "").replace(r"\n", "\n"))
+    return skins
+
+
+def dress(screen: list[dict], skins: dict) -> None:
+    """Replace references before collecting files. The XML still controls the layout."""
+    for item in screen:
+        picture = item.get("picture", "")
+        face = skins.get(picture) or skins.get(picture.rsplit("/", 1)[-1])
+        if face:
+            del item["picture"]
+            item["face"], item["label"] = face
+        dress(item.get("inside", []), skins)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert the game's files for browsers.")
     parser.add_argument("folder", type=Path, help="the game's folder, the one with Tet4.exe")
@@ -69,22 +100,31 @@ def main() -> None:
             for path in folder.rglob("*") if path.is_file()}
     out = SITE / "game"
     out.mkdir(exist_ok=True)
-    # The sign-in uses just these sprites before the lobby is downloaded.
+    # Keep the detailed illustrations separate from the browser-drawn frames.
     images = "tet4/tet4channel/images/"
     for name, path, frame in (
             ("logo", images + "background/channelmainwndbg_1024.png", (44, 52, 200, 155)),
-            ("dialog", images + "dlg/popupnotice2.png", (0, 0, 360, 255)),
-            ("sky", "tet4/images/single/sg_back.png", (760, 43, 1017, 756))):
+            ("credits", images + "background/channelmainwndbg_1024.png", (383, 48, 698, 83)),
+            ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120)),
+            ("mascot", images + "dlg/popupnotice2.png", (21, 62, 129, 184))):
         with Image.open(game[path]) as image:
             image.crop(frame).save(out / f"{name}.webp", lossless=True)
     if "common/images/tet4.ico" in game:
         (out / "tet4.ico").write_bytes(game["common/images/tet4.ico"].read_bytes())
+    skins = read_skins()
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
+            if name in ("lobby", "room"):
+                for screen in screens.values():
+                    dress(screen, skins)
             pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
+            if name == "room":             # The map list is built by code, outside the XML.
+                files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
             for path in sorted(files - SKIPPED):
+                if "/0205_goothergame/" in path:             # adverts for other games
+                    continue
                 data = game[path].read_bytes()
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
@@ -100,7 +140,7 @@ def main() -> None:
                 pack["texts"] = read_texts(game["hgkor3.dll"].read_bytes()) \
                     | read_texts(game["tet4.exe"].read_bytes())
             write_pack(out / f"{name}.pack", pack,
-                       drawn | dict(zip(pictures, pool.map(convert, pictures.values()))))
+                       drawn | dict(zip(pictures, pool.map(convert, pictures.values(), pictures))))
         goods = ET.fromstring(game[GOODS].read_text("cp949").partition("?>")[2])
         icons = {item.findtext("Code"): item.findtext("IconFile").lower()
                  for item in goods.iter("Item") if item.findtext("IconFile")}
@@ -110,7 +150,8 @@ def main() -> None:
     sounds = {path.stem.lower(): path.read_bytes() for name, path in sorted(game.items())
               if name.endswith(".hso")}                         # they are Ogg, MP3 and WAV files
     (out / "music").mkdir(exist_ok=True)
-    for name in [name for name in sounds if len(sounds[name]) > MUSIC]:
+    loops = {"te_bg_daegi", "te_bg_hurryup"}
+    for name in [name for name, data in sounds.items() if len(data) > MUSIC or name in loops]:
         (out / "music" / name).write_bytes(sounds.pop(name))
     write_pack(out / "sounds.pack", {}, {name: (data,) for name, data in sounds.items()})
 
@@ -181,7 +222,8 @@ def color(node: ET.Element | None) -> str | None:
 
 def korean(text: str) -> str:
     """The files lack a character where a byte is left over at the end."""
-    return base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    decoded = base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    return decoded.replace("한게임 ID", "ID")
 
 
 def picture_name(node: ET.Element | None) -> str | None:
@@ -310,6 +352,11 @@ def read_texts(data: bytes) -> dict[int, str]:
             if length:
                 texts[number] = data[at + 2:at + 2 + 2 * length].decode("utf-16-le")
             at += 2 + 2 * length
+    # Keep text numbers and the positions of choices in each pipe-separated list.
+    for number, text in texts.items():
+        texts[number] = (text.replace("한게임 하실까요?", "한 게임 하실까요?")
+                         .replace("한게임 테트리스", "테트리스").replace("한게임지킴이", "지킴이")
+                         .replace("한게임", "Tet4"))
     return texts
 
 
@@ -334,13 +381,16 @@ def read_maps(data: bytes) -> list[dict]:
 
 # ---- Pictures
 
-def convert(data: bytes) -> tuple[bytes, int, int]:
+def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
     """A picture as WebP, without loss, and its size; an animated one stays as it is."""
     image = Image.open(io.BytesIO(data))
     if image.format == "GIF" and image.n_frames > 1:
         return data, *image.size
     opaque = image.format == "BMP" or image.mode == "RGB"
     image = image.convert("RGBA")
+    if Path(path).name in WINDOWS and image.size == (1024, 768):
+        # Continue the title bar through the old service logo, before packing the image.
+        image.paste(image.crop((136, 6, 260, 36)), (9, 6))
     if opaque:
         others = ImageChops.difference(image.convert("RGB"),
                                        Image.new("RGB", image.size, SEE_THROUGH))

@@ -1,2 +1,7 @@
 site/game/
 __pycache__/
+look/orig/
+look/index.json
+look/work/
+look/node_modules/
+look/site/

@@ -3,8 +3,11 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { RANDOM_NAMES } from "./maps.js";
+import { choose, options } from "./options.js";
 import { Room } from "./room.js";
 import { Screen, loadPack } from "./screen.js";
+import { playMusic } from "./sound.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -34,6 +37,9 @@ export class Lobby {
         this.makeMembers();
         this.makeChat();
         this.makeButtons();
+        const keys = this.screen.get("ch_channel_ad_img");
+        keys.lang = "en";
+        keys.textContent = "← →  Move     ↓  Soft drop     Space  Drop     Z / X  Rotate     C  Hold     G  Ghost";
     }
 
     /** What the original has hidden at first. */
@@ -204,11 +210,11 @@ export class Lobby {
             element.style.left = `${index % 2 * ROW[0]}px`;
             element.onclick = ({ target }) => {
                 const number = this.roomRows[index].room;
-                if (target.dataset.name.includes("_join")) this.join(number);
+                if (target.closest("[data-name]").dataset.name.includes("_join")) this.join(number);
                 else this.select(number);
             };
             element.ondblclick = ({ target }) => {
-                if (!target.dataset.name.includes("_join")) this.join(this.roomRows[index].room);
+                if (!target.closest("[data-name]").dataset.name.includes("_join")) this.join(this.roomRows[index].room);
             };
             view.append(element);
         }
@@ -382,6 +388,7 @@ export class Lobby {
     leftRoom() {
         this.room = null;
         this.screen.element.hidden = false;
+        this.lobbyMusic();
     }
 
     // ---- Players
@@ -558,8 +565,21 @@ export class Lobby {
 
     // ---- The rest
 
+    lobbyMusic() {
+        this.screen.show("ch_MainFrame_SoundOnBut", options.lobbyMusic);
+        this.screen.show("ch_MainFrame_SoundOffBut", !options.lobbyMusic);
+        playMusic(options.lobbyMusic ? "te_bg_title_01_tetris2008_ar" : undefined);
+    }
+
     makeButtons() {
         const { screen, dialogs } = this;
+        this.lobbyMusic();
+        for (const name of ["ch_MainFrame_SoundOnBut", "ch_MainFrame_SoundOffBut"]) {
+            screen.click(name, () => {
+                choose({ lobbyMusic: !options.lobbyMusic });
+                this.lobbyMusic();
+            });
+        }
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -616,8 +636,6 @@ const MEMBER_KEYS = {
 const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const RANDOM_MAPS = 4;                      // places of a mode's list before its maps
-const RANDOM_NAMES = { Y: [30028, 30029, 30031, 30032], N: [30028, 30029, 30031, 30032],
-                       R: [174, 175, 176, 177] };
 
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 

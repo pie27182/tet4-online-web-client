@@ -1,7 +1,7 @@
 # tet4-online-web-client
 
-A browser client for [tet4-server](https://github.com/pie27182/tet4-server), the server of the 2012
-Hangame Tetris (`Tet4.exe` 1.3.4). Open the page, sign in, play: in the same rooms and by the same
+A browser client for [tet4-server](https://github.com/pie27182/tet4-server) and the 2012 game
+(`Tet4.exe` 1.3.4). Open the page, sign in and play in the same rooms and by the same
 messages as the players with the Windows client. Plain JavaScript, no framework, no build step.
 
 ## What works
@@ -9,8 +9,9 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | | |
 |---|---|
 | Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
-| Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords |
+| Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
+| Controls | numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
 
 Not yet: items, race, survival, painting, the shop, My Items, profiles, friends, invitations,
@@ -22,11 +23,19 @@ page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
 
 ## Host it
 
-The pictures, sounds and texts come from the game itself, and they are not in this repository. You need
-a folder with the original client, and Python 3.10 or later.
+For a public link like `https://play.example.org`, see [Deploy on port 443](DEPLOY.md).
+The following steps run a local copy. Check `python3 -m tet4server --help` in the server
+folder for `--web`. If it is missing, use the [server revision with browser support](DEPLOY.md#server).
 
-1. Convert the game's files, once, and again after an update that changes `convert.py` (it takes a few
-   seconds):
+The browser draws the main frames and controls with CSS, SVG and live text. The layouts,
+illustrations, sounds and game data still require a local copy of the desktop client and Python 3.10
+or later.
+
+Convert locally and deploy only `site/`. The converter leaves the original game intact, removes
+the old service logo from five backgrounds and omits the animated ad and obsolete service notices.
+Replace old deployments with a fresh conversion so stale images are not served.
+
+1. Convert the game's files, once, and again after an update that changes `convert.py` or `skins/`:
 
    ```bash
    python3 -m pip install pillow
@@ -40,9 +49,7 @@ a folder with the original client, and Python 3.10 or later.
    python3 -m tet4server --db tet4.db --web /path/to/tet4-online-web-client/site
    ```
 
-There is no second program: the server gives out the page and takes the players of all channels at this
-one address. It has to know `--web`, which came after version 0.2.1. For the public, with HTTPS, see
-"Browsers" in its [deployment guide](https://github.com/pie27182/tet4-server/blob/main/docs/DEPLOY.md).
+The server gives out the page and accepts WebSockets for every channel at this one address.
 
 The game's files belong to their owners. Whether you may offer them on a public site is for you to
 settle.
@@ -52,12 +59,14 @@ settle.
 | File | What it does |
 |---|---|
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
+| `site/look/`, `words.js`, `draw.js` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
+| `skins/*.txt`, `site/frames.css`, `room.css` | simpler drawings for what has no exact one yet |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
-| `site/room.js`, `board.js`, `watch.js` | rooms, drawing the fields and watching games |
+| `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
 | `site/play.js`, `rules.js`, `keys.js` | the player's own game; the rules and tables; the keys |
 | `site/net.js`, `codec.js` | the connection; the messages as bytes |
 | `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |
 | `site/sound.js`, `options.js`, `ticks.js` | sounds and music; what the player chose; the clock of a game |
 
-How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri](site/fonts/LICENSE.txt).
+How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri and Noto Sans KR](site/fonts/LICENSE.txt).

@@ -38,8 +38,8 @@
     letter-spacing: .25px; scale: .91 1;
 }
 .frmroominfo .gray {
-    font-size: 12px; color: #d0d6cb; text-shadow: 0 0 #4b346e; letter-spacing: -.75px;
-    font-weight: 400; scale: .97 1;
+    font-size: 12px; color: #d0d6cb; text-shadow: none; letter-spacing: -.75px; font-weight: 400;
+    scale: .97 1;
 }
 
 /* 노맵모드: no map; the painting of dots is the original's */
@@ -518,8 +518,7 @@
 .chnoticelv06 { background: #4c3a57; }
 .chnoticelv01 span, .chnoticelv02 span, .chnoticelv03 span, .chnoticelv04 span, .chnoticelv05 span,
 .chnoticelv06 span {
-    font: 400 11.5px/1 Caption; color: #ca6c82; font-size: 12px; letter-spacing: -.5px;
-    font-weight: 400; scale: .88 1;
+    font: 400 12px/1 Caption; color: #ca6c82; letter-spacing: -.5px; scale: .88 1;
 }
 .chnoticelv01 .head, .chnoticelv02 .head, .chnoticelv03 .head, .chnoticelv04 .head,
 .chnoticelv05 .head, .chnoticelv06 .head {

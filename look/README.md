@@ -1,0 +1,115 @@
+# Drawing the original's pictures in the browser
+
+The page draws buttons, panels and windows itself: gradients, borders, corners and shadows by CSS, patterns by
+SVG, words as real text that can be selected. The aim is to look like the original pixel by pixel at 1x. This
+is the whole way, so that anyone can go on with it.
+
+## The parts
+
+| | |
+|---|---|
+| `site/look/*.css` | how a picture looks: rules by the name of its file, `btncreateroom.png` → `.btncreateroom` |
+| `site/look/lobby.svg` | the lobby's backdrop: gradient, mosaic, slanted lines, curves, panels, shadows |
+| `site/words.js` | every drawn picture, with what is written on it: `[words, x, y, class]`. No entry: shown as a picture |
+| `site/draw.js` | gives an element the class and the words |
+| `convert.py` | leaves drawn pictures out of the packs, unless a rule shows a piece of one with `var(--picture)` |
+| `skins/*.txt`, `site/frames.css`, `site/room.css` | simpler drawings that wait for an exact one, see below |
+
+## Set up, once
+
+    python3 -m pip install pillow numpy fonttools brotli
+    npm install --prefix look playwright && npx --prefix look playwright install chromium
+    python3 look/index.py /path/to/the/game      # look/orig/*.png and look/index.json, which git ignores
+
+## One picture, from start to end
+
+1. Take a picture that is still shown as it is, or that is in `skins/`. Leave logos, figures, medals and effects as pictures.
+2. Make `look/work/me/` with an empty `look.css` and a `words.js` of `export const WORDS = {\n};`. Git ignores `look/work`.
+3. Measure, draw, compare, fit, as described below, until `check.mjs` says GOOD and it looks right.
+4. Move the rules to the style sheet of its area in `site/look/` (a new one needs a `<link>` in `index.html`) and the
+   entry to `site/words.js`. Take its line out of `skins/`. A class of words that several pictures share needs a name
+   that no other area uses.
+5. Rows of a scroll bar: `[data-part="0"]` up, 1 track, 2 thumb, 3 down, with the usual pseudo-classes for the states.
+6. If there are new letters: `python3 look/font.py NotoSansKR.ttf`. Then `python3 convert.py /path/to/the/game`.
+7. `node look/check.mjs site NAME` compares what the site has now. Then look at the screen itself, click it, and
+   play a round with two accounts.
+
+## What the page makes of it
+
+    <button class="drawn btnenterblue"><span style="left:21.5px;top:7.5px">입장</span><span class="play" …></span></button>
+
+A picture named `btnenterblue` becomes an element with that class, as large as one cell of the picture. A button has 4 cells side
+by side: 0 normal, 1 disabled, 2 under the mouse, 3 pressed; a tab, radio button or check box 8: the same four, then checked.
+CSS: no pseudo-class, `:disabled`, `:hover:not(:active)`, `:active`, `.checked`, `.checked:hover:not(:active)` … Write only what
+changes in a state. A picture with parts gets `data-part="0"`, `"1"` …: `.iconsuperroomz[data-part="1"]`.
+LOOK/base.css has what all have in common; read it first. Words are above all layers. You have for each picture the element itself,
+`::before`, `::after` (both `position: absolute` already) and the spans.
+
+## Everything has to look RAISED, as in the game
+
+The game's elements are convex: that is what makes them look good, and what gets lost first. For every picture look for all of these
+and keep each one that is there: a light line along the upper edge, a darker one along the lower edge, the gloss with its edge in the
+middle, the glow or darkening inside along the border, the soft shadow below and around, the rim; boxes that are sunk in have it the
+other way round (dark above, light below). Letters are raised, too: a dark or light edge around them, a shadow to one side, lighter
+upper strokes. Every picture is different in form, texture, typeface, gradient, shadow and size: measure each one, do not reuse the
+layers of the example or of another picture unless the numbers say that they are the same.
+
+## Tools (run them in LOOK)
+
+    python3 measure.py NAME [CELL[,ROW]] [x0,y0,x1,y1]    a cell in numbers: gradient from top to bottom ready for CSS, sides, corner
+    python3 zoom.py OUT.png 4 3 NAME.png:0/4 …     look at originals enlarged (4 times, 3 in a row; :cell/cells; @x0,y0,x1,y1)
+    node check.mjs work/X NAME …                          draws and compares: numbers, and work/X/check/NAME.png
+    python3 view.py work/X NAME …                         several of these on one sheet work/X/view.png: original | drawn | difference x 6
+    node polish.mjs work/X NAME 0,2 [SECONDS]             fits colours, px and % of the ground's rules for these states to the original
+    node words.mjs work/X NAME [STATE]                    fits place, size, weight, spacing, colours and shadows of the words
+    node dump.mjs work/X NAME STATE x0,y0,x1,y1           pixels of a piece, the original's and yours
+
+zoom.py takes file names of the game: a name in your list may have had capitals or blanks; small letters are fine.
+
+## How to work
+
+1. `measure.py` for the normal state and look at the picture enlarged. Find the layers the artist used: outer shadow or rim, border,
+   face with a gradient, gloss on the upper half, inner light line, inner shadow. Do several pictures in one command.
+2. Write the rules with the measured numbers. A gradient needs few stops: only where the colour bends or jumps. Two equal places make
+   a hard edge (`#1d9bd6 19px, #1f84b8 19px`). Inner shadow: `box-shadow: inset 0 0 4px #003c7853`. Border and rims: `border`,
+   `box-shadow: 0 0 0 1px …, inset 0 0 0 1px …`. See-through colours as #rrggbbaa; layers add up, what lies below shines through.
+   A fine repeated pattern: `repeating-linear-gradient` or two gradients with `background-size`. Slanted light: a gradient with an angle.
+3. `check.mjs`. If the structure is right, `polish.mjs` for the numbers (each state has its own run), then check again and look.
+   Good is: ground mean at most 1.5 and "over 24" at most 0.5 %, shown as GOOD. Up to 2.5 is acceptable if the rest is only corners,
+   fine noise or a drawn shape. If polish does not help, the structure is wrong: look at the difference picture and the worst rows.
+4. Words: read them letter by letter from the enlarged picture; write exactly these (Korean stays Korean; keep blanks between letters
+   as in 상 점). Place = upper left corner of the text, about 1–2 px above the letters. Size: about 1.12 times the height of the
+   letters. Two kinds of letters exist: smooth ones (font `Caption`, the default; weights 100–900) and pixel letters without any
+   smoothing, one pixel thin or doubled when bold: `font: 12px/1 Galmuri` or `font: bold 12px/1 Galmuri`. Then run `words.mjs` once,
+   after the ground is good; look at the result. Words have the same size and place in all states unless the original moves them:
+   when pressed they usually go 1 px down: `.NAME:active span { translate: 0 1px; }`. Compare cell 0 and 3.
+   Text colour of the states: `.NAME:disabled span { color: … }`.
+   WIDTH: many of the original's letters are narrow. words.mjs fits their width, too (`scale: .87 1`, from the left end). Never leave
+   words wider or narrower than the original: first and last letter have to end at the same pixels as in the original picture.
+   A paragraph: one entry per line; words of another colour inside a line are an entry of their own with a class.
+5. Signs (arrows, crosses, icons): an entry `["", x, y, "close"]` and a rule for the class. Shape: `clip-path: polygon(…)` or
+   `clip-path: path("…")`, or some `linear-gradient`s; see `.play` in base.css: the element is the shadow, `::before` the shape in the
+   text's colour. Use the same class for the same shape. Write simple shapes; they must look right at 1x and at 2x.
+6. A part that is a real painting (a figure, a glass cube, a medal, a logo, a photo) is NOT redrawn: show just that part of the original
+   picture in a box of its size: `background: var(--picture) calc(var(--state) * -145px - 12px) -2px; left: 12px; top: 2px; width: 30px;
+   height: 30px;` (145 = width of a cell, 12/2 = place of the part), as a sign or as ::after. If the whole picture is a painting, skip it.
+
+## Style of the CSS: a person will read it
+
+- A comment above each picture or family saying what it is, in English, a few words: `/* 방만들기: make a room */`.
+- Pictures with the same ground share one rule: `.btnconfirm, .btncancel { … }`; do not write the same thing twice.
+- Only hex colours, px, %, deg. Lower case. No `!important`, no ids, no nested rules, no variables of your own unless they save lines.
+- Browsers from Chrome 109 on: no `mask` without `-webkit-mask`, no `color-mix`, no nesting.
+- Short: a plain button is 5 to 12 lines with all states. Round numbers where it does not change the result (18.95px -> 19px).
+- Remove rules and layers that do nothing.
+
+Be economical: measure and check many pictures per command, do not read big outputs, look at sheets of several pictures instead of
+one at a time, and do not go below what "good" asks. At most about 5 rounds a picture; then go on and list it in your report.
+
+## What is left
+
+- Room: exact drawings for what is in `skins/room.txt` and `skins/frames.txt` (buttons, tabs, map and key windows, the
+  backdrop `tet_multiback`), and for `tet_fieldbacks`, `tet_informe`, `tet_inforyou`, `item_title`, `roommode`,
+  `speed_*`, the results (`ending*`, `r_*`, `sha_*`), and the tips, which are pictures of text in `.hsv` files.
+- Then the shop and Single Mode, when they are written.
+- Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.

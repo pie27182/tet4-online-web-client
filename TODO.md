@@ -5,32 +5,27 @@ facts were read in the decompiled client (`Tet4.exe` 1.3.4) unless a line says "
 those up first. Message names are those of tet4-server's `messages.txt`; fields without a name are `_1`,
 `_2` ... by their place.
 
+## Browser UI
+
+See [look/README.md](look/README.md) for the conversion and comparison steps. Keep replacing groups of simple
+controls and labels. Check every state against the local files, including disabled and checked.
+Remaining work includes the less common dialogs, results, shop, single player and animated text.
+
 ## 1. Loose ends of rooms and the ordinary game
 
 - **A new grade:** the level-up picture over the result board, sound `TE_BG_RatingLevelUp`; `TE_BG_lose2`
   for a lower one. The bonus digits and the bar of the board are empty, too.
 - **Happy Cube:** with a new bag, by chance, the O of that bag is the cube; two lines at once with it →
   `Room_GaeaGameValueSvcKorToS` "HappyCubeEvent".
-- **Music:** `TE_BG` "hurryup" while the alarm of the own field is on (`Board.warn`). Which track the
-  original picks for a game: not read yet.
-- **Keys tab:** numpad A is what `keys.js` has. B: 5 turns clockwise, 8 drops. C: 1–6 are the items, 7
-  and 9 turn. What the box for the reversed turn changes: not read yet.
-- **Maps tab:** a list of the maps, with their kind (`kind`: 1 신규, 2 추천, 3 인기) and level. So far only
-  the arrows choose. When the tips change by themselves: not read yet.
+- **Music:** find when the game sets the one-shot override at GameInfo + 0x214
+  for track six. The ordinary draw has 19 slots.
+- **Launcher controls:** custom bindings and DAS, ARR and SDF from the desktop launcher.
+- **Maps and tips:** the no-item maps all have level 0. Check the level display in other modes
+  and when the tips change by themselves.
 
 ## 2. Games with items (아이템전)
 
-- A cleared line can hold an item: a cell from 0x10 is item number + 0x10. Which one comes depends on
-  the lines of the clear: 1–2, 3–5, 6–8, 9–10 or more, with weights for each item (0x642580, 11 numbers
-  an item) and a chance of 30, 50, 75, 80 or 100 of 100.
-- Numbers and times (ms): 0 플러스 1 row, 1 플러스2 2 rows, 2 폭탄, 3 스피드업 10000, 4 다크 3600, 5 아이템삭제,
-  6 트위스트, 7 체인지, 8 리버스 4000, 9 블라인드 6 pieces, 10 마이너스 1, 11 마이너스2 2, 12 거울 3000, 13 커트 top
-  4 rows, 14 10톤, 15 드롭, 16 파워, 17 클리어, 18 슬로우 10000, 19 방패 3000, 20 디스펠, 21 증폭 5000,
-  22 트리플 3000. 증폭 makes the effect stronger: 2 and 4 rows, 5400 ms and so on.
-- Keys: 1–6 or Q W E A S D use the item on a player, ~ or V on anyone, T or R drops it, Tab changes the
-  order.
-- Messages, all relayed: `ItemGet`, `ItemUse`, `ItemApply`, `ItemReflect`, `ItemRemove`, `ItemStole`,
-  `ItemStolen`, `Ton10`, `CheckBomb`, `SwitchMatrix`, `SwitchResult`.
+- All rules, numbers and messages are in [ITEMS.md](ITEMS.md).
 - Pieces 7–10 (a single block, a domino, a corner, three in a line) come only with items; their tables
   belong into `PIECES` in `rules.js`.
 - The pictures are converted: `itemmode/*.hsv` in `room.pack`, sounds `TE_SE_item_*`.
@@ -53,7 +48,7 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
   `{"op": "friends", "name": ..., "ticket": ...}`; see `tools/friends.py` of tet4-server.
 - Invitations: `Channel_InviteGameToMemberToS` and its answers, 15 seconds; menus on a player's name.
 - The line of an operator's notice runs 1 pixel every 16 ms.
-- Options: the same `options.js` as in a room; the sound button.
+- Options: the same `options.js` as in a room.
 
 ## 5. Shop and My Items
 
@@ -64,7 +59,9 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
 
 - The screens are in `single.pack`. Messages `Room_OrderTypeAutoEnterSingleModeRoomTetris*`,
   `Room_OrderTypeSingleMode*`; the server's part is done and in PROTOCOL.md. `Play` can be used as it
-  is; the points of each mode: not read yet.
+  is; points by kind of clear 0–15: 100, 300, 500, 800, 1200, 800,
+  1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0, times level + 1; + combo · 50 · (level + 1); + 2 for
+  each row of a hard drop (0x57da90).
 
 ## 7. Under the hood
 

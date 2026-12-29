@@ -45,9 +45,6 @@
 
 /* The lobby's backdrop is lobby.svg; the logos are the original's own */
 .channelmainwndbg_1024 { background: url(lobby.svg); }
-.channelmainwndbg_1024 .hangame {
-    width: 121px; height: 27px; background: var(--picture) -11px -8px;
-}
 .channelmainwndbg_1024 .tetris {
     width: 160px; height: 106px; background: var(--picture) -41px -50px;
 }
@@ -55,6 +52,6 @@
     width: 46px; height: 36px; background: var(--picture) -650px -48px;
 }
 .channelmainwndbg_1024 .rights {
-    width: 262px; text-align: right; font-size: 8px; font-weight: 400; color: #8b9fcd;
+    width: 290px; text-align: right; font-size: 8px; scale: .9 1; font-weight: 400; color: #8b9fcd;
 }
 .channelmainwndbg_1024 .label { font: 12px/1 Galmuri; color: #fff; }

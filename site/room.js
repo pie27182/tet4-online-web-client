@@ -3,12 +3,13 @@
 
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
+import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
 import { NEXT, Play } from "./play.js";
 import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
-import { play as sound, playMusic, setVolumes } from "./sound.js";
+import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
 import { Watch, snapshot } from "./watch.js";
 
 const ticks = new Worker("ticks.js");       // one for all games: none has to wait for it
@@ -45,7 +46,7 @@ export class Room {
             this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
         this.plates = SEATS.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
-        this.keys = new Keys((action) => this.act(action));
+        this.keys = new Keys((action) => this.act(action), options);
         this.watch = new Watch(this);
         this.previews = this.makePreviews();
         this.makeButtons();
@@ -77,6 +78,7 @@ export class Room {
     }
 
     close() {
+        warn(false);
         this.channel.close();
         this.watch.reset();
         clearTimeout(this.resultTimer);
@@ -332,13 +334,29 @@ export class Room {
     makeButtons() {
         const { screen } = this;
         for (const name of HIDDEN) screen.show(name, false);
-        screen.radio(Object.keys(TABS), (tab) => screen.showOnly(Object.values(TABS), TABS[tab]));
+        screen.radio(Object.keys(TABS), (tab) => {
+            screen.showOnly(Object.values(TABS), TABS[tab]);
+            screen.show("pop_keysetting", tab === "tab_keysetting");
+            if (tab === "tab_map") {
+                this.mapsOpen = this.isHost && !this.inGame && !this.practising;
+                this.drawButtons();
+            }
+        });
         screen.check(Object.keys(TABS), "tab_tip");
         screen.showOnly(Object.values(TABS), "group_tip");
-        screen.show("map_bossman");
         screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
         screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
         screen.show("tab_myrecord", false);
+        const pads = ["radio_keysetting_A", "radio_keysetting_B", "radio_keysetting_C"];
+        screen.check(pads, pads[options.numpad]);
+        screen.tile("pop_keysetting", options.numpad);
+        screen.radio(pads, (name) => {
+            this.keys.releaseAll();
+            choose({ numpad: pads.indexOf(name) });
+            screen.tile("pop_keysetting", options.numpad);
+            screen.show("pop_keysetting");
+        });
+        screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
         for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
         screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
         for (const [name, option] of Object.entries(SLIDERS)) {
@@ -354,8 +372,9 @@ export class Room {
         screen.click("button_practice_stop", () => this.finish());
         screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
         screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
-        for (const name of ["button_map_x", "button_mapselect"]) screen.click(name, () => {
-            this.mapsOpen = !this.mapsOpen;
+        screen.click("button_mapselect", () => screen.get("tab_map").click());
+        screen.click("button_map_x", () => {
+            this.mapsOpen = false;
             this.drawButtons();
         });
         screen.click("button_exit_reserve", () => this.setLeaving(true));
@@ -408,6 +427,13 @@ export class Room {
         screen.show("button_exit_cancel", reserve && this.leaving);
         screen.show("group_map_wnd", host && this.mapsOpen);
         screen.enable("button_mapselect", host);
+        if (!screen.get("group_map").hidden) {
+            screen.show("map_bossman", !host);
+            screen.show("map_back", host);
+            if (host) this.mapList ??= new MapList(this);
+            if (this.mapList) this.mapList.element.hidden = !host;
+            if (host) this.mapList.select();
+        }
         for (const team of TEAMS) screen.enable(`button_team${team}`, waiting);
     }
 
@@ -455,7 +481,7 @@ export class Room {
         place = this.mapPlace = (place + count) % count;
         this.screen.tile("map_wnd_title_noitem", place);
         this.send("Room_OrderTypeMapSetTetrisToS",
-                  { place, random: place < RANDOM_MAPS.length ? place : 0 });
+                  { place, random: place < RANDOM_MAPS.length ? place : 0, _3: 1 });
     }
 
     showMap(name, random) {
@@ -464,6 +490,7 @@ export class Room {
         const index = this.maps.findIndex((map) => map.name === name);
         this.mapPlace = random || (index < 0 ? 0 : RANDOM_MAPS.length + index);
         this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        this.mapList?.select();
         if (this.inGame) return;
         for (const member of this.members) {
             if (member && !(member === this.me && this.practising)) this.clear(member);
@@ -682,7 +709,10 @@ export class Room {
     warn() {
         if (!this.play) return;
         const { field } = this.play;
-        this.me.board.warn(Array.from({ length: 10 }, (_, column) => field.at(column, 4)).some(Boolean));
+        let column = 0;
+        while (column < 10 && !field.at(column, 4)) column++;
+        this.me.board.warn(column < 10);
+        warn(column < 10);
     }
 
     /** The player's own game is over; the others hear how it was. */
@@ -696,6 +726,7 @@ export class Room {
         this.screen.items.hsv_start.animation.stop();
         this.drawPiece();
         this.me.board.warn(false);
+        warn(false);
         this.report("Room_OrderTypeIWillDieTetris", {
             out: 1, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
             time: Math.round(this.time), speed: lines / minutes, attack_speed: attacks / minutes,
@@ -969,16 +1000,26 @@ export class Room {
 
 const PLAYER = "v4e";                       // a role in the room
 const MUSIC = {
-    waiting: "te_bg_title_01_tetris2008_ar",
-    game: ["te_bg_multi_01", "te_bg_multi_02", "te_bg_multi_03", "te_bg_multi_10_kalinka",
-           "te_bg_multi_14_fallingblocks", "te_bg_multi_15_karobayniki"],
+    waiting: "te_bg_daegi",
+    // The nineteen slots of Tet4's multiplayer draw, including four single-player tracks.
+    game: [
+        "te_bg_multi_03_togettetris_mr", "te_bg_multi_05_rollingblocks", "te_bg_multi_07_goodtime_ar",
+        "te_bg_multi_08_changethegame_mr", "te_bg_multi_09_step_mr", "te_bg_multi_10_kalinka",
+        "te_bg_multi_11_fillmeup_ar", "te_bg_multi_03_togettetris_ar",
+        "te_bg_multi_01", "te_bg_multi_02", "te_bg_multi_03",
+        "te_bg_single_02_fallingstar_mr", "te_bg_single_04_yayayaya_mr",
+        "te_bg_single_06_katsusha", "te_bg_single_12_lastkiss_mr",
+        "te_bg_multi_13_lonelytime", "te_bg_multi_14_fallingblocks",
+        "te_bg_multi_15_karobayniki", "te_bg_multi_16_rollingblocks2",
+    ],
 };
 const DONE = { left: "move", right: "move", down: "softdrop",
                clockwise: "rotate_right", counterclockwise: "rotate_left",
                hold: "hold" };
 const FAILED = { left: "movefail", right: "movefail", hold: "holdfail",
                  clockwise: "movefail", counterclockwise: "movefail" };
-const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bgm: "music" };
+const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bgm: "music",
+                checkbox_rota: "reverse" };
 const SLIDERS = { slide_bgm: "musicVolume", slide_effect: "effectsVolume" };
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_map: "group_map",
                tab_keysetting: "group_keysetting" };

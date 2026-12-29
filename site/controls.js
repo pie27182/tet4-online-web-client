@@ -1,6 +1,6 @@
 // Scroll bars and windows with many lines of text, which work as those of the original.
 
-import { draw } from "./draw.js";
+import { draw, drawing } from "./draw.js";
 
 export function setFont(element, { size, bold, name, color, mode, outline, format }) {
     const { style } = element;
@@ -20,7 +20,14 @@ export class ScrollBar {
         const [, , width, height] = pack.files[picture], part = this.height = height / 4;
         const add = (row, at, long = part) => {
             const button = document.createElement("button"), { style } = button;
-            draw(pack, picture, button);
+            if (drawing(picture)) draw(pack, picture, button);
+            else {
+                button.className = "press";
+                style.setProperty("--picture", `url(${pack.address(picture)})`);
+                style.setProperty("--width", `${width / 4}px`);
+                style.setProperty("--height", `${part}px`);
+                style.setProperty("--row", row);
+            }
             button.dataset.part = row;
             style.width = `${width / 4}px`;
             style.height = `${long}px`;

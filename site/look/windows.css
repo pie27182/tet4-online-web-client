@@ -265,7 +265,8 @@
 }
 .scrollaccuse::after {
     inset: 7px 4px 6px; background: #666;
-    clip-path: polygon(2px 0, 3px 0, 5px 2px, 5px 3px, 0 3px, 0 2px);
+    clip-path:
+        polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
 .scrollaccuse:is([data-part="1"])::after { background: #929292; }
 .scrollaccuse[data-part="0"]:active::before {
@@ -288,7 +289,9 @@
     inset: 0 0 3px;
 }
 .scrollaccuse:is([data-part="12"], [data-part="13"], [data-part="14"], [data-part="15"])::after {
-    inset: 5px 4px 8px; clip-path: polygon(0 0, 5px 0, 5px 1px, 3px 3px, 2px 3px, 0 1px);
+    inset: 5px 4px 8px;
+    clip-path:
+        polygon(0 0, 5px 0, 5px 1px, 4px 1px, 4px 2px, 3px 2px, 3px 3px, 2px 3px, 2px 2px, 1px 2px, 1px 1px, 0 1px);
 }
 .scrollaccuse[data-part="3"]:disabled::after { background: #929292; }
 .scrollaccuse[data-part="3"]:active::before {
@@ -321,7 +324,7 @@
 }
 .scrollaccuse02:is([data-part="12"], [data-part="13"], [data-part="14"], [data-part="15"])::before {
     inset: 4px 1px 3px; background: #b9b9b9;
-    clip-path: polygon(0 0, 11px 0, 11px 1px, 6px 6px, 5px 6px, 0 1px);
+    clip-path: polygon(.4px 0, 10.6px 0, 10.6px .6px, 5.8px 5.5px, 5.2px 5.5px, .4px .6px);
 }
 .scrollaccuse02:is([data-part="12"], [data-part="13"], [data-part="14"], [data-part="15"]) {
     border-top-color: #bdbdbd;

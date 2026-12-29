@@ -1,0 +1,17 @@
+tet_multiback.png room-frame
+tet4/tet4channel/images/button/btnclose.png caption.quit-window ×
+btnminimize.png caption _
+btnmaximize.png caption.max-window
+mainframewindowbtn.png caption.restore
+btnsoundon.png caption.speaker ON
+btnsoundoff.png caption.speaker.muted OFF
+btnquetp.png caption.question TP
+btnquehc.png caption.question 해피큐브
+btn_nick_option.png caption.rename 닉네임바꾸기
+btnaccuse.png caption.report 신고
+tet_topbtn_mix.png room-caption.quit-window ×
+tet_topbtn_max.png room-caption.max-window
+tet_topbtn__.png room-caption _
+tet_topbtn_alarm.png room-caption.report 신고
+tet_topbtn_capture.png room-caption.capture 캡쳐
+tet_topbtn_option.png room-caption.settings 옵션

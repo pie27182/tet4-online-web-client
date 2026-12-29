@@ -47,7 +47,16 @@ export class Screen {
         this.items[item.name] = item = { ...item, element };
         owner.append(element);
         for (const child of item.inside ?? []) this.build(child, element, x, y);
-        KINDS[item.type]?.call(this, item, element);
+        if (item.face) {
+            element.classList.add("face", ...item.face.split(" "));
+            if (item.label) {
+                const label = document.createElement("span");
+                label.textContent = item.label;
+                element.append(label);
+            }
+            const template = document.getElementById(item.face);
+            if (template) element.append(template.content.cloneNode(true));
+        } else KINDS[item.type]?.call(this, item, element);
     }
 
     /** The same objects once more, as a screen of its own; the first one is at its corner. */

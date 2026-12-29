@@ -465,6 +465,10 @@
     background:
         linear-gradient(#002b7e5f .5px, #266fc771 1px 2px, #2b5fcd71 2px 3px, #235dce71 5.5px, #1b5cc971 7.5px, #0d64c971 10.5px, #0352b975 13px, #0268cf71 16.5px 17px, #0233945f 17px) padding-box;
 }
+.comm_scroll[data-part="3"]:hover:not(:active) {
+    background-image:
+        linear-gradient(#0234945f 1px, #2770cc71 1px 2px, #0c48cd71 2px 3px, #0542cd71 3.5px, #0444cd71 5px, #0254cd71 9.5px, #025dcd71 12.5px, #0266c871 16px 17px, #012b7f5f 17px);
+}
 
 /* Its arrow: a soft shadow below, the shape above */
 .comm_scroll:is([data-part="0"], [data-part="1"], [data-part="3"])::before {
@@ -477,31 +481,31 @@
     clip-path: polygon(5px 1px, 10px 6.5px, 10.5px 8px, 0 8px, 0 6.5px);
 }
 .comm_scroll:is([data-part="12"], [data-part="13"], [data-part="15"])::before {
-    left: 2px; top: 4.5px; width: 11.5px; height: 11px; background: #01347240;
-    clip-path: polygon(0 0, 13px 0, 11.5px 4.5px, 6px 10px, 6px 10px, 0 4px);
+    left: 2px; top: 4.5px; width: 12px; height: 11px; background: #01347240;
+    clip-path: polygon(0 0, 100% 0, 12px 4.5px, 6px 10px, 0 4px);
 }
 .comm_scroll:is([data-part="12"], [data-part="13"], [data-part="15"])::after {
     left: 3px; top: 6px; width: 10px; height: 8px;
     background: linear-gradient(#4fbbff59 1px, #1492f359 1px, #15c3ff5a);
-    clip-path: polygon(0 0, 11px 0, 9.5px 2.5px, 5px 6.5px, 0 2px);
+    clip-path: polygon(0 0, 100% 0, 9.5px 2.5px, 5px 6.5px, 0 2px);
 }
 .comm_scroll[data-part="0"]:hover:not(:active)::before {
-    left: 1px; top: 2px; width: 13.5px; height: 11px; background: #002c704a;
-    clip-path: polygon(6.5px 0, 13px 7px, 14px 9px, 11px 10.5px, 2px 10.5px, 0 9px, 0 8px);
+    left: 1px; top: 3px; width: 14px; height: 12px; background: #002b644a;
+    clip-path: polygon(7px 0, 14px 7px, 14px 10px, 12px 12px, 2px 12px, 0 10px, 0 7px);
 }
 .comm_scroll[data-part="0"]:hover:not(:active)::after {
-    left: 2px; top: 3px; width: 13.5px; height: 7.5px;
-    background: linear-gradient(#47b2ff7c, #3a72ff70 4px, #3d9dff70);
-    clip-path: polygon(6px 0, 12px 7.5px, 12px 9px, 0 9px, 0 7px);
+    left: 2px; top: 3px; width: 12px; height: 9px;
+    background: linear-gradient(#4b9aff70, #4578ff70 3px, #3c9cff70);
+    clip-path: polygon(6px .5px, 12px 7px, 12px 9px, 0 9px, 0 7px);
 }
 .comm_scroll[data-part="3"]:hover:not(:active)::before {
     left: 2px; top: 5px; width: 13px; height: 11px; background: #001e8247;
-    clip-path: polygon(0 0, 13px 0, 12px 4px, 6px 10px, 6.5px 10.5px, 0 3px);
+    clip-path: polygon(0 0, 100% 0, 12px 4px, 6.5px 10.5px, 0 3px);
 }
 .comm_scroll[data-part="3"]:hover:not(:active)::after {
-    left: 2px; top: 6px; width: 11.5px; height: 7.5px;
+    left: 2px; top: 6px; width: 12px; height: 8px;
     background: linear-gradient(#3299ff72 1.5px, #3173ff73 1px, #3797ff7f);
-    clip-path: polygon(0 0, 11.5px 0, 12.5px 0, 6px 8.5px, 0 0);
+    clip-path: polygon(0 0, 100% 0, 6px 8px);
 }
 
 /* The thumb: light upper edge, gloss down to the middle */
