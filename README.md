@@ -13,11 +13,12 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |
+| Settings | music, effects, volume, ghost and reverse rotation from the lobby and the room |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
 | Single Mode | Marathon, 40 lines at a speed of your choice, and Ultra; your five best results and your rank |
 
-Not yet: items, race, survival, painting, the shop, My Items, profiles, friends, invitations,
-most options. The buttons for them do nothing, and the client stays out of rooms of the
+Not yet: items, race, survival, painting, the shop, My Items, profiles, friends and invitations.
+The buttons for them do nothing, and the client stays out of rooms of the
 other modes. [TODO.md](TODO.md) says how to do each of these.
 
 Checked in Chromium, also in one room with the Windows client. Not checked yet: Firefox and Safari. The

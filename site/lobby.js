@@ -3,14 +3,14 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
-import { openKeys } from "./keys-window.js";
 import { relabel, write } from "./language.js";
 import { RANDOM_NAMES } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
 import { Single } from "./single.js";
 import { Screen, loadPack } from "./screen.js";
-import { playMusic } from "./sound.js";
+import { openSettings } from "./settings-window.js";
+import { playMusic, setVolumes } from "./sound.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -594,7 +594,7 @@ export class Lobby {
             });
         }
         for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - 2 * TOP_WIDTH}px`;
-        this.topButton("키설정", 0, openKeys);
+        this.topButton("설정", 0, () => openSettings(setVolumes));
         this.topButton("English", 1, () => {
             choose({ english: !options.english });
             relabel(screen.element);

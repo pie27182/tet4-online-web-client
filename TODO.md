@@ -47,7 +47,6 @@ Remaining work includes the less common dialogs, results, shop and animated text
   `{"op": "friends", "name": ..., "ticket": ...}`; see `tools/friends.py` of tet4-server.
 - Invitations: `Channel_InviteGameToMemberToS` and its answers, 15 seconds; menus on a player's name.
 - The line of an operator's notice runs 1 pixel every 16 ms.
-- Options: the same `options.js` as in a room.
 
 ## 5. Shop and My Items
 
