@@ -107,6 +107,8 @@ def main() -> None:
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.
                 files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
+            if name == "shop":             # The shop's names, descriptions and item icons.
+                files.update(path for path in game if path.startswith("tet4/shop/icons/"))
             for path in sorted(files - SKIPPED):
                 if "/0205_goothergame/" in path:             # adverts for other games
                     continue
@@ -119,6 +121,8 @@ def main() -> None:
                 else:
                     pictures[path] = data
             pack = {"screens": screens, "animations": animations}
+            if name == "shop":
+                pack["goods"] = read_shop_data(game)
             if name == "lobby":
                 pack["maps"] = {mode: read_maps(game[f"tet4/images/map/{maps}.tmd"].read_bytes())
                                 for mode, maps in MAPS.items()}
@@ -139,6 +143,53 @@ def main() -> None:
     for name in [name for name, data in sounds.items() if len(data) > MUSIC or name in loops]:
         (out / "music" / name).write_bytes(sounds.pop(name))
     write_pack(out / "sounds.pack", {}, {name: (data,) for name, data in sounds.items()})
+
+
+# ---- The shop's names, descriptions and pictures (ShopDataList.xml)
+
+def read_shop_data(game: dict[str, Path]) -> dict:
+    """What the client knows of every product group, product and item, by its code, and the
+    pictures of the shop's icons (their paths in the pack, in small letters)."""
+    raw = game[GOODS].read_bytes().decode("cp949")
+    root = ET.fromstring(raw.partition("?>")[2])
+
+    def read(container: str, fields: tuple[tuple[str, str], ...]) -> dict[str, dict]:
+        result = {}
+        node = root.find(container)
+        if node is None:
+            return result
+        for each in node:
+            code = each.findtext("Code")
+            if not code:
+                continue
+            item = {}
+            for tag, key in fields:
+                value = each.findtext(tag)
+                if value is not None and value.strip():
+                    item[key] = value.strip()
+            icon = item.get("icon")
+            if icon:
+                path = f"tet4/shop/icons/{icon.lower()}.gif"
+                small = f"tet4/shop/icons/{icon.lower()}_s.gif"
+                if path in game:
+                    item["icon"] = path
+                else:
+                    item.pop("icon", None)
+                if small in game:
+                    item["icon_s"] = small
+            result[code] = item
+        return result
+
+    return {
+        "groups": read("ProductGroupData", (
+            ("Name", "name"), ("Description_Tag", "description"), ("TooltipBox_Tag", "tooltip"),
+            ("CompleteMsg", "complete"), ("IconFile", "icon"), ("Type", "type"),
+            ("BuyInfoMsg", "buyInfoMsg"), ("BuyInfoCheckMsg", "buyInfoCheckMsg"),
+            ("Comment", "comment"))),
+        "products": read("ProductData", (("Name", "name"),)),
+        "items": read("ItemData", (
+            ("Name", "name"), ("IconFile", "icon"), ("Comment", "comment"))),
+    }
 
 
 # ---- Screens

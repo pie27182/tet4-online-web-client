@@ -16,8 +16,9 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | Settings | music, effects, volume, ghost and reverse rotation from the lobby and the room |
 | Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
 | Single Mode | Marathon, 40 lines at a speed of your choice, and Ultra; your five best results and your rank |
+| Shop and My Items | shop tabs, buying with TP, gifts, emblems and titles, missions, clubs, Happy Cubes, profile and nickname change |
 
-Not yet: items, race, survival, painting, the shop, My Items, profiles, friends and invitations.
+Not yet: items mode, race, survival, painting, friends and invitations.
 The buttons for them do nothing, and the client stays out of rooms of the
 other modes. [TODO.md](TODO.md) says how to do each of these.
 

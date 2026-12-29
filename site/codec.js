@@ -126,7 +126,11 @@ class Reader {
             if (!left) return 0;
             const [size, kind] = NUMBERS[type];
             this.at += size;
-            return Number(this.view["get" + kind](this.at - size));
+            const value = this.view["get" + kind](this.at - size);
+            // Gift ids are nanoseconds: keep the exact integer of a u64 that a Number cannot hold.
+            if (size === 8 && (value > BigInt(Number.MAX_SAFE_INTEGER) ||
+                               value < BigInt(Number.MIN_SAFE_INTEGER))) return value;
+            return Number(value);
         }
         if (type === "board") return this.raw(left ? 200 : 0);
         if (type === "str") return decode(this.raw(this.value("u32")));
