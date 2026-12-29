@@ -22,12 +22,14 @@
 #game .shop-overlay .Button { cursor: pointer; }
 
 #game .shop-overlay .Radio:has(.shop-tab-label) {
-    border: 1px solid #2f589a; border-radius: 4px 4px 0 0;
-    background: #315994; color: #f0f5ff;
+    border: 1px solid var(--ui-line); border-radius: 5px 5px 2px 2px;
+    background: var(--ui-button-gloss), var(--ui-button);
+    color: var(--ui-text); box-shadow: var(--ui-rim);
 }
-#game .shop-overlay .Radio:has(.shop-tab-label):hover { background: #426fa9; }
+#game .shop-overlay .Radio:has(.shop-tab-label):hover { background-color: var(--ui-button-hover); }
 #game .shop-overlay .Radio:has(.shop-tab-label).checked {
-    background: #a9def4; border-color: #75b4de; color: #163f73;
+    background: var(--ui-card-face); color: var(--ui-ink);
+    box-shadow: inset 0 -3px var(--ui-accent), inset 0 1px #ffffff90;
 }
 #game .shop-overlay .Radio .shop-tab-label {
     display: grid; inset: 0; place-items: center; font: bold 10px/1 Small;
@@ -39,22 +41,36 @@
 
 /* Wallpaper and frame, with the lists, profile and artwork arranged above them. */
 .shop_bg, .myitem_bg {
-    background: var(--ui-shop-wallpaper) center / cover;
+    background:
+        linear-gradient(90deg, #163d74bb, #0b24551a) 0 37px / 100% 58px no-repeat,
+        var(--ui-shop-wallpaper) center / cover;
 }
 .shop_bg::before, .myitem_bg::before {
     inset: 112px 26px 90px;
     border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius);
-    background: var(--ui-panel);
+    background: var(--ui-frame);
+    box-shadow: var(--ui-rim), 0 3px 12px #112c6280;
 }
 .shop_bg::after, .myitem_bg::after {
     left: 39px; top: 169px; bottom: 119px; width: 590px;
-    background: var(--ui-inset);
+    background: linear-gradient(155deg, var(--ui-inset-glow), var(--ui-inset));
     border: 1px solid var(--ui-muted-line);
     border-radius: var(--ui-radius);
+    box-shadow: inset 0 2px 6px #0e295cc2, 0 1px #abdfff5c;
 }
-#game .shop-heading { color: var(--ui-text); font-size: 24px; }
+#game .shop-heading {
+    color: var(--ui-text); font-size: 24px;
+    text-shadow: 0 2px #153969;
+}
+#game .shop-overlay :is([data-name="ts_shop_myinfo_panel"], [data-name="ts_myitem_myinfo_panel"])::before {
+    content: ""; position: absolute; pointer-events: none;
+    left: 650px; top: 132px; width: 332px; height: 111px;
+    background: linear-gradient(140deg, #152e68b0, #0d306659);
+    border: 1px solid var(--ui-muted-line); border-radius: var(--ui-radius);
+}
 #game .shop-data { color: var(--ui-text); }
+#game .shop-overlay [data-name="ts_myitem_myinfo_panel"]::before { height: 199px; }
 #game .shop-overlay [data-name="ts_shop_banner"] {
     background: var(--ui-shop-poster, var(--pack-poster)) center / contain no-repeat;
 }
@@ -63,27 +79,32 @@
 }
 .shop_itemelem_panel, .myitem_listpanel_usingitem, .myitem_listpanel_gift, .myitem_listpanel_coupon {
     box-sizing: border-box; border: 1px solid var(--ui-line);
-    background: var(--ui-card); border-radius: var(--ui-radius);
+    background: var(--ui-card-face); border-radius: var(--ui-radius);
+    box-shadow: inset 0 1px #fff9, inset 0 -2px #267bb333;
 }
 .shop_itemelem_select, .shop_itemelem_over {
     box-sizing: border-box; border: 2px solid var(--ui-accent); border-radius: var(--ui-radius);
 }
-.shop_itemelem_select { border-color: #3c72a0; }
+.shop_itemelem_select { border-color: var(--ui-accent); }
+.shop_itemelem_over { border-color: #e8f7ff; }
 .shop_itemtooltip_panel {
     background: var(--ui-card); border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius); box-shadow: 0 4px 12px #0005;
 }
 #game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label) {
-    background: var(--ui-button-art) center / cover, var(--ui-button);
+    background: var(--ui-button-art) center / cover, var(--ui-button-gloss), var(--ui-button);
     color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
+    box-shadow: var(--ui-rim), 0 2px 3px #0d2b6359;
 }
 #game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label):hover { background-color: var(--ui-button-hover); }
 #game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label):disabled { opacity: .5; }
 #game .commerce-label {
     display: grid; inset: 0; place-items: center; pointer-events: none;
+    text-shadow: 0 1px #153969;
 }
 #game .shop-purchase .Tile:has(> .purchase-heading) {
-    box-sizing: border-box; background: var(--ui-panel);
+    box-sizing: border-box;
+    background: var(--ui-button-gloss) 0 0 / 100% 31px no-repeat, var(--ui-frame);
     border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
     box-shadow: 0 6px 24px #0008;
 }
@@ -101,7 +122,7 @@
 }
 .buyinfo_item_panel, .buyinfo_coupon_panel, .buyinfo_total_panel {
     box-sizing: border-box;
-    background: var(--ui-card); border: 1px solid var(--ui-line);
+    background: var(--ui-card-face); border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius);
 }
 
@@ -113,7 +134,8 @@
 }
 #game .cube-overlay .Tile:has(> .cube-heading)::before {
     inset: 0 0 auto; height: 32px;
-    background: var(--ui-panel); border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+    background: var(--ui-button-gloss), var(--ui-button);
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
 }
 #game .cube-heading { color: var(--ui-text); }
 #game .cube-copy { color: var(--ui-ink); }

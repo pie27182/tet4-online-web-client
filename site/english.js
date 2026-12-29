@@ -757,6 +757,7 @@ export const ENGLISH = {
     "상점 나가기": "Leave shop",
     "내 아이템 닫기": "Close inventory",
     "결제에 동의합니다.": "I agree to pay",
+    "보내기": "Send",
     "구매하기": "Buy",
     "결제": "Pay",
     "쿠폰 선택": "Coupons",

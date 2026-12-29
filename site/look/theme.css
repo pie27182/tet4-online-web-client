@@ -1,19 +1,30 @@
 /* Theme values. Wallpapers and poster overrides accept a CSS url() served from this site. */
 #game {
-    --ui-wallpaper: linear-gradient(145deg, #142235, #182f4b 52%, #204463);
+    --ui-wallpaper: radial-gradient(ellipse at 70% 8%, #3185c7aa, transparent 62%),
+        repeating-linear-gradient(124deg, #7dcbff0d 0 1px, transparent 1px 14px),
+        linear-gradient(155deg, #112b65, #1d519c 58%, #3479b7);
     --ui-room-wallpaper: var(--ui-wallpaper);
-    --ui-single-wallpaper: linear-gradient(140deg, #17233c, #293d62 52%, #1c4663);
+    --ui-single-wallpaper: radial-gradient(ellipse at 63% 8%, #468ed3b3, transparent 65%),
+        repeating-linear-gradient(124deg, #a5baff12 0 1px, transparent 1px 14px),
+        linear-gradient(150deg, #242b69, #294c94 60%, #347ab1);
     --ui-shop-wallpaper: var(--ui-wallpaper);
-    --ui-panel: #172f49;
-    --ui-inset: #091a2c;
-    --ui-card: #cde4f2;
-    --ui-line: #527b9c;
-    --ui-muted-line: #355875;
-    --ui-text: #eaf5ff;
-    --ui-ink: #132d48;
-    --ui-accent: #77ccfb;
-    --ui-button: #255279;
-    --ui-button-hover: #386e91;
+    --ui-panel: #214f87;
+    --ui-panel-light: #377db4;
+    --ui-frame: linear-gradient(155deg, var(--ui-panel-light), var(--ui-panel) 65%);
+    --ui-inset: #091a38;
+    --ui-inset-glow: #26527a;
+    --ui-card: #d3ebf8;
+    --ui-card-shade: #add5ed;
+    --ui-card-face: linear-gradient(150deg, var(--ui-card), var(--ui-card-shade));
+    --ui-line: #6899c6;
+    --ui-muted-line: #305b92;
+    --ui-text: #f1f8ff;
+    --ui-ink: #122b50;
+    --ui-accent: #ffd176;
+    --ui-rim: inset 0 1px #e2f5ff51, inset 0 -2px #091c4e50;
+    --ui-button: #27669a;
+    --ui-button-hover: #337caf;
+    --ui-button-gloss: linear-gradient(#def7ff57, #75c9f829 46%, transparent 47%);
     --ui-button-art: none;
     --ui-radius: 6px;
 }
