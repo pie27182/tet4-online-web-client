@@ -1,7 +1,7 @@
 // Single Mode: Marathon, 40 lines and Ultra, each with the player's records. A room with one seat and
 // other rules; nobody hears of the game but the server, and only of its end.
 
-import { play as sound, playMusic, warn } from "./sound.js";
+import { play as sound, playMusic } from "./sound.js";
 import { levelOf } from "./rules.js";
 import { Room } from "./room.js";
 import { Tips } from "./tips.js";
@@ -212,12 +212,8 @@ export class Single extends Room {
     finish(effect = "s_hsv_gameover", cleared = false) {
         const { play, screen, mode } = this;
         if (!play) return;
-        this.play = null;
         this.practising = false;
-        this.stopClock();
-        this.drawPiece();
-        this.me.board.warn(false);
-        warn(false);
+        this.stopPlay();
         playMusic();
         screen.items[effect].animation.play(0, 1);
         sound(cleared ? "TE_BG_win1" : "TE_BG_lose1");

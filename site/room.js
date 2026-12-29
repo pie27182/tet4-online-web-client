@@ -617,6 +617,7 @@ export class Room {
     }
 
     tick(now) {
+        if (!this.play) return;             // a worker tick can arrive after the result
         const time = now - this.last;
         this.last = now;
         if (this.countdown > 0) {
@@ -734,11 +735,7 @@ export class Room {
         if (!this.play) return;
         const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
         const minutes = Math.max(this.time, 1) / 60000;
-        this.play = null;
-        this.stopClock();
-        this.drawPiece();
-        this.me.board.warn(false);
-        warn(false);
+        this.stopPlay();
         this.report("Room_OrderTypeIWillDieTetris", {
             out: 1, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
             time: Math.round(this.time), speed: lines / minutes, attack_speed: attacks / minutes,
@@ -752,10 +749,14 @@ export class Room {
         playMusic(MUSIC.waiting);
     }
 
-    stopClock() {
+    stopPlay() {
+        this.play = null;
         this.keys.releaseAll();
         ticks.postMessage(false);
         this.screen.items.hsv_start.animation.stop();
+        this.drawPiece();
+        this.me?.board.warn(false);
+        warn(false);
     }
 
     isOut(member, figures) {
@@ -805,8 +806,9 @@ export class Room {
         this.participants = null;
         this.watch.waiting = 0;
         this.say(ENDED);
-        this.play = null;
-        ticks.postMessage(false);
+        // A server result can arrive before the local player finishes.
+        // Tet4 also stops the board alarm in the result handler (0x579ecf).
+        this.stopPlay();
         for (const member of this.members) if (member) {
             const report = reports.find(({ member: name }) => name === member.member);
             member.state = WAITING;
