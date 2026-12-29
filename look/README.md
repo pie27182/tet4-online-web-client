@@ -13,7 +13,6 @@ is the whole way, so that anyone can go on with it.
 | `site/words.js` | every drawn picture, with what is written on it: `[words, x, y, class]`. No entry: shown as a picture |
 | `site/draw.js` | gives an element the class and the words |
 | `convert.py` | leaves drawn pictures out of the packs, unless a rule shows a piece of one with `var(--picture)` |
-| `skins/*.txt`, `site/frames.css`, `site/room.css` | simpler drawings that wait for an exact one, see below |
 
 ## Set up, once
 
@@ -23,11 +22,11 @@ is the whole way, so that anyone can go on with it.
 
 ## One picture, from start to end
 
-1. Take a picture that is still shown as it is, or that is in `skins/`. Leave logos, figures, medals and effects as pictures.
+1. Take a picture that is still shown as it is. Leave logos and figures as pictures.
 2. Make `look/work/me/` with an empty `look.css` and a `words.js` of `export const WORDS = {\n};`. Git ignores `look/work`.
 3. Measure, draw, compare, fit, as described below, until `check.mjs` says GOOD and it looks right.
 4. `node look/add.mjs look/work/me AREA` puts the rules into `site/look/AREA.css` and the entries into
-   `site/words.js`, and takes their lines out of `skins/`. A class of words that several pictures share needs a name
+   `site/words.js`. A class of words that several pictures share needs a name
    that no other area uses. Two pictures with one name: `FOLDER-NAME`, as in `look/index.json`.
 5. Rows of a scroll bar: `[data-part="0"]` up, 1 track, 2 thumb, 3 down, with the usual pseudo-classes for the states.
    Digits and other strips whose parts differ by their words: `["0|1|2|3|4|5|6|7|8|9", x, y, class]`, one per part.
@@ -113,8 +112,5 @@ one at a time, and do not go below what "good" asks. At most about 5 rounds a pi
 
 ## What is left
 
-- Room: exact drawings for what is in `skins/room.txt` and `skins/frames.txt` (buttons, tabs, map and key windows, the
-  backdrop `tet_multiback`), and for `tet_fieldbacks`, `tet_informe`, `tet_inforyou`, `item_title`, `roommode`,
-  `speed_*`, the results (`ending*`, `r_*`, `sha_*`), and the tips, which are pictures of text in `.hsv` files.
-- Then the shop and Single Mode, when they are written.
+- The shop and Single Mode, when they are written.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.

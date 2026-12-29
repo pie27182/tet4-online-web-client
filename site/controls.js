@@ -79,18 +79,19 @@ export class ScrollBar {
 
 /** A bar with a thumb to pull. Its picture is full above and empty below. */
 export class SlideBar {
-    constructor({ size: [length], range: [, most] }, element, picture, thumb, [, , width, height]) {
-        const add = (address) => {
+    constructor({ size: [length], range: [, most], picture, thumb }, element, pack) {
+        const [, , width, height] = pack.files[thumb];
+        const add = (name, row) => {
             const part = document.createElement("div");
-            part.style.backgroundImage = `url(${address})`;
+            if (drawing(name)) draw(pack, name, part);
+            else part.style.background = `url(${pack.address(name)}) 0 ${-row * height}px no-repeat`;
+            part.dataset.part = row;
             part.style.height = `${height}px`;
             element.append(part);
             return part;
         };
-        const empty = add(picture);
-        empty.style.width = `${length}px`;
-        empty.style.backgroundPositionY = `${-height}px`;
-        Object.assign(this, { full: add(picture), thumb: add(thumb), way: length - width / 4, most });
+        add(picture, 1).style.width = `${length}px`;
+        Object.assign(this, { full: add(picture, 0), thumb: add(thumb, 0), way: length - width / 4, most });
         this.thumb.style.width = `${width / 4}px`;
         this.changed = () => {};
         element.style.height = `${height}px`;

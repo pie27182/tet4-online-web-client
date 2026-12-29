@@ -47,16 +47,7 @@ export class Screen {
         this.items[item.name] = item = { ...item, element };
         owner.append(element);
         for (const child of item.inside ?? []) this.build(child, element, x, y);
-        if (item.face) {
-            element.classList.add("face", ...item.face.split(" "));
-            if (item.label) {
-                const label = document.createElement("span");
-                label.textContent = item.label;
-                element.append(label);
-            }
-            const template = document.getElementById(item.face);
-            if (template) element.append(template.content.cloneNode(true));
-        } else KINDS[item.type]?.call(this, item, element);
+        KINDS[item.type]?.call(this, item, element);
     }
 
     /** The same objects once more, as a screen of its own; the first one is at its corner. */
@@ -100,9 +91,9 @@ export class Screen {
     tile(name, index) {
         const { element, size, split = [1, 1] } = this.items[name];
         if (Number(element.dataset.part) === Math.floor(index)) return;
-        element.dataset.part = Math.floor(index);        // for the drawn ones
-        show(element, Math.floor(index));
-        element.style.backgroundPosition =
+        element.dataset.part = Math.floor(index);
+        if (element.classList.contains("drawn")) show(element, Math.floor(index));
+        else element.style.backgroundPosition =
             `${-size[0] * (index % split[0])}px ${-size[1] * Math.floor(index / split[0])}px`;
     }
 
@@ -193,9 +184,7 @@ const KINDS = {
         item.bar = new ScrollBar(item, element, this.pack);
     },
     SlideBar(item, element) {
-        const { address, files } = this.pack;
-        item.bar = new SlideBar(item, element, address.call(this.pack, item.picture),
-                                address.call(this.pack, item.thumb), files[item.thumb]);
+        item.bar = new SlideBar(item, element, this.pack);
     },
     MakeHgsProject(item, element) {
         if (!(item.picture in this.pack.animations)) return;

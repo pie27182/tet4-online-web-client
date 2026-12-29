@@ -68,7 +68,7 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
 #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
-#game :is(.Text, .face span, [data-name="ch_channel_ad_img"]) { pointer-events: auto; user-select: text; cursor: default; }
+#game :is(.Text, [data-name="ch_channel_ad_img"]) { pointer-events: auto; user-select: text; cursor: default; }
 #game .Text:empty { pointer-events: none; }
 #game button { user-select: text; }
 #game .btnradio { clip-path: inset(0 calc(100% - 15px) 0 0); }     /* its words are the window's */
@@ -92,6 +92,10 @@ body { background: linear-gradient(#151e48, #2c589b); }
 #entry {
     width: 100vw; height: 100vh; display: grid; place-items: center; overflow: auto;
     background: linear-gradient(#1b2c5e, #285da7);
+}
+.mosaic {
+    position: absolute; pointer-events: none;
+    mask-image: linear-gradient(transparent, black 44%, #000a);
 }
 #entry .mosaic {
     width: 100%; height: 100%; opacity: .58;

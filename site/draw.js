@@ -63,7 +63,7 @@ for (const kind of ["click", "dblclick", "contextmenu", "wheel"]) {
 let pulled, from, pressed, mouse;
 document.addEventListener("pointerdown", ({ target, button, clientX }) => {
     pressed = mouse = clientX;
-    pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span, #game .face span");
+    pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span");
     from = null;
 }, true);
 document.addEventListener("pointermove", ({ clientX }) => { mouse = clientX; hold(); }, true);

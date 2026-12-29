@@ -1,11 +1,11 @@
 // node look/add.mjs look/work/me AREA [NAME-TO-LEAVE-OUT ...]: puts finished drawings into the site.
 //
-// The rules become site/look/AREA.css, the words go into site/words.js, and what is drawn leaves skins/.
+// The rules become site/look/AREA.css, the words go into site/words.js.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const HOME = new URL("../", import.meta.url).pathname, SITE = HOME + "site/";
+const SITE = new URL("../site/", import.meta.url).pathname;
 const [folder, area, ...without] = process.argv.slice(2);
 const read = (path) => readFileSync(path, "utf8");
 
@@ -37,11 +37,4 @@ const page = read(SITE + "index.html"), link = `<link rel="stylesheet" href="loo
 const last = page.lastIndexOf('<link rel="stylesheet" href="look/'), after = page.indexOf("\n", last) + 1;
 if (!page.includes(link)) writeFileSync(SITE + "index.html", page.slice(0, after) + link + page.slice(after));
 
-for (const file of readdirSync(HOME + "skins")) {
-    const lines = read(HOME + "skins/" + file).split("\n").filter((line) => {
-        const name = line.match(/^(.+?)\.\w+ /)?.[1].split("/").at(-1).replaceAll(" ", "");
-        return line.startsWith("#") || !(name in all);
-    });
-    writeFileSync(HOME + "skins/" + file, lines.join("\n"));
-}
 console.log(`${Object.keys(drawn).length} drawings in ${area}.css, ${Object.keys(all).length} in all`);

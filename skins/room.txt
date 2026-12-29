@@ -1,8 +1,0 @@
-
-mapselect_back.png room-map 맵선택
-bossman.png room-host 맵선택은\n방장만 선택 가능 합니다.
-tet_popback.png room-panel
-pop_back_map.png room-panel
-pop_back_option_che.png room-check
-pop_back_option.png room-options 배경음악\n효과음\n고스트 모드
-keysetting_back.png room-pad 회전방향 변경\n숫자패드\n       A타입       B타입       C타입

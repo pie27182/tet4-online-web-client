@@ -75,32 +75,6 @@ KNOWN = set(re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("
 DRAWN = drawn_by_the_page()
 
 
-def read_skins() -> dict:
-    """A picture, CSS classes and an optional label per line. Some filenames contain spaces."""
-    skins = {}
-    for path in sorted(Path(__file__).with_name("skins").glob("*.txt")):
-        for line in path.read_text("utf-8").splitlines():
-            if not line.strip() or line.startswith("#"):
-                continue
-            picture, classes, label = re.fullmatch(
-                r"(.+?\.\w+)\s+(\S+)(?:\s+(.+))?", line.strip()).groups()
-            if picture in skins:
-                raise ValueError(f"{path}: duplicate skin for {picture}")
-            skins[picture] = (classes.replace(".", " "), (label or "").replace(r"\n", "\n"))
-    return skins
-
-
-def dress(screen: list[dict], skins: dict) -> None:
-    """Replace references before collecting files. The XML still controls the layout."""
-    for item in screen:
-        picture = item.get("picture", "")
-        face = skins.get(picture) or skins.get(picture.rsplit("/", 1)[-1])
-        if face:
-            del item["picture"]
-            item["face"], item["label"] = face
-        dress(item.get("inside", []), skins)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert the game's files for browsers.")
     parser.add_argument("folder", type=Path, help="the game's folder, the one with Tet4.exe")
@@ -122,13 +96,9 @@ def main() -> None:
             image.crop(frame).save(out / f"{name}.webp", lossless=True)
     if "common/images/tet4.ico" in game:
         (out / "tet4.ico").write_bytes(game["common/images/tet4.ico"].read_bytes())
-    skins = read_skins()
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
-            if name in ("lobby", "room"):
-                for screen in screens.values():
-                    dress(screen, skins)
             pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.

@@ -35,7 +35,7 @@ Convert locally and deploy only `site/`. The converter leaves the original game 
 the old service logo from five backgrounds and omits the animated ad and obsolete service notices.
 Replace old deployments with a fresh conversion so stale images are not served.
 
-1. Convert the game's files, once, and again after an update that changes `convert.py` or `skins/`:
+1. Convert the game's files, once, and again after an update that changes `convert.py`, `site/words.js` or `site/look/`:
 
    ```bash
    python3 -m pip install pillow
@@ -60,7 +60,6 @@ settle.
 |---|---|
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
 | `site/look/`, `words.js`, `draw.js` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
-| `skins/*.txt`, `site/frames.css`, `room.css` | simpler drawings for what has no exact one yet |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
 | `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
