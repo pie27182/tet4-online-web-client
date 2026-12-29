@@ -34,7 +34,10 @@ This client loads that same file, so there is no second list to keep.
 
 Run `node --test test/*.mjs` with Node 22.12 or newer for the game checks. No install step is needed.
 
-1. For UI work, test in one Chromium window. For multiplayer changes, use two test accounts.
+1. For artwork, use `look/measure.py` and `look/check.mjs`, then click through the screen in one
+   Chromium window. For timing, test the same keys and field with a fixed clock in Node. Check the
+   actual browser events in Chromium with the CPU slowed six times. Use two test accounts for
+   multiplayer changes.
 2. If messages have changed, play it beside the original client, too, and compare both screens: fields,
    garbage, results.
 3. Say in the pull request what you have checked, and where the facts are from.
