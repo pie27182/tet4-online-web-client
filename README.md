@@ -14,13 +14,13 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |
 | Settings | music, effects, volume, ghost and reverse rotation from the lobby and the room |
-| Games | the mode without items (노템전), with hold, ghost, garbage, combos, T-spins and results |
+| Games | No Item (노템전), Item, Race, Survival and Painting |
+| Social | friends, invitations, whispers and blocking |
 | Single Mode | Marathon, 40 lines at a speed of your choice, and Ultra; your five best results and your rank |
 | Shop and My Items | shop tabs, buying with TP, gifts, emblems and titles, missions, clubs, Happy Cubes, profile and nickname change |
 
-Not yet: items mode, race, survival, painting, friends and invitations.
-The buttons for them do nothing, and the client stays out of rooms of the
-other modes. [TODO.md](TODO.md) says how to do each of these.
+See [TODO.md](TODO.md) for missing features and scenarios that still need comparison with
+the desktop client.
 
 Checked in Chromium, also in one room with the Windows client. Not checked yet: Firefox and Safari. The
 page needs Chrome or Edge 109, Firefox 115 or Safari 18.4.
