@@ -3,14 +3,19 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { HappyCubeDialog } from "./happycube.js";
 import { relabel, write } from "./language.js";
 import { RANDOM_NAMES, randomPlaces } from "./maps.js";
+import { NicknameDialog } from "./nickname.js";
 import { choose, options } from "./options.js";
+import { Profile } from "./profile.js";
 import { Room } from "./room.js";
+import { Shop } from "./shop.js";
 import { Single } from "./single.js";
 import { Screen, loadPack } from "./screen.js";
 import { openSettings } from "./settings-window.js";
 import { playMusic, setVolumes } from "./sound.js";
+import { nicknameChangeAvailable } from "./shop-logic.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -35,8 +40,25 @@ export class Lobby {
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
+        this.titles = new Map();            // titles by code
+        this.missions = [];
+        this.missionStates = [];
+        this.emblemsInfo = null;
+        this.titlesInfo = null;
+        this.ownProfile = null;
+        this.shopData = null;
+        this.inventoryData = null;
+        this.points = 0;
+        this.cubes = 0;
         this.emblems = loadPack("emblems");
         this.roomPack = loadPack("room");
+        this.shopPack = loadPack("shop").then((pack) => {
+            this.shopMeta = pack.goods;
+            return pack;
+        }).catch((error) => {
+            console.error(error);
+            return null;
+        });
         this.hide();
         this.makeRooms();
         this.makeMembers();
@@ -72,14 +94,36 @@ export class Lobby {
         };
         return {
             Channel_GetMemberInfoToC: (member) => {
+                if (this.name && this.name !== member.member) members.delete(this.name);
                 this.name = member.member;
                 members.set(member.member, member);
             },
-            Channel_OrderTypeGetMemberInfoTetrisToC: ({ profile: own, titles }) => {
-                this.titles = new Map(titles.items.map(({ code, name }) => [code, name]));
-                this.records = own.single_modes;
+            Channel_OrderTypeChangeUserIdTetrisToC: ({ old, member, result }) => {
+                if (Number(result) !== 0 || old !== this.name) return;
+                const entry = members.get(old);
+                members.delete(old);
+                if (entry) members.set(member, { ...entry, member });
+                this.name = member;
+                this.redraw();
+                if (this.members.has(this.name)) this.drawOwn();
+            },
+            Channel_OrderTypeGetMemberInfoTetrisToC: (info) => {
+                const { profile: own, titles, emblems, missions, mission_states } = info;
+                this.titles = new Map((titles?.items ?? []).map(({ code, name }) => [code, name]));
+                this.titlesInfo = titles ?? this.titlesInfo;
+                this.emblemsInfo = emblems ?? this.emblemsInfo;
+                this.ownProfile = own ?? this.ownProfile;
+                this.missions = missions ?? [];
+                this.missionStates = mission_states ?? [];
+                this.records = own?.single_modes ?? [];
                 profile(own);
                 this.drawOwn();
+                this.profile?.sync();
+                this.shop?.refreshHeader();
+            },
+            Channel_OrderTypeGetDisplayMemberInfoTetrisToC: (info) => {
+                if (info.member === this.name) this.applyOwnInfo(info);
+                this.profile?.receive(info);
             },
             Channel_OrderTypeDayCntInfoTetrisToC: (day) => {
                 this.day = day;
@@ -108,7 +152,16 @@ export class Lobby {
             },
             Channel_OrderTypeChangeDisplayMemberInfoToC: (change) => {
                 profile(change);
-                if (change.member === this.name) this.drawOwn();
+                if (change.member === this.name) {
+                    if (this.emblemsInfo) this.emblemsInfo = { ...this.emblemsInfo, shown: change.emblem };
+                    if (this.titlesInfo) this.titlesInfo = { ...this.titlesInfo, shown: change.title };
+                    if (this.ownProfile) {
+                        this.ownProfile = { ...this.ownProfile, emblem: change.emblem, title: change.title };
+                    }
+                    this.drawOwn();
+                    this.profile?.sync();
+                    this.shop?.refreshHeader();
+                }
             },
             Channel_GetRoomListToC: ({ room_count, rooms }) => {
                 for (let room = 1; room <= room_count; room++) {
@@ -135,17 +188,47 @@ export class Lobby {
                 this.hear(guild ? "guild" : "all", `${member} : ${text.message}`, CHAT_FONT);
             },
             Notice_NoticeToC: ({ text }) => this.announce(text),
-            Shop_ChangePointInfoToC: ({ amount }) => this.drawPoints(amount),
-            Shop_GetInventoryInfoToC: ({ points, items }) => {
-                const own = points.find(({ kind }) => kind === "TP");
+            Shop_ChangePointInfoToC: ({ amount }) => {
+                this.drawPoints(amount);
+                this.shop?.onPoints(amount);
+            },
+            Shop_GetPointInfoToC: ({ kind, amount }) => {
+                if (kind && kind !== "TP") return;
+                this.drawPoints(Number(amount) || 0);
+                this.shop?.onPoints(Number(amount) || 0);
+            },
+            Shop_GetShopInfoToC: (info) => {
+                this.shopData = info;
+                this.shop?.onGoods(info);
+            },
+            Shop_GetInventoryInfoToC: (info) => {
+                this.inventoryData = info;
+                const own = (info.points ?? []).find(({ kind }) => kind === "TP");
                 if (own) this.drawPoints(own.amount);
-                this.items = new Set((items?.items ?? []).map(({ code }) => code));
+                this.items = new Set((info.items?.items ?? []).map(({ code }) => code));
+                this.updateNicknameVisibility();
+                this.profile?.sync();
+                this.shop?.onInventory(info);
+                this.happy?.refresh();
+            },
+            Shop_ResponseCanPurchaseToC: (info) => this.shop?.onCanPurchase(info),
+            Shop_ResBuyProductToC: (info) => this.shop?.onBuyResult(info),
+            Shop_ResponseUseGiftToC: (info) => this.shop?.onUseGift(info),
+            Shop_ResponseUseHappyCubeHammerToC: (info) => this.happy?.onHammer(info),
+            Shop_ResponseReserveSurrenderToC: (info) => this.shop?.onReserveSurrender(info),
+            Shop_ResponseChangeLiqidMethodToC: (info) => this.shop?.onChangeLiquid(info),
+            Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
+            Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
+            Channel_LevelUpRewardToC: ({ tp }) => {
+                if (tp) this.dialogs.say(`등급 상승 보상: ${Number(tp).toLocaleString("en")} TP`);
             },
             Channel_GaeaPrizeDataSvcKorToC: ({ event, value }) => {
                 if (event !== HAPPY_CUBES) return;
                 this.cubes = value;
                 this.room?.drawPoints();
                 this.screen.text("text_happycube_count", value);
+                this.shop?.refreshHeader();
+                this.happy?.refresh();
             },
             Channel_BanishToC: ({ reason }) => this.dialogs.say(reason).then(this.leave),
             Channel_DetectGhostToC: ({ value }) => {
@@ -157,6 +240,7 @@ export class Lobby {
     /** Under a nickname. */
     async enter(member) {
         const { channel } = this;
+        this.name = member;
         channel.on = this.handlers;
         const reply = await channel.ask("Channel_EnterChannelByUserIdToS",
             { member, ...CHANNEL, version: "7.8" }, "Channel_EnterChannelToC");
@@ -166,6 +250,7 @@ export class Lobby {
         channel.send("Channel_GetRoomListToS", CHANNEL);
         channel.send("Item_GetItemStateToS", { member });
         channel.send("Shop_GetInventoryInfoToS", { member });
+        channel.send("Channel_OrderTypeGetDisplayMemberInfoTetrisToS", { member, kind: 4 });
         for (const which of ["all", "guild"]) {
             this.windows[which].clear();
             this.hear(which, this.pack.texts[WARNING].trim(), NOTICE_FONT);
@@ -515,6 +600,94 @@ export class Lobby {
         this.points = amount;
         this.room?.drawPoints();
         this.screen.text("ch_CMyInfo_TP", `${amount.toLocaleString("en")}TP`);
+        this.shop?.refreshHeader();
+    }
+
+    // ---- The shop, My Items, Happy Cubes, profiles and the nickname
+
+    async openShop(mode = "shop", target = {}) {
+        const pack = await this.shopPack;
+        if (!pack) return;
+        this.shop ??= new Shop(pack, this);
+        this.shop.open(mode, target);
+        return this.shop;
+    }
+
+    async openHappyCube() {
+        const pack = await this.shopPack;
+        if (!pack) return;
+        this.happy ??= new HappyCubeDialog(pack, this);
+        this.happy.open();
+        return this.happy;
+    }
+
+    async openProfile(tab = "basic", member = null) {
+        this.profile ??= new Profile(this);
+        await this.profile.open(tab, member);
+        return this.profile;
+    }
+
+    openNicknameChange() {
+        if (!nicknameChangeAvailable(this.inventoryData ?? {}, Date.now())) {
+            this.dialogs.say("닉네임 바꾸기 아이템이 없습니다.");
+            return;
+        }
+        this.nicknameDialog ??= new NicknameDialog(this);
+        this.nicknameDialog.open();
+    }
+
+    async fetchProfileInfo(member) {
+        const info = await this.channel.ask("Channel_OrderTypeGetDisplayMemberInfoTetrisToS",
+                                            { member, kind: 4 },
+                                            "Channel_OrderTypeGetDisplayMemberInfoTetrisToC");
+        if (member === this.name) this.applyOwnInfo(info);
+        return info;
+    }
+
+    /** The player's own profile, emblems, titles and missions from a display message. */
+    applyOwnInfo(info) {
+        if (!info) return;
+        if (info.profile) this.ownProfile = { ...this.ownProfile, ...info.profile };
+        if (info.emblems) this.emblemsInfo = info.emblems;
+        if (info.titles) {
+            this.titlesInfo = info.titles;
+            this.titles = new Map((info.titles.items ?? []).map(({ code, name }) => [code, name]));
+        }
+        if (info.missions) this.missions = info.missions;
+        if (info.mission_states) this.missionStates = info.mission_states;
+        this.profile?.sync();
+        this.shop?.refreshHeader();
+    }
+
+    updateNicknameVisibility() {
+        const available = nicknameChangeAvailable(this.inventoryData ?? {}, Date.now());
+        if ("ch_MainFrame_NickChange" in this.screen.items) {
+            this.screen.show("ch_MainFrame_NickChange", available);
+        }
+        this.shop?.refreshHeader();
+    }
+
+    /** The help pages of the top bar: TP and Happy Cubes. */
+    showHelp(topic) {
+        const { screen } = this;
+        if (!("ch_popup" in screen.items)) return;
+        const popup = screen.get("ch_popup");
+        popup.hidden = false;
+        popup.classList.add("modal");
+        popup.style.zIndex = 2000;
+        screen.show("group_season2help", true);
+        screen.show("image_TP_back", topic === "TP");
+        screen.show("image_happycube_back", topic === "HappyCube");
+        screen.show("button_season2help_close", true);
+    }
+
+    hideHelp() {
+        const { screen } = this;
+        if (!("ch_popup" in screen.items)) return;
+        const popup = screen.get("ch_popup");
+        popup.hidden = true;
+        popup.classList.remove("modal");
+        screen.show("group_season2help", false);
     }
 
     titleOf(member) {
@@ -607,6 +780,8 @@ export class Lobby {
             choose({ english: !options.english });
             relabel(screen.element);
             setLanguage();
+            if (this.shop?.state?.open) this.shop.refreshAll();
+            this.profile?.refresh();
         });
         setLanguage();
         let turn = 0;
@@ -624,6 +799,18 @@ export class Lobby {
         screen.click("ch_ChannelOption", () => dialogs.quickJoinOptions());
         screen.click("ch_RoomInfo_Exit", () => this.select(null));
         screen.click("ch_Button_Enter", () => this.join(this.selected));
+        screen.click("ch_Channel_Shop", () => this.openShop("shop"));
+        screen.click("ch_channel_myItem_but", () => this.openShop("items"));
+        screen.click("button_happycube", () => this.openHappyCube());
+        screen.click("ch_MainFrame_HappyCube", () => this.showHelp("HappyCube"));
+        screen.click("ch_MainFrame_TP", () => this.showHelp("TP"));
+        screen.click("ch_MainFrame_NickChange", () => this.openNicknameChange());
+        screen.click("button_season2help_close", () => this.hideHelp());
+        screen.click("button_myinfo_more", () => this.openProfile("basic"));
+        screen.click("button_myinfo_mission", () => this.openProfile("mission"));
+        screen.click("button_myinfo_emblem", () => this.openProfile("emblems"));
+        screen.click("button_myinfo_alias", () => this.openProfile("titles"));
+        this.updateNicknameVisibility();
         for (const button of ["ch_ChannelExitBut", "ch_MainFrame_ExitBut"]) {
             screen.click(button, async () => {
                 if (await dialogs.say("게임을 종료하시겠습니까?", true)) this.leave();

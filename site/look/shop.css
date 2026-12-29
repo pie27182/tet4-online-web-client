@@ -1,0 +1,22 @@
+/* The shop and My Items, the Happy Cube dialog and the club's windows, drawn from shop.pack. */
+
+#game .shop-overlay { left: 0; top: 0; width: 1024px; height: 768px; z-index: 500; }
+#game .shop-overlay .shop-purchase { position: absolute; left: 0; top: 0; width: 335px; height: 411px; }
+#game .shop-overlay .club-panel { position: absolute; width: 335px; height: 411px; z-index: 900; }
+#game .cube-overlay { left: 0; top: 0; width: 1024px; height: 768px; z-index: 4500; }
+#game .cube-overlay > div { left: 0; top: 0; width: 1024px; height: 768px; }
+
+/* The shop's icons are GIF files; a holder is a point that they grow from. */
+#game .shop-overlay .shop-icon,
+#game .cube-overlay .shop-icon {
+    background-repeat: no-repeat; background-position: center; background-size: contain;
+}
+
+/* The scrollable lists of My Items clip their rows. */
+#game .shop-overlay .usingitem_list_panel,
+#game .shop-overlay .gift_list_panel,
+#game .shop-overlay .coupon_list_panel { overflow: hidden; }
+
+/* The dialog of the profile stands over the lobby and over the shop. */
+#game .shop-overlay .Radio,
+#game .shop-overlay .Button { cursor: pointer; }
