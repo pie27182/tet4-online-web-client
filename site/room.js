@@ -308,6 +308,19 @@ export class Room {
             plate.text("rating", at ? `*${rating}` : `*${rating} ( ${member.change ?? 0} )`);
             plate.text("title", this.lobby.titleOf(known));
             plate.text("name", name);
+            for (const key of ["name", "title"]) {
+                const element = plate.element(key);
+                element.style.cursor = "pointer";
+                element.onclick = (event) => {
+                    event.preventDefault();
+                    this.lobby.social?.openContextMenu(name, event, { room: this });
+                };
+                element.oncontextmenu = (event) => {
+                    event.preventDefault();
+                    this.lobby.social?.openContextMenu(name, event, { room: this });
+                };
+                element.ondblclick = () => this.lobby.social?.openProfile(name);
+            }
             this.lobby.drawEmblem(plate.element("emblem"), { ...known, ...member }, at ? "s" : "l");
         }
     }
@@ -387,6 +400,7 @@ export class Room {
             }
         });
         screen.click("button_exit", () => this.leave());
+        screen.click("button_invite", () => this.lobby.social?.openInviteList(this));
         screen.click("button_start", () => this.askToStart());
         screen.click("button_speed", () => this.watch.toggle());
         screen.click("button_practice", () => this.practise());
@@ -408,9 +422,12 @@ export class Room {
         edit.value = "";
         edit.onkeydown = ({ key, isComposing }) => {
             if (key !== "Enter" || isComposing) return;
-            if (edit.value.trim()) this.channel.send("Chatting_ChatStringToS",
-                { role: PLAYER, member: this.lobby.name, k41e: edit.value.trim() });
-            edit.value = "";
+            const message = edit.value.trim();
+            if (message && !this.lobby.social?.chatCommandInRoom(this, message, edit)) {
+                this.channel.send("Chatting_ChatStringToS",
+                    { role: PLAYER, member: this.lobby.name, k41e: message });
+                edit.value = "";
+            }
             edit.blur();
         };
     }

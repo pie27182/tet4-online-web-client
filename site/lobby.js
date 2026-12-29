@@ -10,6 +10,7 @@ import { Room } from "./room.js";
 import { Single } from "./single.js";
 import { Screen, loadPack } from "./screen.js";
 import { openSettings } from "./settings-window.js";
+import { Social } from "./social.js";
 import { playMusic, setVolumes } from "./sound.js";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
@@ -25,8 +26,9 @@ const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니
 
 export class Lobby {
     /** In an arena, through a connection that has logged in already. */
-    constructor(pack, channel, arena, leave) {
-        Object.assign(this, { pack, channel, arena, leave });
+    constructor(pack, channel, arena, leave,
+                { account = "", ticket = "", switchChannel = null, port = 0 } = {}) {
+        Object.assign(this, { pack, channel, arena, leave, account, ticket, switchChannel, port });
         this.screen = new Screen(pack, pack.screens.lobby);
         this.dialogs = new Dialogs(this.screen);
         this.rooms = new Map();             // by number
@@ -35,6 +37,8 @@ export class Lobby {
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
+        this.titles = new Map();
+        this.roomsReady = Promise.resolve();
         this.emblems = loadPack("emblems");
         this.roomPack = loadPack("room");
         this.hide();
@@ -42,6 +46,7 @@ export class Lobby {
         this.makeMembers();
         this.makeChat();
         this.makeButtons();
+        this.social = new Social(this);
     }
 
     /** What the original has hidden at first. */
@@ -60,6 +65,7 @@ export class Lobby {
         this.screen.show("ch_ChanneSortItemBtn", false);
         this.screen.checked("ch_ChannelChangeBut", true);
         this.screen.text("ch_Channel_Name", this.arena);
+        this.screen.show("ch_ChannelChangeBut", true);
     }
 
     // ---- The connection
@@ -72,11 +78,17 @@ export class Lobby {
         };
         return {
             Channel_GetMemberInfoToC: (member) => {
+                const previous = this.name;
                 this.name = member.member;
                 members.set(member.member, member);
+                if (previous && previous !== member.member) {
+                    members.delete(previous);
+                    this.redraw();
+                }
             },
             Channel_OrderTypeGetMemberInfoTetrisToC: ({ profile: own, titles }) => {
                 this.titles = new Map(titles.items.map(({ code, name }) => [code, name]));
+                this.ownProfile = own;
                 this.records = own.single_modes;
                 profile(own);
                 this.drawOwn();
@@ -92,6 +104,33 @@ export class Lobby {
                 this.redraw();
             },
             Channel_OrderTypeGetMemberListTetrisToC: ({ profiles }) => profiles.forEach(profile),
+            Channel_OrderTypeGetDisplayMemberInfoTetrisToC: (reply) => {
+                this.social?.receiveProfile(reply);
+            },
+            Channel_OrderTypeChangeDisplayMemberInfoToC: (change) => {
+                profile(change);
+                if (change.member === this.name) {
+                    if (this.ownProfile) {
+                        this.ownProfile.emblem = change.emblem;
+                        this.ownProfile.title = change.title;
+                    }
+                    this.drawOwn();
+                }
+                this.social?.receiveDecoration(change);
+                this.redraw();
+                this.room?.drawPlates?.();
+            },
+            Channel_ResponseDeleteEmblemToC: ({ code, done }) =>
+                this.social?.receiveDelete("emblem", { code, done }),
+            Channel_ResponseDeleteAliasToC: ({ code, done }) =>
+                this.social?.receiveDelete("title", { code, done }),
+            Channel_OrderTypeChangeUserIdTetrisToC: (answer) => {
+                this.social?.receiveRename(answer);
+            },
+            Channel_InviteGameToMemberToC: (invite) => this.social?.receiveInvite(invite),
+            Channel_ResponseInviteGameToC: (response) =>
+                this.social?.receiveInviteResponse(response),
+            Channel_OrderTypeMissionCompleteTetrisToC: ({ text } = {}) => this.social?.notice(text),
             Channel_AddMemberToC: (member) => {
                 members.set(member.member, member);
                 this.redraw();
@@ -106,10 +145,6 @@ export class Lobby {
                 if (member === this.name) this.drawOwn();
                 this.redraw();
             },
-            Channel_OrderTypeChangeDisplayMemberInfoToC: (change) => {
-                profile(change);
-                if (change.member === this.name) this.drawOwn();
-            },
             Channel_GetRoomListToC: ({ room_count, rooms }) => {
                 for (let room = 1; room <= room_count; room++) {
                     this.rooms.set(room, { room, state: EMPTY, options: "", players: [] });
@@ -119,6 +154,8 @@ export class Lobby {
                 this.screen.items.ch_Channel_RoomScroll.bar.range(
                     (Math.floor((room_count - 10) / 2) + 1) * SCROLL);
                 this.redraw();
+                this.markRooms?.();
+                this.markRooms = null;
             },
             Channel_RoomInfoToC: ({ info }) => {
                 this.rooms.set(info.room, info);
@@ -134,7 +171,7 @@ export class Lobby {
             Chatting_HanChatStringToC: ({ chat: { member, guild, text } }) => {
                 this.hear(guild ? "guild" : "all", `${member} : ${text.message}`, CHAT_FONT);
             },
-            Notice_NoticeToC: ({ text }) => this.announce(text),
+            Notice_NoticeToC: ({ text, times }) => this.social?.receiveNotice(text, times),
             Shop_ChangePointInfoToC: ({ amount }) => this.drawPoints(amount),
             Shop_GetInventoryInfoToC: ({ points, items }) => {
                 const own = points.find(({ kind }) => kind === "TP");
@@ -157,25 +194,47 @@ export class Lobby {
     /** Under a nickname. */
     async enter(member) {
         const { channel } = this;
+        this.name = member;
         channel.on = this.handlers;
         const reply = await channel.ask("Channel_EnterChannelByUserIdToS",
             { member, ...CHANNEL, version: "7.8" }, "Channel_EnterChannelToC");
         if (reply.result) return false;
         this.channelId = reply.channel_id ?? "";
+        this.channelNumber = Number(this.channelId.slice(-3)) || 1;
+        this.social.channelNumber = this.channelNumber;
+        this.social.state.setSelf(this.name);
+        this.roomsReady = new Promise((resolve) => { this.markRooms = resolve; });
         channel.send("Channel_GetMemberListToS", CHANNEL);
         channel.send("Channel_GetRoomListToS", CHANNEL);
+        channel.send("Channel_OrderTypeGetDisplayMemberInfoTetrisToS", { member, kind: 4 });
         channel.send("Item_GetItemStateToS", { member });
         channel.send("Shop_GetInventoryInfoToS", { member });
         for (const which of ["all", "guild"]) {
             this.windows[which].clear();
             this.hear(which, this.pack.texts[WARNING].trim(), NOTICE_FONT);
         }
+        this.social.connect();
         return true;
     }
 
     lost() {
+        this.social?.disconnect();
         this.room?.close();
         this.dialogs.say(this.pack.texts[CONNECTION_LOST]).then(this.leave);
+    }
+
+    /** Leaves this lobby for an arena switch; the caller opens the next one. */
+    close() {
+        this.social?.disconnect();
+        this.screen.items.ch_MessageBox_Dlg_group?.element.remove();
+        this.room?.close();
+        this.channel.close();
+    }
+
+    /** A player accepts an invitation and joins its room, password and all. */
+    joinInvited(room, password) {
+        return this.go("Channel_GameJoinRoomToS",
+            { member: this.name, room, password }, "Channel_GameJoinRoomToC");
     }
 
     /** Draws rooms and members again, once a frame at most. */
@@ -296,6 +355,7 @@ export class Lobby {
         const shown = !!room?.state;
         screen.show("ch_RoomInfo", shown);
         this.showTab();
+        this.social?.drawFriends();
         if (!shown) return;
         screen.text("ch_RoomInfo_Number", room.room);
         screen.text("ch_RoomInfo_Title", room.title);
@@ -405,6 +465,7 @@ export class Lobby {
     leftRoom() {
         this.room = null;
         this.screen.element.hidden = false;
+        this.social?.leftRoom();
         this.lobbyMusic();
     }
 
@@ -475,6 +536,7 @@ export class Lobby {
             const member = index < rows && shown[first + index];
             row.element.hidden = !member;
             if (!member) continue;
+            row.element.dataset.member = member.member;
             row.tile("ch_memberlist_icon", member.grade);
             row.text("ch_memberlist_id", member.member);
             row.text("ch_memberlist_sex", member.gender === "F" ? "여" : "남");
@@ -482,11 +544,13 @@ export class Lobby {
             row.text("ch_memberlist_roomnum",
                      !member.room ? "대기실" : member.room > this.rooms.size ? "싱글" : member.room);
         }
+        this.social?.drawFriends();
     }
 
     /** The panel with the player's own record. */
     drawOwn() {
         const { screen } = this, own = this.members.get(this.name);
+        if (!own) return;
         const { grade, rating } = own, last = grade === GRADES.length - 1;
         const [, least] = GRADES[grade], [next, needed] = GRADES[grade + 1] ?? [];
         screen.text("ch_CMyInfo_alias", this.titleOf(own));
@@ -511,6 +575,7 @@ export class Lobby {
         this.points = amount;
         this.room?.drawPoints();
         this.screen.text("ch_CMyInfo_TP", `${amount.toLocaleString("en")}TP`);
+        this.social?.updateProfilePoints();
     }
 
     titleOf(member) {
@@ -569,10 +634,12 @@ export class Lobby {
         const message = edit.value.trim(), now = performance.now();
         if (!message || now - this.spoke < SPEECH_PAUSE) return;
         this.spoke = now;
+        if (which === "all" && this.social?.chatCommand(message, edit)) return;
         edit.value = "";
+        const guild = which === "guild" ? this.members.get(this.name)?.guild ?? "" : "";
+        if (which === "guild" && !guild) return;
         this.channel.send("Chatting_HanChatStringToS", { chat: {
-            member: this.name, text: { message: cut(message, 60) },
-            guild: which === "guild" ? this.members.get(this.name).guild : "",
+            member: this.name, text: { message: cut(message, 60) }, guild,
         } });
     }
 
@@ -602,6 +669,7 @@ export class Lobby {
         this.topButton("English", 1, () => {
             choose({ english: !options.english });
             relabel(screen.element);
+            this.social?.relabel();
             setLanguage();
         });
         setLanguage();
