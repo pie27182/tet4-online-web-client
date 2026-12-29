@@ -48,6 +48,7 @@ export class Board {
         const { back, blocks } = this.items;
         const well = document.createElement("div");
         well.className = "board-well";
+        well.style.setProperty("--cell-size", `${this.size}px`);
         Object.assign(well.style, {
             left: `${blocks.at[0] - back.at[0]}px`,
             top: `${blocks.at[1] - back.at[1]}px`,

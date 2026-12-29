@@ -80,9 +80,11 @@ div.drawn { --width: 0px; }
 #game .list-scroll { overflow: hidden; background: var(--ui-inset); }
 #game .list-scroll button { inline-size: 100%; color: var(--ui-text); }
 #game :is(.list-scroll-thumb, .list-scroll-up, .list-scroll-down) {
-    background: var(--ui-button); border: 1px solid var(--ui-line); border-radius: 2px;
+    background: var(--ui-button-gloss), var(--ui-button);
+    border: 1px solid var(--ui-line); border-radius: 3px;
+    box-shadow: var(--ui-rim);
 }
-#game .list-scroll button:hover:not(.list-scroll-track) { background: var(--ui-button-hover); }
+#game .list-scroll button:hover:not(.list-scroll-track) { background-color: var(--ui-button-hover); }
 #game .list-scroll button:focus-visible { outline: 1px solid #e8f4ff; outline-offset: -2px; }
 .list-scroll-up::after, .list-scroll-down::after {
     content: ""; display: block; margin: auto; inline-size: 5px; block-size: 5px;
