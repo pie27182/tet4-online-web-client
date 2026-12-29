@@ -1,25 +1,24 @@
 // Single Mode: Marathon, 40 lines and Ultra, each with the player's records. A room with one seat and
 // other rules; nobody hears of the game but the server, and only of its end.
 
+import { Animation } from "./animation.js";
+import { options } from "./options.js";
 import { play as sound, playMusic } from "./sound.js";
-import { levelOf } from "./rules.js";
 import { Room } from "./room.js";
 import { Tips } from "./tips.js";
+import {
+    MARATHON, FORTY, ULTRA, MARATHON_LINES, FORTY_LINES, ULTRA_CS,
+    EFFECTS, landingScore, startTrack, trackChange, speedForMode, ultraGameCount, ultraLocked,
+    gateDigits, timeDigits, countdown, elapsedDigits, formatRecord, formatBest, formatResult, rankingText,
+    resultPercent, finishState, recordChanged, lineDisplay, modeHud, reportMeta, flyingDigits,
+    flyingX, flyingY, clock,
+} from "./single-logic.js";
 
-const [MARATHON, FORTY, ULTRA] = [0, 1, 2];
 const RADIOS = ["s_radio_marathon", "s_radio_40lines", "s_radio_ulatra"];
-const [MARATHON_LINES, FORTY_LINES, ULTRA_TIME] = [150, 40, 120000];   // the client: 0x460ed0 to 0x460f80
-const POINTS = [100, 300, 500, 800, 1200, 800, 1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0];
-const [COMBO_POINTS, DROP_POINTS] = [50, 2];                           // 0x57da90
-const LAST_SECONDS = 10;                    // of Ultra are red
-const EFFECT_TIME = 2000;                   // from the end until the result
-const NEW_TRACK = [5, 8, 12];               // levels of Marathon (0x462600)
-const TRACKS = ["te_bg_single_02_fallingstar_mr", "te_bg_single_04_yayayaya_mr", "te_bg_single_06_katsusha",
-                "te_bg_single_12_lastkiss_mr"];
 const NO_LIMIT = 0xFFFFFFFF;
+const WAITING_MUSIC = "te_bg_daegi";
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_myrecord: "group_myrecord",
                tab_keysetting: "group_keysetting" };
-const EFFECTS = ["s_hsv_gameover", "s_hsv_timeover", "s_hsv_clear", "s_hsv_record"];
 const HIDDEN = [
     ...EFFECTS, "tab_map", "s_congratulation", "s_0224_tpack_topBTN", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
@@ -30,24 +29,32 @@ const HIDDEN = [
 ];
 // [x, y, width]
 const NUMBERS = { best: [880, 283, 104], score: [797, 321, 170], result: [425, 378, 158] };
+const LINE_NAMES = ["s_line0", "s_line1", "s_line2"];
+const FLYING_ANIMATION = "tet4/images/single/score_num.hsv";
 
 const TILES = `<svg width="1024" height="768"><path fill="url(#tiles)" d="M0 0h1024v768H0z"/></svg>`;
-
-const clock = (value) => {                  // 1/100 s
-    const two = (number) => String(Math.floor(number)).padStart(2, "0");
-    return `${two(value / 6000)}:${two(value / 100 % 60)}:${two(value % 100)}`;
-};
-const share = ({ rank, ranked }) => (100 * rank / Math.max(ranked, 1)).toFixed(2);
 
 export class Single extends Room {
     constructor(pack, lobby) {
         super(pack, lobby, pack.screens.single, [0]);
         this.mode = MARATHON;
         this.speed = 1;                     // of 40 lines, as the player chose it
+        this.time = this.score = 0;
+        this.value = 0;
+        this.cleared = false;
+        this.standing = null;
+        this.newRecord = false;
+        this.over = false;
+        this.ending = false;
+        this.lineState = null;
+        this.timeEffectPlaying = false;
     }
 
     get records() {
-        return this.lobby.records[this.mode];
+        return this.lobby.records?.[this.mode] ?? {
+            mode: this.mode, rank: 0, ranked: 0, values: [0, 0, 0, 0, 0],
+            dates: ["", "", "", "", ""], result: 0, plays: 0,
+        };
     }
 
     makeTips() {
@@ -56,7 +63,7 @@ export class Single extends Room {
 
     drawHead() {
         const { screen } = this;
-        for (const name of ["group_main_ui", "room_title", "group_single_main_ui"]) screen.show(name);
+        for (const name of ["group_main_ui", "room_title", "group_single_main_ui", "s_gametip"]) screen.show(name);
         screen.text("room_title", "싱글모드 : 오늘도 내 최고 기록에 도전!!!!!");
     }
 
@@ -76,9 +83,22 @@ export class Single extends Room {
         this.digits = document.createElement("span");
         this.digits.className = "digits d36";
         this.numbers.score.append(this.digits);
+        // Five copies of the score animation, as clones of s_hsv_score in 0x45ece0.
+        const template = screen.get("s_hsv_score");
+        this.flying = Array.from({ length: 5 }, () => {
+            const element = document.createElement("div");
+            element.className = template.className;
+            Object.assign(element.style, { width: template.style.width, height: template.style.height, pointerEvents: "none" });
+            element.hidden = true;
+            template.parentElement.append(element);
+            return { element, animation: new Animation(screen.pack, FLYING_ANIMATION, element) };
+        });
         this.slider = Object.assign(document.createElement("input"),
                                     { type: "range", min: 1, max: 15, value: 1, className: "sg-speed" });
-        this.slider.oninput = () => { this.speed = Number(this.slider.value); this.drawNumbers(); };
+        this.slider.oninput = () => {
+            this.speed = Math.min(15, Math.max(1, Number(this.slider.value)));
+            this.drawNumbers();
+        };
         screen.get("s_gamespeed").append(this.slider);
         screen.radio(RADIOS, (name) => this.pick(RADIOS.indexOf(name)));
         screen.click("s_button_start", () => this.askToStart());
@@ -90,37 +110,95 @@ export class Single extends Room {
         screen.click("s_button_result_retry", () => this.askToStart());
     }
 
-    pick(mode) {
-        const { screen } = this;
-        this.mode = mode;
-        this.time = this.score = 0;
+    // ---- Before a game and after it
+
+    count() {
+        const own = this.lobby.members?.get?.(this.lobby.name) ?? {};
+        return ultraGameCount(own, this.lobby.records ?? []);
+    }
+
+    lockedUltra() {
+        if (this.mode !== ULTRA) return false;
+        return ultraLocked({
+            total: this.count(),
+            pcRoom: !!this.lobby.day?.pc_room,
+            hasItem: !!(this.lobby.day?.super || this.lobby.items?.has?.("T10006")),
+        });
+    }
+
+    updateGate() {
+        const { screen, mode } = this;
+        if (mode !== ULTRA) {
+            screen.show("s_500popup", false);
+            screen.enable("s_button_start", true);
+            return;
+        }
+        const total = this.count();
+        const locked = this.lockedUltra();
+        screen.show("s_500popup", locked);
+        screen.enable("s_button_start", !locked);
+        if (locked) {
+            const [units, tens, hundreds] = gateDigits(total);
+            screen.tile("s_500num_0", units);
+            screen.tile("s_500num_1", tens);
+            screen.tile("s_500num_2", hundreds);
+        }
+    }
+
+    /** Shows the mode panel as it is for the chosen mode, without changing speed. */
+    refreshMode() {
+        const { screen, mode } = this;
         screen.check(RADIOS, RADIOS[mode]);
         screen.tile("s_tile_modetip", mode);
         screen.tile("s_tile_mode", mode);
-        screen.tile("s_scoretime", Number(mode === FORTY));
+        screen.tile("s_scoretime", modeHud(mode).scoretime);
+        screen.show("s_tile_modeselect", true);
+        screen.show("s_tile_modetip", true);
+        screen.show("s_button_start", true);
         screen.show("s_gamespeed", mode === FORTY);
+        if (mode === FORTY && this.slider) this.slider.value = String(this.speed);
+        this.updateGate();
         this.drawNumbers();
         this.drawRecords();
     }
 
-    // ---- Before a game and after it
+    /** The player chooses a mode: 40 lines always begin with the first speed (0x4618f0). */
+    pick(mode) {
+        this.mode = mode;
+        this.speed = speedForMode(mode, this.speed);
+        if (this.slider) this.slider.value = String(this.speed);
+        this.time = this.score = 0;
+        this.value = 0;
+        this.cleared = false;
+        this.standing = null;
+        this.newRecord = false;
+        this.over = false;
+        this.refreshMode();
+    }
 
     /** The choice of the mode. */
     wait() {
         const { screen } = this;
-        clearTimeout(this.resultTimer);
+        this.ending = false;
         this.over = false;
         this.showResult(false);
+        this.resetTimeEffect();
+        this.stopFlying();
+        this.time = this.score = 0;
+        this.value = 0;
+        this.cleared = false;
+        this.standing = null;
+        this.newRecord = false;
         this.me?.field.fill([]);
         this.me?.board.draw(this.me.field);
         this.previews[0](null);
         this.drawNext(0);
         screen.show("group_single_ui");
-        screen.show("s_tile_modeselect");
-        for (const name of ["s_tile_modetip", "s_button_start"]) screen.show(name);
-        this.pick(this.mode);
+        this.refreshMode();
         this.overlay(1);
         this.drawButtons();
+        document.activeElement?.blur?.();
+        playMusic(WAITING_MUSIC);
     }
 
     /** What the box under the field says of the keys; undefined: nothing. */
@@ -136,19 +214,39 @@ export class Single extends Room {
 
     press(event) {
         const { code, target } = event;
-        if (!this.play && !this.ending) {
-            const at = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(code);
-            if (code === "Enter") this.askToStart();
-            else if (code === "Escape" && this.over) this.wait();
-            else if (at >= 0 && at < 2 && !this.over) this.pick(Math.min(Math.max(this.mode + (at ? 1 : -1), 0), ULTRA));
-            else if (at >= 2 && this.mode === FORTY && target !== this.slider) {
-                this.slider.value = this.speed + (at === 2 ? -1 : 1);
-                this.slider.oninput();
-            } else return;
-            event.preventDefault();
+        const enter = code === "Enter" || code === "NumpadEnter";
+        if (this.play) {
+            if (this.keys.press(event)) event.preventDefault();
+            else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
             return;
         }
-        super.press(event);
+        if (this.ending) return;
+        if (this.over) {
+            if (event.repeat) return;
+            if (enter) {
+                this.askToStart();          // retry (0x463780 -> onLUp_45c1a0)
+                event.preventDefault();
+            } else if (code === "Escape") {
+                this.wait();                // OK (0x463880 -> onLUp_45c160)
+                event.preventDefault();
+            }
+            return;
+        }
+        if (event.repeat) return;
+        const at = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(code);
+        if (enter) {
+            this.askToStart();
+            event.preventDefault();
+        } else if (at >= 0 && at < 2) {
+            const next = Math.min(Math.max(this.mode + (at ? 1 : -1), MARATHON), ULTRA);
+            if (next !== this.mode) this.pick(next);
+            event.preventDefault();
+        } else if (at >= 2 && this.mode === FORTY && target !== this.slider) {
+            const value = Math.min(15, Math.max(1, this.speed + (at === 2 ? -1 : 1)));
+            this.slider.value = String(value);
+            this.slider.oninput();
+            event.preventDefault();
+        }
     }
 
     drawPlates() {
@@ -158,17 +256,31 @@ export class Single extends Room {
 
     say() {}                                // there is no chat
 
-    startMusic() {}                         // Single Mode picks its own track (askToStart)
+    startMusic() {}                         // Single Mode picks its own track (startGame)
 
     askToStart() {
+        if (this.play || this.ending || this.channel.socket.readyState !== WebSocket.OPEN) return;
+        if (!this.over && this.lockedUltra()) return;
+        this.startGame();
+    }
+
+    startGame() {
         if (this.play || this.ending || this.channel.socket.readyState !== WebSocket.OPEN) return;
         const { screen } = this;
         this.over = false;
         this.showResult(false);
         screen.show("s_tile_modeselect", false);
-        for (const name of ["s_tile_modetip", "s_button_start", "s_gamespeed"]) screen.show(name, false);
+        for (const name of ["s_tile_modetip", "s_button_start", "s_gamespeed", "s_500popup"]) screen.show(name, false);
         this.overlay();
+        document.activeElement?.blur?.();
         this.score = 0;
+        this.time = 0;
+        this.value = 0;
+        this.cleared = false;
+        this.standing = null;
+        this.newRecord = false;
+        this.resetTimeEffect();
+        this.stopFlying();
         this.practising = true;             // the server hears nothing of the pieces
         this.channel.send("Room_StartNewGameToS");
         this.me.field.fill([]);
@@ -177,9 +289,10 @@ export class Single extends Room {
         this.play.holds.most = NO_LIMIT;
         this.play.level = this.mode === FORTY ? this.speed - 1 : 0;
         this.shut = Infinity;
-        playMusic(TRACKS[Math.floor(Math.random() * TRACKS.length)]);
+        playMusic(startTrack(this.mode));
         this.drawHold();
         this.drawNumbers();
+        this.drawRecords();
         this.drawButtons();
     }
 
@@ -187,26 +300,35 @@ export class Single extends Room {
 
     tick(now) {
         super.tick(now);
-        if (this.mode === FORTY && this.play) this.drawScore();
-        if (this.mode === ULTRA && this.play && this.time >= ULTRA_TIME) this.finish("s_hsv_timeover");
+        if (!this.play) return;
+        this.drawScore();
+        if (this.mode === ULTRA && this.countdown <= 0 && Math.floor(this.time / 10) >= ULTRA_CS) {
+            this.finish("s_hsv_timeover");
+        }
     }
 
     landed(me, piece, landing) {
-        const { play } = this, { rows, kind, combo } = landing, level = play.level + 1;
-        this.score += POINTS[kind] * level + Math.max(combo - 1, 0) * COMBO_POINTS * level + rows * DROP_POINTS;
+        const { play } = this, { rows, kind, combo } = landing;
+        const { base, total } = landingScore(kind, play.level, combo, rows);
+        this.score += total;
+        if (this.mode !== FORTY && base) this.showFlyingScore(piece.top, base);
         super.landed(me, piece, landing);
+        this.drawRecords();
         const goal = [MARATHON_LINES, FORTY_LINES][this.mode];
-        if (play.tally.lines < goal || !goal) return;
+        if (!goal || play.tally.lines < goal) return;
         play.over = true;
         this.finish("s_hsv_clear", true);
     }
 
     raiseLevel(lines) {
         if (this.mode !== MARATHON) return;
-        const { level } = this.play;
+        const before = this.play.level;
         super.raiseLevel(lines);
-        const now = levelOf(lines) + 1;
-        if (now > level + 1 && NEW_TRACK.includes(now)) playMusic(TRACKS[NEW_TRACK.indexOf(now) + 1]);
+        const level = this.play.level;
+        if (level > before) {
+            const track = trackChange(level);
+            if (track) playMusic(track);
+        }
     }
 
     attack() {}
@@ -214,30 +336,41 @@ export class Single extends Room {
     finish(effect = "s_hsv_gameover", cleared = false) {
         const { play, screen, mode } = this;
         if (!play) return;
+        const level = play.level;
+        const value = mode === FORTY ? Math.floor(this.time / 10) : this.score;
+        const oldBest = this.records.values?.[0] ?? 0;
+        const state = finishState(mode, effect, cleared, value, oldBest);
+        const report = {
+            member: this.lobby.name, sub_id: "0015A", channel_id: this.lobby.channelId ?? "",
+            room: "0", mode, value, completed: Number(state.completed),
+            ...reportMeta({ mode, level, speed: this.speed, field: this.me.field }),
+        };
         this.practising = false;
-        this.stopPlay();
-        playMusic();
-        screen.items[effect].animation.play(0, 1);
-        sound(cleared ? "TE_BG_win1" : "TE_BG_lose1");
-        this.value = mode === FORTY ? Math.round(this.time / 10) : this.score;
-        if (mode === FORTY) this.time = this.value * 10;
-        this.cleared = mode !== FORTY || cleared;
-        this.drawScore();
-        this.best = this.records.values[0];
         this.ending = true;
-        const shown = new Promise((resolve) => this.resultTimer = setTimeout(resolve, EFFECT_TIME));
-        const report = this.channel.ask("Room_OrderTypeSingleModeGameReportTetrisToS", {
-            member: this.lobby.name, sub_id: "0015A", room: "0", mode, value: this.value, completed: Number(this.cleared),
-            _8: play.level + 1, _9: mode === FORTY ? this.speed : 0,
-        }, "Room_OrderTypeSingleModeGameReportTetrisToC");
-        Promise.all([report, shown]).then(([{ records, day }]) => {
-            this.lobby.records[mode] = records;
-            if (day.member) this.lobby.day = day;
+        this.value = value;
+        this.cleared = state.completed;
+        if (mode === FORTY) this.time = value * 10;
+        this.stopPlay();
+        this.drawButtons();
+        playMusic();
+        for (const name of EFFECTS) {
+            if (name !== state.effect) screen.items[name].animation.stop();
+        }
+        screen.items[state.effect].animation.play(0, 1, { stay: true });
+        sound(state.sound);
+        this.drawScore();
+        this.drawTime();
+        this.channel.ask("Room_OrderTypeSingleModeGameReportTetrisToS", report,
+            "Room_OrderTypeSingleModeGameReportTetrisToC").then(({ records, day } = {}) => {
+            const recordMode = records?.mode ?? mode;
+            const previous = this.lobby.records?.[recordMode]?.values?.[0] ?? 0;
+            if (!Array.isArray(this.lobby.records)) this.lobby.records = [];
+            if (records) this.lobby.records[recordMode] = records;
+            if (day?.member) this.lobby.day = day;
+            this.standing = records ?? null;
+            this.newRecord = records ? recordChanged(previous, records.values?.[0] ?? 0) : false;
             this.ending = false;
             this.over = true;
-            this.me.field.fill([]);
-            this.me.board.draw(this.me.field);
-            this.drawNext(0);
             this.drawRecords();
             this.showResult(true);
             this.overlay(2);
@@ -246,24 +379,46 @@ export class Single extends Room {
     }
 
     showResult(on) {
-        const { screen, records, value } = this;
+        const { screen } = this;
         screen.show("group_single_result", on);
         this.numbers.result.hidden = !on;
         for (const name of ["s_button_result_ok", "s_button_result_retry", "s_result_ranking", "s_result_percent"]) {
             screen.show(name, on);
         }
         if (!on) {
+            this.numbers.result.textContent = "";
+            screen.text("s_result_ranking", "");
+            screen.text("s_result_percent", "");
+            screen.items.s_result_effect.animation.stop();
             for (const name of EFFECTS) screen.items[name].animation.stop();
             return;
         }
-        const { mode } = this, record = this.cleared && value > 0
-            && (!this.best || (mode === FORTY ? value < this.best : value > this.best));
-        this.numbers.result.textContent = !this.cleared ? "—" : mode === FORTY ? clock(value) : value;
-        screen.text("s_result_ranking", records.rank || "—");
-        screen.text("s_result_percent", records.rank ? share(records) : "—");
-        if (record) {
-            for (const name of EFFECTS) screen.items[name].animation.stop();
-            screen.items.s_hsv_record.animation.play(0, 1, { stay: true });
+        const record = this.standing ?? {};
+        const resultMode = record.mode ?? this.mode;
+        const result = record.result ?? (this.cleared ? this.value : 0);
+        this.numbers.result.textContent = formatResult(resultMode, result);
+        this.drawResultDigits(resultMode, Math.max(Math.floor(result), 0));
+        const isRecord = !!this.newRecord;
+        screen.text("s_result_ranking", isRecord ? String(record.rank ?? 0) : "");
+        screen.text("s_result_percent", isRecord ? resultPercent(record.rank ?? 0, record.ranked ?? 0) : "");
+        screen.show("s_result_effect", true);
+        screen.items.s_result_effect.animation.play(isRecord ? 0 : 1, 1, { stay: true });
+    }
+
+    /** The original's ending digits, kept in step though the page writes them as text. */
+    drawResultDigits(mode, value) {
+        const { screen } = this;
+        if (mode === FORTY) {
+            timeDigits(value).forEach((digit, at) => {
+                screen.show(`ending_time${at}`, true);
+                screen.tile(`ending_time${at}`, digit);
+            });
+            return;
+        }
+        for (let at = 0; at < 7; at++) {
+            const power = 10 ** at, shown = value >= power;
+            screen.show(`ending_jum${at}`, shown || (!value && at === 0));
+            screen.tile(`ending_jum${at}`, Math.floor(value / power) % 10);
         }
     }
 
@@ -271,43 +426,130 @@ export class Single extends Room {
 
     drawRecords() {
         const { screen, records, mode, numbers } = this;
-        const show = (value) => mode === FORTY ? clock(value) : value;
+        const values = records.values ?? [], dates = records.dates ?? [];
         for (let at = 0; at < 5; at++) {
-            const value = records.values[at];
-            screen.text(`my_record_${at}`, value ? show(value) : "기록없음");
-            screen.text(`my_date_${at}`, value ? records.dates[at] : "");
+            const value = values[at] ?? 0;
+            screen.text(`my_record_${at}`, formatRecord(mode, value));
+            screen.text(`my_date_${at}`, value ? (dates[at] ?? "") : "");
         }
-        numbers.best.textContent = records.values[0] ? show(records.values[0]) : 0;
-        screen.text("s_ranking_text", records.rank ? `${records.rank}위 (${share(records)}%)` : "기록이 없습니다");
+        const best = mode === FORTY ? (values[0] ?? 0) : Math.max(values[0] ?? 0, this.score ?? 0);
+        numbers.best.textContent = formatBest(mode, best);
+        screen.text("s_ranking_text", rankingText(records.rank ?? 0, records.ranked ?? 0));
     }
 
     drawNumbers() {
-        const { play, mode, speed } = this, lines = play?.tally.lines ?? 0;
-        this.drawDigits("my_number_line", 3, mode === FORTY ? Math.max(FORTY_LINES - lines, 0) : lines);
+        const { screen, play, mode, speed } = this, lines = play?.tally.lines ?? 0;
+        const hud = modeHud(mode);
+        screen.show("group_collapsedline", hud.lines);
+        screen.show("group_playtime", hud.playtime);
+        screen.show("group_line", hud.remaining);
+        this.drawDigits("my_number_line", 3, lines);
         this.drawDigits("my_number_speed_level", 2, play ? play.level + 1 : mode === FORTY ? speed : 1);
         if (!play) this.drawDigits("hold_num", 4, 0);
         this.drawLimit(NO_LIMIT);
+        this.drawLine();
         this.shownSeconds = undefined;
         this.drawTime();
         this.drawScore();
     }
 
     drawScore() {
-        const { numbers, mode } = this;
-        const text = mode === FORTY ? clock((this.time ?? 0) / 10) : String(this.score ?? 0);
+        const { mode } = this;
+        const text = mode === FORTY ? clock(Math.floor((this.time ?? 0) / 10)) : String(this.score ?? 0);
         if (this.digits.textContent !== text) this.digits.dataset.words = this.digits.textContent = text;
     }
 
-    /** Ultra counts down. */
+    /** The remaining lines of 40 lines, with the yellow last ten (0x45c850). */
+    drawLine() {
+        const { screen, mode } = this;
+        if (mode !== FORTY) {
+            screen.show("group_line", false);
+            if (this.lineState) {
+                for (const name of [...LINE_NAMES, "s_line_cri0"]) screen.items[name].animation.stop();
+                this.lineState = null;
+            }
+            return;
+        }
+        const remaining = Math.max(FORTY_LINES - (this.play?.tally.lines ?? 0), 0);
+        const state = lineDisplay(remaining), previous = this.lineState;
+        screen.show("group_line", true);
+        if (state.critical) {
+            if (!previous || !previous.critical || previous.digit !== state.digit) {
+                for (const name of LINE_NAMES) screen.items[name].animation.stop();
+                screen.items.s_line_cri0.animation.play(state.digit, 1, { stay: true });
+            }
+            this.lineState = state;
+            return;
+        }
+        if (!previous || previous.critical) screen.items.s_line_cri0.animation.stop();
+        const prior = previous && !previous.critical ? previous.digits : [null, null, null];
+        for (let at = 0; at < LINE_NAMES.length; at++) {
+            const name = LINE_NAMES[at];
+            if (!state.shown[at]) {
+                screen.items[name].animation.stop();
+                continue;
+            }
+            screen.show(name, true);
+            if (prior[at] !== state.digits[at]) screen.items[name].animation.play(state.digits[at], 1, { stay: true });
+        }
+        this.lineState = state;
+    }
+
+    stopTimeEffect() {
+        this.screen.items.s_time_effect.animation.stop();
+        this.timeEffectPlaying = false;
+    }
+
+    resetTimeEffect() {
+        this.stopTimeEffect();
+        this.shownSeconds = undefined;
+    }
+
+    stopFlying() {
+        for (const { animation } of this.flying ?? []) animation.stop();
+    }
+
+    /** Ultra counts down; Marathon and 40 lines show their elapsed clock. */
     drawTime() {
-        const time = this.time ?? 0, ultra = this.mode === ULTRA;
-        const seconds = ultra ? Math.ceil(Math.max(ULTRA_TIME - time, 0) / 1000) : Math.floor(time / 1000);
-        if (seconds === this.shownSeconds) return;
-        this.shownSeconds = seconds;
-        const red = ultra && !!this.play && seconds <= LAST_SECONDS;
-        this.screen.show("group_time_critical", red);
-        this.screen.show("group_time_normal", !red);
-        const digits = [seconds % 10, seconds % 60 / 10, seconds / 60 % 10, seconds / 600];
-        digits.forEach((digit, at) => this.screen.tile(`s_time_${red ? "critical" : "normal"}_${at}`, Math.floor(digit)));
+        const { screen, mode } = this;
+        const time = this.time ?? 0;
+        if (mode !== ULTRA) {
+            screen.show("group_time_normal", false);
+            screen.show("group_time_critical", false);
+            if (this.timeEffectPlaying) this.stopTimeEffect();
+            const seconds = Math.floor(time / 1000);
+            if (seconds !== this.shownSeconds) {
+                this.shownSeconds = seconds;
+                elapsedDigits(time).forEach((digit, at) => screen.tile(`my_number_time${at}`, digit));
+            }
+            return;
+        }
+        const state = countdown(time);
+        const base = state.critical ? "s_time_critical_" : "s_time_normal_";
+        screen.show("group_time_normal", !state.critical);
+        screen.show("group_time_critical", state.critical);
+        state.digits.forEach((digit, at) => screen.tile(`${base}${at}`, digit));
+        if (state.critical) {
+            const animation = screen.items.s_time_effect.animation;
+            if (!animation.running) {
+                screen.show("s_time_effect", true);
+                animation.play(0, 1);
+                this.timeEffectPlaying = true;
+            }
+        } else if (this.timeEffectPlaying) {
+            this.stopTimeEffect();
+        }
+    }
+
+    /** The score that flies up from the piece (0x45d7d0), in Marathon and Ultra only. */
+    showFlyingScore(row, score) {
+        const [parentX, parentY] = this.screen.items.group_single_main_ui.at;
+        for (const { place, digit } of flyingDigits(score)) {
+            const clone = this.flying[place];
+            if (!clone) continue;
+            clone.element.style.left = `${flyingX(place) - parentX}px`;
+            clone.element.style.top = `${flyingY(row) - parentY}px`;
+            clone.animation.play(digit, 1, { stay: false });
+        }
     }
 }

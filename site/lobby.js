@@ -33,6 +33,8 @@ export class Lobby {
         this.members = new Map();           // by nickname
         this.day = { rooms: 0, rooms_allowed: 30 };
         this.banished = new Set();          // rooms that sent the player away
+        this.items = new Set();             // codes in the inventory
+        this.channelId = "";
         this.emblems = loadPack("emblems");
         this.roomPack = loadPack("room");
         this.hide();
@@ -134,9 +136,10 @@ export class Lobby {
             },
             Notice_NoticeToC: ({ text }) => this.announce(text),
             Shop_ChangePointInfoToC: ({ amount }) => this.drawPoints(amount),
-            Shop_GetInventoryInfoToC: ({ points }) => {
+            Shop_GetInventoryInfoToC: ({ points, items }) => {
                 const own = points.find(({ kind }) => kind === "TP");
                 if (own) this.drawPoints(own.amount);
+                this.items = new Set((items?.items ?? []).map(({ code }) => code));
             },
             Channel_GaeaPrizeDataSvcKorToC: ({ event, value }) => {
                 if (event !== HAPPY_CUBES) return;
@@ -155,9 +158,10 @@ export class Lobby {
     async enter(member) {
         const { channel } = this;
         channel.on = this.handlers;
-        const { result } = await channel.ask("Channel_EnterChannelByUserIdToS",
+        const reply = await channel.ask("Channel_EnterChannelByUserIdToS",
             { member, ...CHANNEL, version: "7.8" }, "Channel_EnterChannelToC");
-        if (result) return false;
+        if (reply.result) return false;
+        this.channelId = reply.channel_id ?? "";
         channel.send("Channel_GetMemberListToS", CHANNEL);
         channel.send("Channel_GetRoomListToS", CHANNEL);
         channel.send("Item_GetItemStateToS", { member });

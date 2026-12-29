@@ -55,8 +55,11 @@ Remaining work includes the less common dialogs, results, shop and animated text
 
 ## 6. Single Mode
 
-- It works (`single.js`). Not shown: the scores that fly up at a clear, the tips that only this mode has, and
-  the limit of 500 games before Ultra, which the server does not set.
+- Matches the original: mode and speed selection, countdown, scoring, levels and music tracks, the
+  remaining lines of 40 lines, Ultra's countdown and last-ten-seconds effect, flying score popups,
+  Single Mode's own tip pages and GAME TIP panel, records and results (texts, dates, rank and
+  percentage), the report's fields, effects and sounds. Ultra's gate of 500 games (or a PC room or
+  T10006) is checked by the client; the server does not enforce it.
 
 ## 7. Under the hood
 
