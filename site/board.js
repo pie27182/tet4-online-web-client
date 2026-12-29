@@ -16,6 +16,7 @@ export class Board {
     constructor(screen, group, large) {
         const find = (name) => screen.find(group, name);
         this.screen = screen;
+        this.group = group;
         this.large = large;
         this.items = Object.fromEntries(Object.entries({
             back: "field_back", field: "group_field_matrix", blocks: "group_matrix_mino",
@@ -44,6 +45,11 @@ export class Board {
         this.items.blocks.element.append(canvas);
         this.items.blocks.element.hidden = false;
         return canvas.getContext("2d");
+    }
+
+    /** An object of the field's own group by the beginning of its name. */
+    item(prefix) {
+        return this.screen.find(this.group, prefix);
     }
 
     prepare() {

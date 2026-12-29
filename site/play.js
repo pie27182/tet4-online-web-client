@@ -3,21 +3,28 @@
 //   const play = new Play(field, { seconds, level, landed, ... });
 //   play.begin(); play.act("left"); play.update(milliseconds since the last time);
 
-import { Piece, fallTime, kindOf } from "./rules.js";
+import { NOTHING, TON10, Piece, fallTime, itemLevel, kindOf } from "./rules.js";
 
 const [LOCK_TIME, MOST_DELAYS, SPAWN_DELAY] = [500, 15, 200];     // Tet4 0x4c0750
 export const NEXT = 6;
 
 export class Play {
     /** `events` has a function for each thing that happens: next, moved, held, landed, stuck. */
-    constructor(field, events, holds = 5) {
+    constructor(field, events, holds = 5, { items = false, shapes = 7 } = {}) {
         this.field = field;
         this.events = events;
         this.holds = { used: 0, most: holds };
         this.level = 0;
+        this.items = items;
+        this.shapes = shapes;
+        this.fast = this.slow = false;          // item timers that change the gravity level
         this.bag = [];
         this.queue = Array.from({ length: NEXT }, () => this.draw());
+        this.boxes = Array(NEXT).fill(null);    // item cells and bombs of each queued piece
+        this.happyQueue = Array(NEXT).fill(false); // the Happy Cube O takes no item cell
         this.held = null;
+        this.heldBox = null;
+        this.heldHappy = false;
         this.spawn = 0;                         // milliseconds until the next piece comes
         this.combo = 0;                         // pieces that cleared lines, one after another
         this.chain = 0;                         // four lines or a turned T, the same
@@ -26,7 +33,7 @@ export class Play {
 
     /** All seven, in any order, then all seven again. */
     draw() {
-        if (!this.bag.length) this.bag = [0, 1, 2, 3, 4, 5, 6];
+        if (!this.bag.length) this.bag = Array.from({ length: this.shapes }, (_, type) => type);
         return this.bag.splice(Math.floor(Math.random() * this.bag.length), 1)[0];
     }
 
@@ -36,13 +43,17 @@ export class Play {
 
     next() {
         this.queue.push(this.draw());
-        this.enter(this.queue.shift());
+        this.boxes.push(null);
+        this.happyQueue.push(false);
+        const box = this.boxes.shift(), happy = this.happyQueue.shift();
+        this.enter(this.queue.shift(), box, happy);
         if (this.piece) this.events.next?.();
         this.mayHold = true;
     }
 
-    enter(type) {
-        const piece = this.piece = new Piece(type);
+    enter(type, box = null, happy = false) {
+        const piece = this.piece = new Piece(type, box);
+        if (happy) piece.happy = true;
         this.spawn = 0;
         this.fallen = 0;
         this.fresh = true;
@@ -84,7 +95,7 @@ export class Play {
         }
         piece.grounded = false;
         // Both rates use the same fall clock. SDF changes its period (0x6593a6).
-        const step = Math.min(fallTime(this.level), softDrop);
+        const step = Math.min(fallTime(itemLevel(this.level, this.fast, this.slow)), softDrop);
         // The launcher applies a held down key on the new piece's first update (0x6594ce).
         this.fallen = fresh && softDrop < Infinity ? step : this.fallen + time;
         if (this.fallen < step) return;
@@ -134,6 +145,7 @@ export class Play {
     }
 
     turn(clockwise) {
+        if (this.piece.type === TON10) return false;
         for (const { number, ...turned } of this.piece.turned(clockwise)) {
             if (!this.field.fits(turned)) continue;
             Object.assign(this.piece, turned);
@@ -157,15 +169,18 @@ export class Play {
     hold() {
         const { holds } = this;
         if (!this.mayHold || holds.used >= holds.most) return false;
-        const { type } = this.piece, held = this.held;
+        const { type, box, happy } = this.piece, held = this.held, heldBox = this.heldBox;
+        const heldHappy = this.heldHappy;
         this.held = type;
+        this.heldBox = box;
+        this.heldHappy = !!happy;
         holds.used++;
         this.mayHold = false;
         this.events.held();
         if (held === null) {
             this.next();
             this.mayHold = false;
-        } else this.enter(held);
+        } else this.enter(held, heldBox, heldHappy);
         return true;
     }
 
@@ -179,7 +194,16 @@ export class Play {
     }
 
     land(rows = 0) {
-        const { piece, field, tally } = this, spin = field.spin(piece);
+        const { piece, field, tally } = this;
+        if (piece.type === TON10) {             // the ten tons crushes instead of staying
+            this.piece = null;
+            this.combo = 0;
+            this.events.landed(piece, { rows: 0, lines: [], spin: 0, combo: 0,
+                                        kind: NOTHING, ton10: true });
+            if (!this.over) this.spawn = SPAWN_DELAY;
+            return;
+        }
+        const spin = field.spin(piece);
         this.piece = null;
         field.put(piece);
         const full = field.fullRows(), lines = full.length;
@@ -212,5 +236,48 @@ export class Play {
         this.piece = null;
         this.over = true;
         this.events.stuck(null);
+    }
+
+    /** Puts an item cell (item + 0x10) or a bomb (0x2e) into a random cell of the
+     *  first next piece, as 0x4e6260 / 0x4e6e10 do. The Happy Cube takes none. */
+    putCell(value) {
+        const type = this.queue[0];
+        if (type === undefined) return false;
+        if (this.happyQueue[0] || this.happy?.(0)) return false;
+        const box = Uint8Array.from(this.boxes[0] ?? new Piece(type).box);
+        const free = [];
+        for (let at = 0; at < 16; at++) if (box[at] > 0 && box[at] < 0x0e) free.push(at);
+        if (!free.length) return false;
+        box[free[Math.floor(Math.random() * free.length)]] = value;
+        this.boxes[0] = box;
+        return true;
+    }
+
+    putItem(item) {
+        return this.putCell(item + 0x10);
+    }
+
+    putBomb() {
+        return this.putCell(0x2e);
+    }
+
+    /** Item 14: the first next piece becomes the ten tons. */
+    makeTon10() {
+        if (!this.queue.length) return;
+        this.queue[0] = TON10;
+        this.boxes[0] = null;
+        this.happyQueue[0] = false;
+    }
+
+    boxAt(index) {
+        return this.boxes[index] ?? null;
+    }
+
+    /** Change/switch throws the falling piece away (0x580110). */
+    discardPiece() {
+        if (!this.piece) return;
+        this.piece = null;
+        this.spawn = SPAWN_DELAY;
+        this.events.moved?.();
     }
 }

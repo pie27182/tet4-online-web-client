@@ -28,17 +28,31 @@ const PIECES = [                            // rows of the box, colour, side of 
     { name: "J", rows: ["1000", "1110"], colour: 6, side: 3, places: USUAL },
     { name: "Z", rows: ["1100", "0110"], colour: 1, side: 3, places: USUAL },
     { name: "S", rows: ["0110", "1100"], colour: 4, side: 3, places: USUAL },
+    // The four small shapes of the original's table at 0x6434a0: they only
+    // come in the Shadow mode, not in the seven-piece bag of the other modes.
+    { name: "1", rows: ["0000", "0100"], colour: 61, side: 3, places: USUAL },
+    { name: "2", rows: ["1100", "0000"], colour: 62, side: 3, places: USUAL },
+    { name: "3", rows: ["1000", "1100"], colour: 63, side: 3, places: USUAL },
+    { name: "4", rows: ["0000", "1110"], colour: 64, side: 3, places: USUAL },
+    // The ten tons (0x4e6530): four wide, two high, colour tile 0x31, cannot turn.
+    { name: "10t", rows: ["1111", "1111"], colour: 49, side: 4, places: LONG, heavy: true },
 ];
 export const T = 0;
+export const O = 1;
+export const TON10 = 11;
+export const SMALL = [7, 8, 9, 10];
+export const SHAPES = PIECES.length;
 
 export class Piece {
-    constructor(type) {
-        const { rows, colour } = PIECES[type];
+    constructor(type, box) {
+        const { rows, colour, heavy } = PIECES[type];
         this.type = type;
         this.rotation = 0;
-        this.box = [...rows.join("").padEnd(16, "0")].map((cell) => Number(cell) && colour);
+        this.box = box ? Uint8Array.from(box)
+            : Uint8Array.from([...rows.join("").padEnd(16, "0")], (cell) => Number(cell) && colour);
         this.left = 3;                      // where the box is
         this.top = -2 + Number(!rows[1].includes("1"));
+        if (heavy) this.heavy = true;
     }
 
     /** Its box and the five places for it, turned once. */
@@ -198,3 +212,13 @@ export const levelOf = (lines) => Math.min(Math.floor(lines / 10), MOST_LEVEL);
 
 /** Milliseconds for a row. Tet4 0x4c0880 stores seconds as a float before converting. */
 export const fallTime = (level) => Math.trunc(Math.fround((0.8 - 0.007 * level) ** level) * 1000);
+
+// ---- Items that change the level (0x4c0790)
+
+/** The effective gravity level while speedup (fast) and slow are active. */
+export function itemLevel(level, fast = false, slow = false) {
+    if (level < 0) level = 0;
+    if (fast) level += Math.max(2, 5 - Math.floor(level / 2));
+    if (slow) level -= level < 4 ? 1 : 3;
+    return Math.min(level, MOST_LEVEL);
+}

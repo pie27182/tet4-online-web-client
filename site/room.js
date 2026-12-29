@@ -9,8 +9,14 @@ import { write } from "./language.js";
 import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
+import {
+    NO_ITEM, ITEM_SOUNDS, ITEM_RULES, ITEM_TEXT, REFLECT_TEXT, REFLECT_DELAY, BOMB_DELAY, SHIELD_BLOCKS,
+    TRIPLE_EXCLUDES, MOST_ITEMS, itemSlots, rotateItems, addItem, itemsInRows, rollItem,
+    chooseTarget, useTargets, fieldEffect, tenTons, tickBombs, switchField, setFieldParts,
+    itemLevel,
+} from "./items.js";
 import { NEXT, Play } from "./play.js";
-import { Field, NOTHING, Piece, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.js";
+import { COLUMNS, HIDDEN as HIDDEN_ROWS, ROWS, Field, NOTHING, Piece, TON10, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
 import { Tips } from "./tips.js";
@@ -55,6 +61,7 @@ export class Room {
         this.musicOverride = true;          // set by CTetGameWnd::DoExActive
         this.previews = this.makePreviews();
         this.makeButtons();
+        this.makeItems();
         addEventListener("keydown", this.pressed = (event) => this.press(event));
         addEventListener("keyup", this.released = (event) => this.keys.release(event));
         addEventListener("blur", this.gone = () => this.keys.releaseAll());
@@ -64,7 +71,8 @@ export class Room {
 
     async enter({ room, game_port }) {
         Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0,
-                              inGame: false, practising: false, leaving: false, mapsOpen: false });
+                              inGame: false, practising: false, leaving: false, mapsOpen: false,
+                              bombClock: 0 });
         this.members = SEATS.map(() => null);
         this.channel = new Connection(game_port, this.handlers, () => this.close());
         try {
@@ -93,6 +101,7 @@ export class Room {
         this.tips?.stop();
         clearTimeout(this.resultTimer);
         clearTimeout(this.checkTimer);
+        clearTimeout(this.itemMoveTimer);
         for (const item of Object.values(this.screen.items)) item.animation?.stop();
         ticks.postMessage(false);
         removeEventListener("keydown", this.pressed);
@@ -139,15 +148,55 @@ export class Room {
                     this.drawHold();
                 }
             },
+            Room_OrderTypeItemGetTetris: ({ seat, _1: item, _2: turns = 0 }) => {
+                if (seat === this.seat) return;
+                const who = member(seat);
+                if (!who) return;
+                applyItemGet(who, item, turns, MOST_ITEMS);
+                this.updateItemVisuals(who);
+            },
+            Room_OrderTypeItemRemoveTetris: ({ seat, _1: turns = 0 }) => {
+                if (seat === this.seat) return;
+                const who = member(seat);
+                if (!who) return;
+                if (who.items) { who.items = rotateItems(who.items, turns); who.items.shift(); }
+                this.updateItemVisuals(who);
+            },
+            Room_OrderTypeItemUseTetris: (message) => this.receiveItemUse(message),
+            Room_OrderTypeItemApplyTetris: ({ seat, _1: item, _2: amplified = 0 }) => {
+                if (seat === this.seat) return;
+                const who = member(seat);
+                if (who) this.applyItemTo(who, item, !!amplified);
+            },
+            Room_OrderTypeItemReflectTetris: (message) => this.receiveItemReflect(message),
+            Room_OrderTypeSwitchMatrixTetris: (message) => this.receiveSwitchMatrix(message),
+            Room_OrderTypeSwitchResultTetris: (message) => this.receiveSwitchResult(message),
+            Room_OrderTypeTon10Tetris: ({ seat, _1: left, _2: top }) => {
+                if (seat === this.seat) return;
+                const who = member(seat);
+                if (!who || !this.isPlayingMember(who)) return;
+                tenTons(who.field, left | 0, top | 0);
+                who.board.draw(who.field);
+                this.markLanded(seat);
+            },
+            Room_OrderTypeCheckBombTetris: ({ seat }) => {
+                if (seat === this.seat) return;
+                const who = member(seat);
+                if (!who) return;
+                const result = tickBombs(who.field);
+                if (result.changed) who.board.draw(who.field);
+            },
             Room_OrderTypePolyMinoPutTetris: others(({ field, board }, message) => {
                 const piece = pieceOf(message);
                 field.put(piece);
                 board.draw(field);
                 board.showLanded(piece, 0);
+                this.markLanded(message.seat);
             }),
             Room_OrderTypePolyMinoPutPieceTetris: others(({ field, board }, message) => {
                 field.put(pieceOf(message));
                 board.draw(field);
+                this.markLanded(message.seat);
             }),
             Room_OrderTypeCheckCollapseTetris: others((who, { _1: kind }) => {
                 const rows = who.field.fullRows();
@@ -214,17 +263,23 @@ export class Room {
                   snapshot(this.me, target, this.me.state === PLAYING, this.inGame));
     }
 
-    receive(who, { _1: playing, _3: team, to, _7: visible, _8: hidden,
+    receive(who, { _1: playing, _3: team, _4: itemCount, _6: items, to, _7: visible, _8: hidden,
                    _11: rank, _12: lines, _13: combo }) {
         if (to !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
         this.setTeam(who.seat, team);
         if (!this.inGame) return;
         if (playing) {
-            Object.assign(who, { state: PLAYING, lines, combo });
+            Object.assign(who, { state: PLAYING, lines, combo, landedOnce: true });
             who.field.fill(visible);
             who.field.cells.set(hidden);
             who.board.items.random.element.hidden = true;
             who.board.draw(who.field);
+            if (this.withItems && items) {
+                const count = Math.min(itemCount ?? items.length, MOST_ITEMS);
+                who.items = Array.from(items).slice(0, count);
+                who.turns = 0;
+                this.updateItemVisuals(who);
+            }
         } else if (rank < SEATS.length) {
             who.state = OUT;
             this.rank(who, rank);
@@ -238,7 +293,9 @@ export class Room {
         const { seat } = member;
         const joined = this.seat !== undefined;
         this.members[seat] = Object.assign(member, {
-            state: WAITING, team: 0, lines: 0, field: new Field(),
+            state: WAITING, team: 0, lines: 0, field: new Field(), items: [], turns: 0,
+            mirror: 0, shield: 0, speed: 0, slow: 0, reverse: 0, triple: 0, amplify: 0,
+            blind: 0, dark: 0, reflections: [], landedOnce: false,
         });
         if (member.member === this.lobby.name) this.seat = seat;
         this.host = member.host;
@@ -256,6 +313,7 @@ export class Room {
         this.say(ENTERED, member.member);
         this.drawPlates();
         this.drawButtons();
+        this.updateAllItemUI();
     }
 
     place(member) {
@@ -279,11 +337,16 @@ export class Room {
         member.plate.show("rank", false);
         this.drawPlates();
         this.drawButtons();
+        if (this.itemUI) this.updateAllItemUI();
         this.judge();
     }
 
     get me() {
         return this.members[this.seat];
+    }
+
+    get withItems() {
+        return this.rules?.[0] === "Y";
     }
 
     get isHost() {
@@ -471,6 +534,9 @@ export class Room {
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
         if (code === "Space" && !this.play) this.askToStart();
+        if (this.withItems && this.play && this.itemAction(code, event)) {
+            return event.preventDefault();
+        }
         if (this.keys.press(event)) event.preventDefault();
         else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
     }
@@ -483,6 +549,7 @@ export class Room {
         this.drawNext(0);
         this.drawLimit(holdLimit(this.rules, this.lobby.day?.hold));
         this.previews[0](null);
+        this.updateAllItemUI();
     }
 
     get maps() {
@@ -572,13 +639,17 @@ export class Room {
             const plays = players.includes(member.member);
             Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat],
                                     lines: 0, combo: 0, rank: undefined, figures: null, change: 0 });
+            this.resetMemberItems(member, plays);
             member.field.fill(plays ? this.cellsOf(map) : []);
             member.board.draw(member.field);
             member.board.items.random.element.hidden = true;
             member.plate.show("rank", false);
         }
+        this.bombClock = 0;
+        if (this.withItems) this.arrangeFields();
         this.say(STARTED);
         this.drawPlates();
+        this.updateAllItemUI();
         this.participants = this.playing;
         this.checkTimer = setTimeout(() => {
             if (this.isHost) this.send("Room_OrderTypeGameInfoToS");
@@ -595,6 +666,8 @@ export class Room {
         this.practising = true;
         const field = new Field();
         field.fill(this.cellsOf(this.pickMap()));
+        this.resetMemberItems(me, true);
+        this.bombClock = 0;
         me.board.draw(field);
         me.board.items.random.element.hidden = true;
         this.say(PRACTICE);
@@ -607,7 +680,8 @@ export class Room {
         const useful = this.lobby.day;
         this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);
-        this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold));
+        this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold),
+                             { items: this.withItems });
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;
@@ -617,6 +691,12 @@ export class Room {
         this.open = NEXT;
         this.drawHold();
         this.drawNumbers();
+        if (this.withItems) {
+            this.play.fast = this.me.speed > 0;
+            this.play.slow = this.me.slow > 0;
+            this.drawNext();
+            this.updateAllItemUI();
+        }
         this.screen.items.hsv_start.animation.play(0, 1);
         sound("start");
         this.startMusic();
@@ -642,6 +722,7 @@ export class Room {
         }
         this.time += time;
         if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
+        if (this.withItems) this.tickItems(time);
         this.keys.update(time);
         if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
         this.drawTime();
@@ -649,6 +730,10 @@ export class Room {
 
     act(action) {
         if (!this.play || this.countdown > 0) return;
+        if (this.withItems && this.me.reverse > 0) {
+            if (action === "left") action = "right";
+            else if (action === "right") action = "left";
+        }
         const done = this.play.act(action);
         const name = done ? DONE[action] : FAILED[action];
         if (name) sound(name);
@@ -670,11 +755,46 @@ export class Room {
         };
     }
 
-    landed({ board }, piece, { rows, lines, spin, combo, kind }) {
+    landed({ board }, piece, { rows, lines, spin, combo, kind, ton10 }) {
         const { field } = this.play;
+        const me = this.me;
+        if (piece.type === TON10 || ton10) {
+            if (this.withItems && !me.landedOnce) {
+                me.landedOnce = true;
+                this.updateItemVisuals(me);
+            }
+            this.report("Room_OrderTypeTon10Tetris",
+                        { _1: piece.left >>> 0, _2: piece.top >>> 0 });
+            tenTons(field, piece.left, piece.top);
+            board.draw(field);
+            sound("tt3ton10drop");
+            this.warn();
+            this.drawNumbers();
+            return;
+        }
+        if (this.withItems && !me.landedOnce) {
+            me.landedOnce = true;
+            this.updateItemVisuals(me);
+        }
+        if (this.withItems && me.blind > 0) {
+            me.blind = Math.max(0, me.blind - 1);
+            if (me.blind < 2) me.blind = 0;
+            this.drawNext();
+            this.updateItemVisuals(me);
+        }
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
         board.showLanded(piece, rows);
         sound(rows ? "harddrop" : "lockdown");
+        if (this.withItems && lines.length) {
+            const limit = itemSlots(this.lobby.items);
+            for (const item of itemsInRows(field, lines)) {
+                if (!addItem(me.items, item, limit)) continue;
+                this.report("Room_OrderTypeItemGetTetris", { _1: item, _2: me.turns ?? 0 });
+                me.turns = 0;
+                sound("item_getitem");
+            }
+            this.updateItemVisuals(me);
+        }
         field.remove(lines);
         board.draw(field);
         if (kind !== NOTHING) {
@@ -695,6 +815,10 @@ export class Room {
         else {
             this.me.combo = this.play.tally.combo;
             this.addLines(this.me, lines.length);
+        }
+        if (this.withItems && lines.length) {
+            const item = rollItem(this.play.combo);
+            if (item !== NO_ITEM && this.play.putItem(item)) this.drawNext();
         }
         this.warn();
         this.drawNumbers();
@@ -770,6 +894,7 @@ export class Room {
         this.drawPiece();
         this.me?.board.warn(false);
         warn(false);
+        if (this.itemUI) this.updateAllItemUI();
     }
 
     isOut(member, figures) {
@@ -781,6 +906,7 @@ export class Room {
             member.board.draw(member.field);
             sound("retire");
         }
+        if (this.itemUI) this.updateItemVisuals(member);
         if (member === this.me) this.drawPersonal();
         this.drawButtons();
         this.judge();
@@ -924,6 +1050,747 @@ export class Room {
         }
     }
 
+    // ---- Games with items
+
+    makeItems() {
+        const { screen } = this;
+        this.itemUI = [];
+        for (let at = 0; at < 6; at++) {
+            const board = this.boards[at];
+            const plateName = at ? `group_player_sub${at}` : "group_player_main";
+            const template = screen.find(plateName, at ? "item_mino_sub" : "item_mino_main");
+            const slots = [];
+            let slotGeo = null, parentGroup = null, parentDefaultHidden = true;
+            if (template) {
+                const parent = template.element.parentElement;
+                parentGroup = parent;
+                parentDefaultHidden = parent.hidden;
+                template.element.hidden = true;
+                const [w, h] = template.size;
+                const baseLeft = parseFloat(template.element.style.left) || 0;
+                const baseTop = parseFloat(template.element.style.top) || 0;
+                slotGeo = { baseLeft, baseTop, w, h };
+                const picture = at ? "game/blocks-10.webp" : "game/blocks-22.webp";
+                for (let i = 0; i < MOST_ITEMS; i++) {
+                    const el = template.element.cloneNode(true);
+                    el.hidden = true;
+                    el.dataset.name = `item_slot_${at}_${i}`;
+                    Object.assign(el.style, {
+                        left: `${baseLeft + w * i}px`, top: `${baseTop}px`,
+                        width: `${w}px`, height: `${h}px`,
+                        backgroundImage: `url("${picture}")`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "0px 0px",
+                    });
+                    parent.append(el);
+                    slots.push(el);
+                }
+            }
+            const fieldItem = (prefix) => board.item(prefix);
+            const panelItem = (prefix) => screen.find(plateName, prefix);
+            const overlay = document.createElement("div");
+            Object.assign(overlay.style, {
+                position: "absolute", left: "0px", top: "0px",
+                width: `${COLUMNS * board.size}px`, height: `${ROWS * board.size}px`,
+                background: "rgba(0,0,0,0.82)", pointerEvents: "none",
+            });
+            overlay.hidden = true;
+            board.items.blocks.element.append(overlay);
+            this.itemUI.push({
+                at, parentGroup, parentDefaultHidden, slotTemplate: template, slotGeo, slots, overlay,
+                slotAnim: at === 0 ? {
+                    create: screen.items.hsv_item_create,
+                    delete: screen.items.hsv_item_delete,
+                } : null,
+                key: fieldItem("itemmode_key"),
+                shield: fieldItem("itemmode_backshield"),
+                mirror: fieldItem("itemmode_mirror"),
+                fieldAnims: {
+                    speedup: fieldItem("hsv_itemmode_speedup"),
+                    clear: fieldItem("hsv_itemmode_clear"),
+                    dispel: fieldItem("hsv_itemmode_dispel"),
+                    triple: fieldItem("hsv_itemmode_triple"),
+                    change: fieldItem("hsv_itemmode_change"),
+                    amplifyBack: fieldItem("hsv_itemmode_amplify_fieldback"),
+                    amplifyLight: fieldItem("hsv_itemmode_amplify_light")
+                        ?? fieldItem("hsv_itemmode_amplify_lighting"),
+                },
+                blind3600: fieldItem("hsv_blind_3600"),
+                blind5400: fieldItem("hsv_blind_5400"),
+                icons: {
+                    speed: panelItem("item_speedup"), slow: panelItem("item_slow"),
+                    shield: panelItem("item_shield"), reverse: panelItem("item_reverse"),
+                    triple: panelItem("item_triple"), dark: panelItem("item_dark"),
+                },
+                gauges: at === 0 ? {
+                    speed: panelItem("hsv_gauge_speedup"), slow: panelItem("hsv_gauge_slow"),
+                    shield: panelItem("hsv_gauge_shield"), mirror: panelItem("hsv_gauge_mirror"),
+                    reverse: panelItem("hsv_gauge_reverse"), triple: panelItem("hsv_gauge_triple"),
+                    dark3600: panelItem("hsv_gauge_dark_3600"),
+                    dark5400: panelItem("hsv_gauge_dark_5400"),
+                } : {},
+            });
+        }
+        this.itemFly = screen.items.itemicon_L?.element;
+        this.itemFlyGroup = screen.items.group_item_effect?.element;
+        if (this.itemFlyGroup) this.itemFlyGroup.hidden = true;
+        this.updateAllItemUI();
+    }
+
+    isPlayingMember(member) {
+        return !!member && (member.state === PLAYING
+            || (this.practising && member === this.me));
+    }
+
+    resetMemberItems(member, playing = true) {
+        Object.assign(member, {
+            items: [], turns: 0, mirror: 0, shield: 0, speed: 0, slow: 0, reverse: 0,
+            triple: 0, amplify: 0, blind: 0, dark: 0, darkAmp: false,
+            reflections: [], landedOnce: false, _itemUI: {},
+        });
+    }
+
+    /** Team games put the fields in a new order for the items mode (0x57aec0). */
+    arrangeFields() {
+        if (!this.members[this.seat]) return;
+        this.boards.forEach((board) => board.draw(new Field()));
+        if (!this.withItems) {
+            for (const member of this.members) if (member) this.place(member);
+            return;
+        }
+        const playing = this.playing;
+        const me = this.me;
+        const places = [0, 1, 2, 3, 4, 5];
+        const assigned = new Map();
+        const teams = playing.some((member) => member.team > 0);
+        if (teams && me.state === PLAYING) {
+            const ownTeam = me.team;
+            const ordered = [me, ...playing.filter((member) => member !== me)
+                .sort((a, b) => ((a.team - ownTeam + 4) % 4) - ((b.team - ownTeam + 4) % 4)
+                    || a.seat - b.seat)];
+            const mates = playing.filter((member) => member !== me && ownTeam
+                && member.team === ownTeam).length;
+            const order = playing.length === 6 && mates !== 2
+                ? [0, 1, 2, 3, 4, 5] : [0, 5, 1, 2, 3, 4];
+            ordered.forEach((member, n) => assigned.set(member, order[n]));
+        } else {
+            for (const member of playing) {
+                assigned.set(member, member.seat === this.seat ? 0
+                    : member.seat + (member.seat < this.seat ? 1 : 0));
+            }
+        }
+        const taken = new Set(assigned.values());
+        let free = places.filter((place) => !taken.has(place));
+        for (const member of this.members) {
+            if (!member) continue;
+            const place = assigned.get(member) ?? free.shift() ?? 0;
+            member.board = this.boards[place];
+            member.plate = this.plates[place];
+            member.board.draw(member.field);
+        }
+        this.drawPlates();
+        this.updateAllItemUI();
+    }
+
+    markLanded(seat) {
+        const member = this.members[seat];
+        if (!member || member.landedOnce) return;
+        member.landedOnce = true;
+        this.updateItemVisuals(member);
+    }
+
+    /** All visible items and effects of one member (called after any change). */
+    updateItemVisuals(member) {
+        if (!member || !this.itemUI || !this.members) return;
+        const at = this.boards.indexOf(member.board);
+        const ui = this.itemUI[at];
+        if (!ui) return;
+        const active = this.withItems && (this.inGame || this.practising);
+        const playing = this.isPlayingMember(member);
+        const show = active && playing;
+        if (ui.key) ui.key.element.hidden = !(show && !member.landedOnce);
+        if (ui.shield) ui.shield.element.hidden = !(show && member.shield > 0);
+        if (ui.mirror) ui.mirror.element.hidden = !(show && member.mirror > 0);
+        ui.overlay.hidden = !(show && member.dark > 0);
+        const states = {
+            speed: member.speed > 0, slow: member.slow > 0, shield: member.shield > 0,
+            reverse: member.reverse > 0, triple: member.triple > 0, dark: member.dark > 0,
+        };
+        for (const [key, item] of Object.entries(ui.icons)) {
+            if (item) item.element.hidden = !(show && states[key]);
+        }
+        if (ui.parentGroup && at > 0) {
+            if (active && member && member.state === PLAYING) {
+                ui.parentGroup.hidden = false;
+                ui.parentTouched = true;
+            } else if (ui.parentTouched) {
+                ui.parentGroup.hidden = ui.parentDefaultHidden;
+                ui.parentTouched = false;
+            }
+        }
+        // The gauges run once when the effect starts, and the item tray shows
+        // a create or delete animation where a slot changed.
+        member._itemUI ??= {};
+        const previousItems = member._itemUI.slots ?? [];
+        for (const [key, item] of Object.entries(ui.gauges)) {
+            if (!item?.animation) continue;
+            let on;
+            if (key === "dark3600") on = states.dark && !member.darkAmp;
+            else if (key === "dark5400") on = states.dark && !!member.darkAmp;
+            else on = states[key];
+            on = active && playing && on;
+            if (on && !member._itemUI[key]) {
+                member._itemUI[key] = true;
+                item.animation.play(0, 1);
+            } else if (!on && member._itemUI[key]) {
+                member._itemUI[key] = false;
+                item.animation.stop();
+            }
+        }
+        const teamVisible = member === this.me
+            || (this.me?.team && member.team === this.me.team);
+        const showItems = show && teamVisible;
+        const itemsNow = showItems ? Array.from(member.items ?? []).slice(0, MOST_ITEMS) : [];
+        if (ui.slotTemplate) {
+            const [w] = ui.slotTemplate.size;
+            for (let i = 0; i < ui.slots.length; i++) {
+                const el = ui.slots[i], item = itemsNow[i];
+                if (item === undefined) {
+                    el.hidden = true;
+                } else {
+                    el.hidden = false;
+                    el.style.backgroundPosition = `${-w * (item + 16)}px 0px`;
+                }
+            }
+        }
+        if (showItems && ui.slotAnim) {
+            if (itemsNow.length > previousItems.length) {
+                for (let i = previousItems.length; i < itemsNow.length; i++) {
+                    this.playSlotAnim(ui, i, "create");
+                }
+            } else if (itemsNow.length < previousItems.length) {
+                const index = previousItems[0] === itemsNow[0] ? itemsNow.length : 0;
+                this.playSlotAnim(ui, index, "delete");
+            }
+        }
+        member._itemUI.slots = itemsNow;
+    }
+
+    playSlotAnim(ui, index, kind) {
+        const item = ui?.slotAnim?.[kind], geo = ui?.slotGeo;
+        if (!item?.animation || !geo) return;
+        item.element.style.left = `${geo.baseLeft - 1 + geo.w * index}px`;
+        item.element.style.top = `${geo.baseTop - 1}px`;
+        item.animation.play(0, 1);
+    }
+
+    updateAllItemUI() {
+        if (!this.itemUI) return;
+        const members = this.members ?? [];
+        for (const member of members) if (member) this.updateItemVisuals(member);
+        for (let at = 0; at < 6; at++) {
+            if (members.some((member) => member?.board === this.boards[at])) continue;
+            const ui = this.itemUI[at];
+            if (!ui) continue;
+            if (ui.key) ui.key.element.hidden = true;
+            if (ui.shield) ui.shield.element.hidden = true;
+            if (ui.mirror) ui.mirror.element.hidden = true;
+            ui.overlay.hidden = true;
+            for (const item of Object.values(ui.icons)) if (item) item.element.hidden = true;
+            for (const item of Object.values(ui.gauges)) item?.animation?.stop();
+            for (const el of ui.slots) el.hidden = true;
+            if (ui.parentGroup && at > 0 && ui.parentTouched) {
+                ui.parentGroup.hidden = ui.parentDefaultHidden;
+                ui.parentTouched = false;
+            }
+        }
+    }
+
+    updateItemVisualsBySeat(seat) {
+        const member = this.members[seat];
+        if (member) this.updateItemVisuals(member);
+    }
+
+    drawMemberItems(member) {
+        this.updateItemVisuals(member);
+    }
+
+    // ---- Using items (0x4e57e0, 0x4e3bb0, 0x574ec0)
+
+    itemMemberView() {
+        const view = {};
+        for (const member of this.members) if (member) {
+            view[member.seat] = {
+                seat: member.seat, team: member.team, field: member.field,
+                playing: this.isPlayingMember(member),
+            };
+        }
+        return view;
+    }
+
+    itemAction(code, event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (!this.play || this.countdown > 0 || !this.isPlayingMember(this.me)) return false;
+        let action = null, match;
+        if ((match = /^Digit([1-6])$/.exec(code))) {
+            action = { type: "seat", seat: Number(match[1]) - 1 };
+        } else if (options.numpad === 2 && (match = /^Numpad([1-6])$/.exec(code))) {
+            action = { type: "seat", seat: Number(match[1]) - 1 };
+        } else switch (code) {
+        case "KeyQ": action = { type: "place", place: 1 }; break;
+        case "KeyW": action = { type: "place", place: 2 }; break;
+        case "KeyA": action = { type: "place", place: 3 }; break;
+        case "KeyS": action = { type: "place", place: 4 }; break;
+        case "KeyD": action = { type: "place", place: 5 }; break;
+        case "KeyE": action = { type: "self" }; break;
+        case "Backquote": case "KeyV": action = { type: "auto" }; break;
+        case "KeyT": case "KeyR": action = { type: "discard" }; break;
+        case "Tab": action = { type: "order" }; break;
+        default: return false;
+        }
+        if (!event.repeat) this.itemKey(action);
+        return true;
+    }
+
+    itemKey(action) {
+        if (!this.play || !this.withItems) return;
+        if (action.type === "order") return this.rotateFirstItem();
+        if (action.type === "discard") return this.discardFirstItem();
+        let target = null;
+        if (action.type === "self") target = this.seat;
+        else if (action.type === "seat") target = action.seat;
+        else if (action.type === "place") {
+            const member = this.members.find((one) => one && one.board === this.boards[action.place]);
+            target = member?.seat ?? null;
+        } else if (action.type === "auto") {
+            const item = this.me.items?.[0];
+            if (item === undefined) return;
+            const view = this.itemMemberView();
+            target = chooseTarget(item, view[this.seat], view, { practice: this.practising });
+            if (target === null) return;
+        }
+        if (target === null || target === undefined) return;
+        this.useFirstItem(target);
+    }
+
+    useFirstItem(targetSeat) {
+        const { play, me, members } = this;
+        if (!play || !this.withItems || !this.isPlayingMember(me)) return;
+        const item = me.items?.[0];
+        if (item === undefined) return;
+        const target = members[targetSeat];
+        if (!target || !this.isPlayingMember(target)) return;
+        const turns = me.turns ?? 0;
+        me.turns = 0;
+        me.items.shift();
+        this.drawMemberItems(me);
+        const amplified = me.amplify > 0 ? 1 : 0;
+        const triple = me.triple > 0;
+        const view = this.itemMemberView();
+        const teamMode = !!(me.team && Object.values(view).some((member) => member.team > 0));
+        const targets = triple && !TRIPLE_EXCLUDES.has(item)
+            ? useTargets(item, targetSeat, view[this.seat], view, teamMode)
+            : [targetSeat];
+        sound("item_use");
+        let further = 0;
+        for (const seat of targets) {
+            this.report("Room_OrderTypeItemUseTetris",
+                        { _1: seat, _2: item, _3: turns, _4: amplified, _5: further });
+            this.animateItem(this.seat, seat, item);
+            if (this.practising) this.itemChat(this.seat, seat, item, false, seat === this.seat);
+            further = 1;
+        }
+        if (item === 7 && targetSeat !== this.seat && target.mirror <= 0) {
+            this.startSwitch(targetSeat);
+        }
+        if (targetSeat === this.seat) {
+            this.report("Room_OrderTypeItemApplyTetris", { _1: item, _2: amplified });
+            this.applyItemTo(me, item, !!amplified);
+        }
+    }
+
+    discardFirstItem() {
+        const { play, me } = this;
+        if (!play || !this.withItems || !this.isPlayingMember(me) || !me.items?.length) return;
+        const turns = me.turns ?? 0;
+        me.turns = 0;
+        me.items.shift();
+        this.report("Room_OrderTypeItemRemoveTetris", { _1: turns });
+        this.drawMemberItems(me);
+    }
+
+    rotateFirstItem() {
+        const { play, me } = this;
+        if (!play || !this.withItems || !this.isPlayingMember(me)) return;
+        if (!me.items || me.items.length < 2) return;
+        me.items.push(me.items.shift());
+        me.turns = ((me.turns ?? 0) + 1) % me.items.length;
+        sound("tt3itemshift");
+        this.drawMemberItems(me);
+    }
+
+    itemChat(from, to, item, reflected = false, related = false) {
+        const { texts } = this.lobby.pack;
+        const name = texts?.[ITEM_TEXT + item] ?? String(item);
+        const text = reflected
+            ? `${from + 1}P → ${to + 1}P : ${name} ${texts?.[REFLECT_TEXT] ?? "(반사)"}`
+            : `${from + 1}P → ${to + 1}P : ${name}`;
+        const kind = ITEM_RULES[item]?.[0] ?? 0;
+        const font = related ? (kind ? 1 : 10) : 9;
+        this.window("system_textwnd").add(text, font);
+    }
+
+    /** The flying item icon: from the user's field to the target's (1300 ms). */
+    animateItem(fromSeat, toSeat, item) {
+        const { screen } = this;
+        if (!this.itemFly || !this.itemFlyGroup) return;
+        if (fromSeat === undefined || toSeat === undefined) return;
+        const center = (seat) => {
+            const member = this.members[seat];
+            const board = member?.board ?? this.boards[0];
+            const group = screen.find(board.group, "group_field_matrix");
+            const [x, y] = group?.at ?? [418, 107];
+            const size = board.size;
+            return [x + COLUMNS * size / 2, y + ROWS * size / 2];
+        };
+        const [sx, sy] = center(fromSeat), [tx, ty] = center(toSeat);
+        screen.tile("itemicon_L", item);
+        const size = screen.items.itemicon_L?.size ?? [42, 42];
+        this.itemFlyGroup.hidden = false;
+        Object.assign(this.itemFly.style, {
+            transition: "none", left: `${sx - size[0] / 2}px`, top: `${sy - size[1] / 2}px`,
+        });
+        this.itemFly.getBoundingClientRect();
+        Object.assign(this.itemFly.style, {
+            transition: "left 1300ms linear, top 1300ms linear",
+            left: `${tx - size[0] / 2}px`, top: `${ty - size[1] / 2}px`,
+        });
+        clearTimeout(this.itemMoveTimer);
+        this.itemMoveTimer = setTimeout(() => {
+            if (this.itemFlyGroup) this.itemFlyGroup.hidden = true;
+        }, 1320);
+    }
+
+    playFieldAnim(member, key) {
+        const at = this.boards.indexOf(member.board);
+        const ui = this.itemUI?.[at];
+        const item = ui?.fieldAnims?.[key];
+        if (item?.animation) item.animation.play(0, 1);
+    }
+
+    playBlindAnim(member, amplified) {
+        const at = this.boards.indexOf(member.board);
+        const ui = this.itemUI?.[at];
+        const item = ui?.[amplified ? "blind5400" : "blind3600"];
+        if (item?.animation) item.animation.play(0, 1);
+    }
+
+    reflectOrApply(fromSeat, item, amplified) {
+        const { me, members } = this;
+        const from = members[fromSeat];
+        if (!from) return;
+        if (me.mirror > 0 && !(me.team && from.team === me.team)) {
+            me.reflections.push({ from: fromSeat, item, timer: REFLECT_DELAY });
+            return;
+        }
+        this.report("Room_OrderTypeItemApplyTetris", { _1: item, _2: amplified ? 1 : 0 });
+        this.applyItemTo(me, item, amplified);
+    }
+
+    receiveItemUse({ seat, _1: target, _2: item, _3: turns = 0, _4: amplified = 0,
+                      _5: further = 0 }) {
+        if (!this.withItems) return;
+        this.itemChat(seat, target, item, false, target === this.seat);
+        if (seat !== this.seat) {
+            const from = this.members[seat];
+            if (from && this.isPlayingMember(from)) {
+                from.items = rotateItems(from.items ?? [], turns);
+                if (!further) (from.items ??= []).shift();
+                this.updateItemVisuals(from);
+                this.animateItem(seat, target, item);
+                if (target === this.seat && target !== seat) sound("item_use");
+            }
+            if (target === this.seat && this.isPlayingMember(this.me)) {
+                this.reflectOrApply(seat, item, !!amplified);
+            }
+        }
+    }
+
+    receiveItemReflect({ seat, _1: from, _2: item }) {
+        if (!this.withItems) return;
+        this.itemChat(seat, from, item, true, from === this.seat);
+        if (seat === this.seat) return;
+        const reflector = this.members[seat];
+        if (reflector) {
+            reflector.mirror = 0;
+            this.updateItemVisuals(reflector);
+        }
+        sound("item_reflect");
+        this.animateItem(seat, from, item);
+        if (from === this.seat && this.isPlayingMember(this.me)) {
+            if (this.me.mirror > 0 && !(this.me.team && reflector?.team === this.me.team)) {
+                this.me.reflections.push({ from: seat, item, timer: REFLECT_DELAY });
+            } else {
+                this.report("Room_OrderTypeItemApplyTetris", { _1: item, _2: 0 });
+                this.applyItemTo(this.me, item, false);
+            }
+        }
+    }
+
+    triggerReflect(entry) {
+        const { me, members } = this;
+        me.mirror = 0;
+        if (this.play) {
+            this.play.fast = me.speed > 0;
+            this.play.slow = me.slow > 0;
+        }
+        this.updateItemVisuals(me);
+        const target = members[entry.from];
+        if (!target || target.state !== PLAYING) return;
+        this.report("Room_OrderTypeItemReflectTetris", { _1: entry.from, _2: entry.item });
+        sound("item_reflect");
+        this.animateItem(this.seat, entry.from, entry.item);
+    }
+
+    startSwitch(targetSeat) {
+        const { me, members } = this;
+        if (!this.play || !this.withItems || !this.isPlayingMember(me)) return;
+        const target = members[targetSeat];
+        if (!target || targetSeat === this.seat) return;
+        const own = switchField(me.field), other = switchField(target.field);
+        this.report("Room_OrderTypeSwitchMatrixTetris", {
+            _0: this.seat, _1: targetSeat,
+            _2: Array.from(own.visible), _3: Array.from(own.hidden),
+            _4: other.visible, _5: other.hidden,
+        });
+    }
+
+    applySwitchedField(member, visible, hidden) {
+        setFieldParts(member.field, visible, hidden);
+        member.board.draw(member.field);
+        member.landedOnce = true;
+        if (member === this.me && this.play) {
+            this.play.discardPiece();
+            this.drawPiece();
+            this.warn();
+        }
+        this.updateItemVisuals(member);
+    }
+
+    receiveSwitchMatrix({ _0: from, _1: to, _2: ownVisible, _3: ownHidden,
+                           _4: targetVisible, _5: targetHidden }) {
+        if (!this.withItems || !this.isPlayingMember(this.me)) return;
+        let visible, hidden;
+        if (from === this.seat && to !== this.seat) {
+            visible = targetVisible; hidden = targetHidden;
+        } else if (to === this.seat && from !== this.seat) {
+            visible = ownVisible; hidden = ownHidden;
+        } else return;
+        this.applySwitchedField(this.me, visible, hidden);
+        this.report("Room_OrderTypeSwitchResultTetris", {
+            _0: this.seat,
+            _1: Uint8Array.from(this.me.field.cells.subarray(COLUMNS * HIDDEN_ROWS)),
+            _2: Array.from(this.me.field.cells.subarray(0, COLUMNS * HIDDEN_ROWS)),
+        });
+    }
+
+    receiveSwitchResult({ _0: seat, _1: visible, _2: hidden }) {
+        if (seat === this.seat) return;
+        const member = this.members[seat];
+        if (!member) return;
+        setFieldParts(member.field, visible, hidden);
+        member.board.draw(member.field);
+        member.landedOnce = true;
+        this.updateItemVisuals(member);
+    }
+
+    /** The falling piece is pushed up if need be, or the player is out (ITEMS.md). */
+    fixPieceAfterEffect() {
+        const { play, me } = this;
+        if (!play) return;
+        const piece = play.piece;
+        if (!piece) { this.drawPiece(); return; }
+        while (piece.top > -HIDDEN_ROWS && !me.field.fits(piece)) piece.top--;
+        if (!me.field.fits(piece)) { play.stop(); return; }
+        piece.turn = 0;
+        this.drawPiece();
+    }
+
+    applyItemTo(member, item, amplified) {
+        const { play, me } = this;
+        if (!member || !this.members.includes(member)) return;
+        if (!this.isPlayingMember(member)) return;
+        const isMe = member === me;
+        if (SHIELD_BLOCKS.has(item) && member.shield > 0) {
+            if (isMe) sound("item_shield");
+            return;
+        }
+        const effectSound = () => { if (isMe && ITEM_SOUNDS[item]) sound(ITEM_SOUNDS[item]); };
+        const refreshField = () => {
+            member.board.draw(member.field);
+            if (isMe) { this.fixPieceAfterEffect(); this.warn(); }
+        };
+        switch (item) {
+        case 0:
+        case 1:
+            if (isMe && play) {
+                const lines = (item === 0 ? 1 : 2) * (amplified ? 2 : 1);
+                const hole = Math.floor(Math.random() * 10);
+                this.report("Room_OrderTypeLineUpTetris",
+                            { _2: this.seat, _3: hole, _4: lines });
+                play.rise(lines, hole);
+                member.board.draw(member.field);
+                this.fixPieceAfterEffect();
+                this.warn();
+            }
+            break;
+        case 2:
+            if (isMe && play) {
+                play.putBomb();
+                if (amplified) play.putBomb();
+                this.drawNext();
+            }
+            break;
+        case 3:
+            member.speed = 10000;
+            if (isMe && play) play.fast = true;
+            this.playFieldAnim(member, "speedup");
+            break;
+        case 4:
+            member.dark = amplified ? 5400 : 3600;
+            member.darkAmp = !!amplified;
+            break;
+        case 5:
+            fieldEffect(5, member.field, amplified);
+            refreshField();
+            break;
+        case 6:
+            fieldEffect(6, member.field, amplified);
+            refreshField();
+            break;
+        case 7:
+            this.playFieldAnim(member, "change");
+            break;
+        case 8:
+            member.reverse = 4000;
+            break;
+        case 9:
+            member.blind = 6;
+            if (isMe) this.drawNext();
+            this.playBlindAnim(member, amplified);
+            break;
+        case 10:
+        case 11:
+            fieldEffect(item, member.field, amplified);
+            refreshField();
+            break;
+        case 12:
+            member.mirror = 3000;
+            member.shield = 0;
+            break;
+        case 13:
+            fieldEffect(13, member.field, amplified);
+            refreshField();
+            break;
+        case 14:
+            if (isMe && play) {
+                play.makeTon10();
+                this.drawNext();
+            }
+            break;
+        case 15:
+            fieldEffect(15, member.field, amplified);
+            refreshField();
+            break;
+        case 16:
+            fieldEffect(16, member.field, amplified);
+            this.playFieldAnim(member, "clear");
+            refreshField();
+            break;
+        case 17:
+            fieldEffect(17, member.field, amplified);
+            this.playFieldAnim(member, "clear");
+            refreshField();
+            break;
+        case 18:
+            member.slow = 10000;
+            if (isMe && play) play.slow = true;
+            break;
+        case 19:
+            member.shield = 3000;
+            member.mirror = 0;
+            break;
+        case 20:
+            member.speed = member.slow = member.shield = member.reverse = 0;
+            member.triple = member.amplify = member.blind = member.dark = 0;
+            member.darkAmp = false;
+            if (isMe && play) { play.fast = play.slow = false; this.drawNext(); }
+            this.playFieldAnim(member, "dispel");
+            break;
+        case 21:
+            member.amplify = 5000;
+            this.playFieldAnim(member, "amplifyBack");
+            this.playFieldAnim(member, "amplifyLight");
+            break;
+        case 22:
+            member.triple = 3000;
+            this.playFieldAnim(member, "triple");
+            break;
+        default:
+            return;
+        }
+        this.updateItemVisuals(member);
+        effectSound();
+        if (isMe) {
+            if (play) this.fixPieceAfterEffect();
+            this.warn();
+        }
+    }
+
+    tickItems(time) {
+        const { play, me } = this;
+        for (const member of this.members) {
+            if (!member) continue;
+            let changed = false;
+            for (const key of ["mirror", "shield", "speed", "slow", "reverse", "triple",
+                               "amplify", "dark"]) {
+                if (member[key] > 0) {
+                    member[key] -= time;
+                    if (member[key] <= 0) { member[key] = 0; changed = true; }
+                }
+            }
+            if (member === me) {
+                play.fast = member.speed > 0;
+                play.slow = member.slow > 0;
+                if (member.reflections?.length) {
+                    const kept = [];
+                    for (const entry of member.reflections) {
+                        entry.timer -= time;
+                        if (entry.timer > 0) kept.push(entry);
+                        else this.triggerReflect(entry);
+                    }
+                    member.reflections = kept;
+                    changed = true;
+                }
+            }
+            if (changed) this.updateItemVisuals(member);
+        }
+        if (!this.isPlayingMember(me)) return;
+        this.bombClock = (this.bombClock ?? 0) + time;
+        while (this.bombClock >= BOMB_DELAY) {
+            this.bombClock -= BOMB_DELAY;
+            const result = tickBombs(me.field);
+            if (!result.changed) continue;
+            this.report("Room_OrderTypeCheckBombTetris", {});
+            me.board.draw(me.field);
+            if (result.exploded) {
+                sound("item_bomb_explosion");
+                this.fixPieceAfterEffect();
+            } else sound("item_bombcount");
+            this.warn();
+        }
+    }
+
     // ---- The player's own panel
 
     drawPiece() {
@@ -940,10 +1807,11 @@ export class Room {
             canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
             canvas.style.top = `${top - groupY}px`;
             group.append(canvas);
-            return (type, grey) => {
+            return (type, grey, box) => {
                 context.clearRect(0, 0, width, height);
                 if (type === null || type === undefined) return;
-                const cells = [...cellsOf(new Piece(type).box)];
+                const cells = [...cellsOf(box ?? new Piece(type).box)];
+                if (!cells.length) return;
                 const [columns, rows] = [0, 1].map((axis) => cells.map((cell) => cell[axis]));
                 const x = Math.min(...columns), y = Math.min(...rows);
                 const across = Math.max(...columns) - x + 1, down = Math.max(...rows) - y + 1;
@@ -960,7 +1828,12 @@ export class Room {
     drawNext(count = this.open) {
         this.open = count;
         const [, ...next] = this.previews;
-        next.forEach((preview, at) => preview(at < this.open ? this.play?.queue[at] : null));
+        const blind = this.withItems && (this.me?.blind ?? 0) > 0;
+        next.forEach((preview, at) => {
+            const shown = at < this.open && !blind;
+            preview(shown ? this.play?.queue[at] : null, false,
+                    shown ? this.play?.boxAt(at) : null);
+        });
     }
 
     shutNext() {
@@ -969,12 +1842,17 @@ export class Room {
         for (const at of [0, 1, 2, 3]) {
             this.screen.items[`hsv_close${at}`].animation.play(0, 1, { stay: true });
         }
+        if (this.withItems) {
+            for (const name of ["itemmode_close1", "itemmode_close2"]) {
+                this.screen.items[name]?.animation.play(0, 1, { stay: true, wait: 1500 });
+            }
+        }
         sound("next");
     }
 
     drawHold() {
-        const { held, holds } = this.play, left = holds.most - holds.used;
-        this.previews[0](held, left <= 0);
+        const { held, heldBox, holds } = this.play, left = holds.most - holds.used;
+        this.previews[0](held, left <= 0, heldBox);
         this.drawDigits("hold_num", 4, holds.used);
         this.drawLimit(holds.most);
     }

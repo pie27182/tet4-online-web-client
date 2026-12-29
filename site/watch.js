@@ -73,10 +73,13 @@ export class Watch {
 
 /** A player's state and field, for the one in the seat `to`. */
 export function snapshot(member, to, playing, inGame) {
-    const { field, team, rank = 255, lines, combo = 0 } = member;
+    const { field, team, rank = 255, lines, combo = 0, items = [] } = member;
+    const slots = new Uint8Array(12);
+    const list = Array.from(items ?? []).slice(0, 12);
+    slots.set(list);
     return {
-        _1: Number(playing), _2: Number(inGame), _3: team, to,
-        _6: new Uint8Array(12),             // item slots
+        _1: Number(playing), _2: Number(inGame), _3: team, _4: list.length, to,
+        _6: slots,                          // the twelve item slots
         _7: playing ? field.cells.subarray(200) : new Uint8Array(200),
         _8: playing ? field.cells.subarray(0, 200) : new Uint8Array(200),
         _11: rank, _12: lines, _13: combo,
