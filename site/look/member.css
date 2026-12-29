@@ -33,35 +33,28 @@
     background: linear-gradient(#fbe129 2px, #fdea48 6.5px, #fff360 10px, #fff568 12px);
     box-shadow: inset 0 1px #ffffbf, inset 0 0 0 1px #ffffed49, 0 0 3.5px .5px #3252005a;
 }
-.btnuserinfo01 span, .btnuserinfo02 span, .btnuserinfo03 span, .btnuserinfo04 span {
-    font-size: 13px; font-weight: 600; color: #fff336; text-shadow: 0 0 2px #596e12;
-    letter-spacing: -.75px; scale: .97 1;
+.btnuserinfo01 span, .btnuserinfo02 span, .btnuserinfo03 span, .btnuserinfo04 span { color: #fff336;
 }
 .btnuserinfo01:disabled span, .btnuserinfo02:disabled span, .btnuserinfo03:disabled span,
 .btnuserinfo04:disabled span {
-    color: #b5c315; text-shadow: none;
+    color: #b5c315;
 }
 .btnuserinfo01.checked span, .btnuserinfo02.checked span, .btnuserinfo03.checked span,
 .btnuserinfo04.checked span {
-    color: #fff;
-    text-shadow: 1px 0 1px #8b8615, -1px 0 1px #8b8615, 0 1px 1px #8b8615, 0 -1px 1px #8b8615,
-        1.5px 1.5px 1px #8b8615, -1.5px -1.5px 1px #8b8615, 1.5px -1.5px 1px #8b8615,
-        -1.5px 1.5px 1px #8b8615;
+    color: #ffffff;
 }
 .btnuserinfo01.checked:disabled span, .btnuserinfo02.checked:disabled span,
 .btnuserinfo03.checked:disabled span, .btnuserinfo04.checked:disabled span {
-    color: #fffbc0; text-shadow: 0 0 2px #c0b52c, 0 0 2px #c0b52c, 0 0 2px #c0b52c;
+    color: #f9ffba;
 }
 
 /* 기본정보: the first tab's page. userinfobg01_1 is the same without the guild and the school */
 .userinfobg01, .userinfobg01_1 { background: #efefef; }
-.userinfobg01 span, .userinfobg01_1 span {
-    font: 600 13px/1 Caption; letter-spacing: -.5px; color: #4a6aae; scale: .88 1;
+.userinfobg01 span, .userinfobg01_1 span { color: #4c78a4;
 }
 .userinfobg01 .now, .userinfobg01_1 .now { color: #a04400; }
-.userinfobg01 .gray, .userinfobg01_1 .gray { color: #838287; }
-.userinfobg01 .label, .userinfobg01_1 .label {
-    font: 12px/1 Galmuri; color: #898989; letter-spacing: 0; scale: .84 1;
+.userinfobg01 .gray, .userinfobg01_1 .gray { color: #898989; }
+.userinfobg01 .label, .userinfobg01_1 .label { color: #898989;
 }
 
 /* Its empty places: a bar, frames for a grade or an emblem, grounds of the headings, small
@@ -116,17 +109,14 @@
     background: #d0d0d0;
 }
 .userinfobg02::after { top: 60px; height: 279px; }
-.userinfobg02 span, .userinfobg03 span, .userinfobg04 span {
-    font: 600 13px/1 Caption; letter-spacing: -.5px; color: #77746d; scale: .88 1;
+.userinfobg02 span, .userinfobg03 span, .userinfobg04 span { color: #777;
 }
-.userinfobg02 .col, .userinfobg03 .label, .userinfobg04 .label {
-    font: 12px/1 Galmuri; letter-spacing: 0; color: #7f7a70; scale: .84 1;
+.userinfobg02 .col, .userinfobg03 .label, .userinfobg04 .label { color: #777;
 }
 .userinfobg03 .label, .userinfobg04 .label { color: #898989; }
-.userinfobg02 .white, .userinfobg03 .white, .userinfobg04 .white {
-    font: 12px/1 Galmuri; letter-spacing: 0; color: #fff; scale: .76 1;
+.userinfobg02 .white, .userinfobg03 .white, .userinfobg04 .white { color: #ffffff;
 }
-.userinfobg03 .main, .userinfobg04 .main { font: bold 12px/1 Galmuri; color: #fff; scale: .84 1; }
+.userinfobg03 .main, .userinfobg04 .main { color: #ffffff; }
 
 /* Shapes: the note, filter arrows, dots of the note, lines, empty boxes and frames */
 .userinfobg02 .note, .userinfobg03 .note, .userinfobg04 .note, .userinfobg02 .tri,
@@ -195,9 +185,7 @@
 .listbox022 {
     background: linear-gradient(#b9b9b9, #b9b9b9) 3px 75px / 100px 19px no-repeat #d3d3d3;
 }
-.listbox022 span, .listbox032 span {
-    font: 700 14px/1 Caption; color: #898989; scale: .7 1; font-size: 13.5px; letter-spacing: 0;
-    font-weight: 800;
+.listbox022 span, .listbox032 span { color: #898989;
 }
 
 /* Tooltip of an emblem: white with an orange frame */
@@ -229,7 +217,7 @@
         polygon(24.5px 2.3px, 29.5px 12.7px, 42px 10.4px, 36.6px 20px, 46.5px 27.2px, 33.9px 29.2px, 34.4px 40.8px, 24.5px 33.7px, 14.6px 40.8px, 15.6px 29.2px, 2px 27.2px, 12.7px 20.5px, 6.5px 9.9px, 19.5px 12.7px);
 }
 .iconachieve::after { left: 15px; top: 30px; width: 1px; height: 9px; background: #ff5a60; }
-.iconachieve span { font: bold 12px/1 Galmuri; letter-spacing: -1px; color: #ffd99c; scale: .73 1; }
+.iconachieve span { color: #fff69a; }
 
 /* The tick on a chosen emblem or title */
 .checkboxl { filter: drop-shadow(0 0 1.5px #0000001f); }
@@ -320,17 +308,13 @@
 .missionsuccessbg::after {
     left: 33px; top: 55px; width: 520px; height: 270px; border-radius: 5px; background: #efefef;
 }
-.missionsuccessbg span {
-    font: 700 14px/1 Caption; letter-spacing: 0; color: #2e0000; scale: 1.06 1; font-size: 12px;
-    font-weight: 600;
+.missionsuccessbg span { color: #2e0000;
 }
 .missionsuccessbg .orange {
-    color: #ec6e00; font-size: 12.5px; letter-spacing: -.25px; font-weight: 600; scale: .94 1;
+    color: #ec6e00;
 }
-.missionsuccessbg .gray { font-weight: 700; font-size: 10px; color: #aeaba8; letter-spacing: 0; }
-.missionsuccessbg .col {
-    font: 12px/1 Galmuri; letter-spacing: -2px; color: #858373; scale: 1 1; font-size: 12px;
-    font-weight: 400;
+.missionsuccessbg .gray { color: #bbb; }
+.missionsuccessbg .col { color: #777;
 }
 .missionsuccessbg .tail, .missionsuccessbg .ribbon, .missionsuccessbg .list, .missionsuccessbg .sep,
 .missionsuccessbg .success {

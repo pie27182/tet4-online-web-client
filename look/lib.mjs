@@ -75,7 +75,7 @@ export async function open(fontFiles = true) {
     const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: 1 });
     await page.route("http://look.test/**", async (route) => {
         const path = new URL(route.request().url()).pathname;
-        try { await route.fulfill({ body: path === "/" ? "<!doctype html><title>.</title>" : readFileSync(path.startsWith("/S/look/") ? HERE + path.slice(8) : SITE + path.slice(1)), contentType: path === "/" ? "text/html" : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".css") ? "text/css" : undefined }); }
+        try { await route.fulfill({ headers: { "access-control-allow-origin": "*" }, body: path === "/" ? "<!doctype html><title>.</title>" : readFileSync(path.startsWith("/S/look/") ? HERE + path.slice(8) : SITE + path.slice(1)), contentType: path === "/" ? "text/html" : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".css") ? "text/css" : undefined }); }
         catch { await route.fulfill({ status: 404, body: "" }); }
     });
     await page.goto("http://look.test/");

@@ -23,9 +23,7 @@
     background: linear-gradient(#4fc0e7, #50caf1 3.5px, #1d9bd6 15.5px);
     box-shadow: inset 4px 0 3.5px -4px #033c7859, inset -3.5px 0 4.5px -4px #003c7853;
 }
-.btnenterblue span {
-    font-size: 20.5px; font-weight: 700; color: #bfe8ff;
-    text-shadow: 0 0 2px #0f3485, 0 0 3px #034067; letter-spacing: .25px;
+.btnenterblue span { color: #b8d4ff;
 }
 .btnenterblue .play { color: #a8ff00; }
 .btnenterblue:hover:not(:active)::before {
@@ -40,7 +38,7 @@
     background: #3379bf8b; box-shadow: 0 0 0 1px #16274a6b, 0 .5px #05182f74;
 }
 .btnenterblue:disabled::after { display: none; }
-.btnenterblue:disabled span { color: #389fcc; text-shadow: none; }
+.btnenterblue:disabled span { color: #389fcc; }
 .btnenterblue:disabled .play { color: #a8ff0060; background: none; }
 
 /* The lobby's backdrop is lobby.svg; the logos are the original's own */
@@ -52,6 +50,6 @@
     width: 46px; height: 36px; background: var(--picture) -650px -48px;
 }
 .channelmainwndbg_1024 .rights {
-    width: 290px; text-align: right; font-size: 8px; scale: .9 1; font-weight: 400; color: #8b9fcd;
+    width: 262px; text-align: right; color: #7b9bdc;
 }
-.channelmainwndbg_1024 .label { font: 12px/1 Galmuri; color: #fff; }
+.channelmainwndbg_1024 .label { color: #ffffff; }

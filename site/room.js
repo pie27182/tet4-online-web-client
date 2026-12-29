@@ -1,8 +1,10 @@
 // A room: its players and their fields, the chat, and the games that are played there. Each
 // player's client plays that player's own game and tells the others what happens in it.
 
+import { canvasOf, drawBlock } from "./blocks.js";
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
+import { openKeys } from "./keys-window.js";
 import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
@@ -10,6 +12,7 @@ import { NEXT, Play } from "./play.js";
 import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
+import { Tips } from "./tips.js";
 import { Watch, snapshot } from "./watch.js";
 
 const ticks = new Worker("ticks.js");       // one for all games: none has to wait for it
@@ -39,12 +42,13 @@ const CLEARED = {                           // and those of cleared lines, with 
 const [GARBAGE_TEXT, COMBO_TEXT, BY_COMBO] = [5705, 5101, 0x80];
 
 export class Room {
-    constructor(pack, lobby) {
+    /** `seats`: how many players' fields the layout has. */
+    constructor(pack, lobby, layout = pack.screens.room, seats = SEATS) {
         this.lobby = lobby;
-        this.screen = new Screen(pack, pack.screens.room);
-        this.boards = SEATS.map((at) => new Board(
+        this.screen = new Screen(pack, layout);
+        this.boards = seats.map((at) => new Board(
             this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
-        this.plates = SEATS.map((at) => plate(
+        this.plates = seats.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action), options);
         this.watch = new Watch(this);
@@ -71,16 +75,21 @@ export class Room {
         }
         this.drawHead();
         this.drawPoints();
-        this.showTip(Math.floor(Math.random() * 100));
+        this.tips = this.makeTips();
         this.wait();
         playMusic(MUSIC.waiting);
         return true;
     }
 
+    makeTips() {
+        return new Tips(this.screen);
+    }
+
     close() {
         warn(false);
         this.channel.close();
-        this.watch.reset();
+        this.watch?.reset();
+        this.tips?.stop();
         clearTimeout(this.resultTimer);
         clearTimeout(this.checkTimer);
         for (const item of Object.values(this.screen.items)) item.animation?.stop();
@@ -331,22 +340,16 @@ export class Room {
         this.screen.tile("game_mode", "YNRSH".indexOf(rules[0]));
     }
 
-    makeButtons() {
-        const { screen } = this;
-        for (const name of HIDDEN) screen.show(name, false);
-        screen.radio(Object.keys(TABS), (tab) => {
-            screen.showOnly(Object.values(TABS), TABS[tab]);
+    /** The panel of tabs, with the options and the keys. */
+    makeOptions(tabs, changed = () => {}) {
+        const { screen } = this, names = Object.keys(tabs), groups = Object.values(tabs);
+        screen.radio(names, (tab) => {
+            screen.showOnly(groups, tabs[tab]);
             screen.show("pop_keysetting", tab === "tab_keysetting");
-            if (tab === "tab_map") {
-                this.mapsOpen = this.isHost && !this.inGame && !this.practising;
-                this.drawButtons();
-            }
+            changed(tab);
         });
-        screen.check(Object.keys(TABS), "tab_tip");
-        screen.showOnly(Object.values(TABS), "group_tip");
-        screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
-        screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
-        screen.show("tab_myrecord", false);
+        screen.check(names, "tab_tip");
+        screen.showOnly(groups, "group_tip");
         const pads = ["radio_keysetting_A", "radio_keysetting_B", "radio_keysetting_C"];
         screen.check(pads, pads[options.numpad]);
         screen.tile("pop_keysetting", options.numpad);
@@ -356,6 +359,11 @@ export class Room {
             screen.tile("pop_keysetting", options.numpad);
             screen.show("pop_keysetting");
         });
+        const own = document.createElement("button");
+        own.className = "window-button own-keys";
+        own.textContent = "내 키 설정";
+        own.onclick = () => { this.keys.releaseAll(); openKeys(); };
+        screen.get("group_keysetting").append(own);
         screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
         for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
         screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
@@ -364,6 +372,18 @@ export class Room {
             bar.move(options[option]);
             bar.changed = (value) => this.choose({ [option]: value });
         }
+    }
+
+    makeButtons() {
+        const { screen } = this;
+        for (const name of HIDDEN) screen.show(name, false);
+        screen.show("tab_myrecord", false);
+        this.makeOptions(TABS, (tab) => {
+            if (tab === "tab_map") {
+                this.mapsOpen = this.isHost && !this.inGame && !this.practising;
+                this.drawButtons();
+            }
+        });
         screen.click("button_exit", () => this.leave());
         screen.click("button_start", () => this.askToStart());
         screen.click("button_speed", () => this.watch.toggle());
@@ -391,13 +411,6 @@ export class Room {
             edit.value = "";
             edit.blur();
         };
-    }
-
-    showTip(number) {
-        const { animation } = this.screen.items.hsv_tip, { length } = animation.parts;
-        this.tip = (number + length) % length;
-        animation.play(this.tip);
-        this.screen.text("tippage", `${this.tip + 1}/${length}`);
     }
 
     choose(changes) {
@@ -456,8 +469,8 @@ export class Room {
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
         if (code === "Space" && !this.play) this.askToStart();
-        if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
         if (this.keys.press(event)) event.preventDefault();
+        else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
     }
 
     // ---- Before a game
@@ -624,6 +637,7 @@ export class Room {
         const done = this.play.act(action);
         const name = done ? DONE[action] : FAILED[action];
         if (name) sound(name);
+        return done;
     }
 
     /** What happens in the player's own game. */
@@ -721,9 +735,7 @@ export class Room {
         const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
         const minutes = Math.max(this.time, 1) / 60000;
         this.play = null;
-        this.keys.releaseAll();
-        ticks.postMessage(false);
-        this.screen.items.hsv_start.animation.stop();
+        this.stopClock();
         this.drawPiece();
         this.me.board.warn(false);
         warn(false);
@@ -738,6 +750,12 @@ export class Room {
         else this.clear(this.me);
         this.wait();
         playMusic(MUSIC.waiting);
+    }
+
+    stopClock() {
+        this.keys.releaseAll();
+        ticks.postMessage(false);
+        this.screen.items.hsv_start.animation.stop();
     }
 
     isOut(member, figures) {
@@ -903,14 +921,11 @@ export class Room {
         const { screen } = this, group = screen.get("group_my_game_info");
         const [groupX, groupY] = screen.items.group_my_game_info.at;
         return PREVIEWS.map(([left, top, width, height, size]) => {
-            const canvas = Object.assign(document.createElement("canvas"), { width, height });
-            canvas.style.left = `${left - groupX}px`;
+            const canvas = canvasOf(width, height), context = canvas.getContext("2d");
+            canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
             canvas.style.top = `${top - groupY}px`;
             group.append(canvas);
-            const name = `mino_next_${size === 16 ? 16 : 10}`;
-            const picture = createImageBitmap(screen.pack.file(screen.items[name].picture));
-            return async (type, grey) => {
-                const blocks = await picture, context = canvas.getContext("2d");
+            return (type, grey) => {
                 context.clearRect(0, 0, width, height);
                 if (type === null || type === undefined) return;
                 const cells = [...cellsOf(new Piece(type).box)];
@@ -918,9 +933,9 @@ export class Room {
                 const x = Math.min(...columns), y = Math.min(...rows);
                 const across = Math.max(...columns) - x + 1, down = Math.max(...rows) - y + 1;
                 for (const [column, row, cell] of cells) {
-                    context.drawImage(blocks, (grey ? GREY : cell) * size, 0, size, size,
-                        Math.trunc((width - size * across) / 2) + size * (column - x),
-                        Math.trunc((height - size * down) / 2) + size * (row - y), size, size);
+                    drawBlock(context, grey ? GREY : cell, size,
+                              Math.trunc((width - size * across) / 2) + size * (column - x),
+                              Math.trunc((height - size * down) / 2) + size * (row - y));
                 }
             };
         });
@@ -1030,6 +1045,7 @@ const HIDDEN = [
     "group_item_effect", "my_item_decr", "0224_tpacktopbtn", "button_invite_friend",
     "point_tp_todaynoti", "happyc_effect_f",
 ];
+const FIELD_LEFT = 418;                     // in the room; the places below go by it
 // [x, y, width, height, size of a block]: the held piece, then the next ones
 const PREVIEWS = [[319, 279, 67, 47, 12], [667, 105, 83, 111, 16], [676, 226, 67, 46, 12],
                   [676, 287, 67, 46, 12], [676, 348, 67, 46, 12], [676, 409, 67, 46, 12],

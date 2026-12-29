@@ -3,14 +3,15 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { HERE, SITE, index, original, open, draw, asClasses, classesOf, writePng, STATES } from "./lib.mjs";
 const [folder, ...names] = process.argv.slice(2);
-const dir = folder.startsWith("/") ? folder : HERE + folder, site = folder === "site";
+const dir = (folder ?? "").startsWith("/") ? folder : HERE + folder, site = folder === "site";
 export const WHOLE = () => readdirSync(SITE + "look").filter((f) => f.endsWith(".css")).map((f) => readFileSync(SITE + "look/" + f, "utf8")).join("\n").replaceAll("url(lobby.svg)", "url(look/lobby.svg)");
 const css = readFileSync(HERE + "base.css", "utf8") + (site ? WHOLE() : existsSync(dir + "/look.css") ? readFileSync(dir + "/look.css", "utf8") : "");
 const { WORDS } = site ? await import(SITE + "words.js") : existsSync(dir + "/words.js") ? await import(dir + "/words.js") : { WORDS: {} };
 export { WORDS };
 export function html(name, state, part, extra = "", own = WORDS[name] ?? []) {
     const { type, cell: [w, h] } = index[name], button = /Button|Radio|CheckBox/.test(type);
-    const words = own.map(([text, x, y, kind = ""]) => `<span class="${kind}" style="left:${x}px;top:${y}px">${text}</span>`).join("");
+    const words = own.map(([all, x, y, kind = ""]) => { const text = all.includes("|") ? all.split("|")[part ?? 0] ?? "" : all;
+        return `<span class="${kind}" data-words="${text}" style="left:${x}px;top:${y}px">${text}</span>`; }).join("");
     const tag = button ? "button" : "div";
     return `<${tag} class="drawn ${name} ${button ? classesOf(state) : ""} ${extra}" ${button ? "" : `data-part="${part}"`} style="width:${w}px;height:${h}px;--picture:url(http://look.test/S/look/orig/${name}.png)">${words}</${tag}>`;
 }

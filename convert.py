@@ -42,6 +42,9 @@ GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 SKIPPED = {
     "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
+    "tet4/images/mino_main.png", "tet4/images/mino_sub.png",            # painted by site/blocks.js
+    "tet4/images/mino_next_10.png", "tet4/images/mino_next_16.png",
+    "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
     "tet4/tet4channel/images/etc/test_ad.gif",                          # the animated lobby ad
     "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
@@ -55,39 +58,21 @@ SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
 
 def drawn_by_the_page() -> set[str]:
     """The names of the pictures that the page draws itself, except those of which it shows a piece."""
-    names = re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M)
     look = "".join(path.read_text("utf-8") for path in (SITE / "look").glob("*.css"))
+    look = re.sub(r"\\3(\d) ", r"\1", look)               # names that begin with a digit
     pieces = re.findall(r"([^{}]*){[^{}]*var\(--picture\)", look)
-    return set(names) - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
+    return KNOWN - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
 
 
+def drawn_name(path: str) -> str:
+    """As in site/draw.js."""
+    folder, name = Path(path).parent.name, Path(path).stem
+    names = [each.replace(" ", "") for each in (f"{folder}-{name}", name)]
+    return names[0] if names[0] in KNOWN else names[1]
+
+
+KNOWN = set(re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M))
 DRAWN = drawn_by_the_page()
-
-
-def read_skins() -> dict:
-    """A picture, CSS classes and an optional label per line. Some filenames contain spaces."""
-    skins = {}
-    for path in sorted(Path(__file__).with_name("skins").glob("*.txt")):
-        for line in path.read_text("utf-8").splitlines():
-            if not line.strip() or line.startswith("#"):
-                continue
-            picture, classes, label = re.fullmatch(
-                r"(.+?\.\w+)\s+(\S+)(?:\s+(.+))?", line.strip()).groups()
-            if picture in skins:
-                raise ValueError(f"{path}: duplicate skin for {picture}")
-            skins[picture] = (classes.replace(".", " "), (label or "").replace(r"\n", "\n"))
-    return skins
-
-
-def dress(screen: list[dict], skins: dict) -> None:
-    """Replace references before collecting files. The XML still controls the layout."""
-    for item in screen:
-        picture = item.get("picture", "")
-        face = skins.get(picture) or skins.get(picture.rsplit("/", 1)[-1])
-        if face:
-            del item["picture"]
-            item["face"], item["label"] = face
-        dress(item.get("inside", []), skins)
 
 
 def main() -> None:
@@ -105,19 +90,14 @@ def main() -> None:
     for name, path, frame in (
             ("logo", images + "background/channelmainwndbg_1024.png", (44, 52, 200, 155)),
             ("credits", images + "background/channelmainwndbg_1024.png", (383, 48, 698, 83)),
-            ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120)),
-            ("mascot", images + "dlg/popupnotice2.png", (21, 62, 129, 184))):
+            ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120))):
         with Image.open(game[path]) as image:
             image.crop(frame).save(out / f"{name}.webp", lossless=True)
     if "common/images/tet4.ico" in game:
         (out / "tet4.ico").write_bytes(game["common/images/tet4.ico"].read_bytes())
-    skins = read_skins()
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
-            if name in ("lobby", "room"):
-                for screen in screens.values():
-                    dress(screen, skins)
             pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.
@@ -129,7 +109,7 @@ def main() -> None:
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
                     pictures |= {f"{path}/{number}": frame for number, frame in enumerate(frames)}
-                elif Path(path).stem.replace(" ", "") in DRAWN:
+                elif drawn_name(path) in DRAWN:
                     drawn[path] = b"", *Image.open(io.BytesIO(data)).size
                 else:
                     pictures[path] = data

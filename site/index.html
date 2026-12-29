@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tet4 Online</title>
 <link rel="icon" href="game/tet4.ico">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="windows.css">
 <link rel="stylesheet" href="look/lobby.css">
 <link rel="stylesheet" href="look/top.css">
 <link rel="stylesheet" href="look/rooms.css">
@@ -16,8 +17,14 @@
 <link rel="stylesheet" href="look/member.css">
 <link rel="stylesheet" href="look/options.css">
 <link rel="stylesheet" href="look/game-panels.css">
-<link rel="stylesheet" href="frames.css">
-<link rel="stylesheet" href="room.css">
+<link rel="stylesheet" href="look/room-buttons.css">
+<link rel="stylesheet" href="look/lobby-more.css">
+<link rel="stylesheet" href="look/results.css">
+<link rel="stylesheet" href="look/room.css">
+<link rel="stylesheet" href="look/room-signs.css">
+<link rel="stylesheet" href="look/help.css">
+<link rel="stylesheet" href="look/digits.css">
+<link rel="stylesheet" href="look/single.css">
 <script type="module" src="main.js"></script>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,14 +43,10 @@
   </defs>
 </svg>
 <main id="game" lang="ko" hidden></main>
-<template id="room-frame">
-    <svg class="mosaic" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tiles)"/></svg>
-    <div class="wing"></div>
-    <div class="chat-well"></div>
-</template>
 <section id="entry">
 <svg class="mosaic" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tiles)"/></svg>
-<form id="account" data-op="login">
+<div class="logo"></div>
+<form id="account" class="window" data-op="login">
     <h1><span class="login">Sign in</span><span class="register">Create an account</span></h1>
     <label>Account name
         <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username" autofocus
@@ -53,28 +56,29 @@
         <input name="password" type="password" required minlength="8" maxlength="128"
             autocomplete="current-password" title="At least 8 characters">
     </label>
-    <div class="register">Character
+    <p class="register">Character
         <label><input name="gender" type="radio" value="M" checked> Male</label>
         <label><input name="gender" type="radio" value="F"> Female</label>
-    </div>
+    </p>
     <output></output>
     <footer>
-        <button><span class="login">Sign in</span><span class="register">Create account</span></button>
-        <button type="button"><span class="login">Create an account</span><span class="register">Back to sign in</span></button>
+        <button class="window-button main"><span class="login">Sign in</span><span class="register">Create account</span></button>
+        <button class="window-button" type="button"><span class="login">New account</span><span class="register">Back</span></button>
     </footer>
 </form>
-<form id="nickname" hidden>
+<form id="nickname" class="window" hidden>
     <h1>Choose a nickname</h1>
     <label>Nickname
         <input name="member" required maxlength="12" autocomplete="off">
     </label>
-    <small>Use 4–12 letters or digits. Each Korean syllable counts as two letters.</small>
+    <small>4 to 12 letters or digits. A Korean syllable counts as two.</small>
     <output></output>
     <footer>
-        <button>Enter lobby</button>
-        <button type="button">Back to sign in</button>
+        <button class="window-button main">Enter lobby</button>
+        <button class="window-button" type="button">Back</button>
     </footer>
 </form>
+<button id="entry-keys" class="window-button">Keys and speed</button>
 </section>
 </body>
 </html>

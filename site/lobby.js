@@ -3,9 +3,11 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { openKeys } from "./keys-window.js";
 import { RANDOM_NAMES } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
+import { Single } from "./single.js";
 import { Screen, loadPack } from "./screen.js";
 import { playMusic } from "./sound.js";
 
@@ -37,9 +39,6 @@ export class Lobby {
         this.makeMembers();
         this.makeChat();
         this.makeButtons();
-        const keys = this.screen.get("ch_channel_ad_img");
-        keys.lang = "en";
-        keys.textContent = "← →  Move     ↓  Soft drop     Space  Drop     Z / X  Rotate     C  Hold     G  Ghost";
     }
 
     /** What the original has hidden at first. */
@@ -75,6 +74,7 @@ export class Lobby {
             },
             Channel_OrderTypeGetMemberInfoTetrisToC: ({ profile: own, titles }) => {
                 this.titles = new Map(titles.items.map(({ code, name }) => [code, name]));
+                this.records = own.single_modes;
                 profile(own);
                 this.drawOwn();
             },
@@ -374,14 +374,26 @@ export class Lobby {
         const reply = await this.channel.ask(name, values, answer);
         this.going = false;
         if (reply.result) this.dialogs.say(reply.error || this.pack.texts[NOT_IN]);
+        else if (!reply.room) await this.enterRoom(new Single(await loadPack("single"), this), reply);
         else {
             const { room, title, options, limit } = { ...values, ...reply };
             if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
-            this.room = new Room(await this.roomPack, this);
-            if (!await this.room.enter(reply)) return;
-            this.screen.element.hidden = true;
-            this.screen.element.after(this.room.screen.element);
+            await this.enterRoom(new Room(await this.roomPack, this), reply);
         }
+    }
+
+    async enterRoom(room, reply) {
+        this.room = room;
+        if (!await room.enter(reply)) return;
+        this.screen.element.hidden = true;
+        this.screen.element.after(room.screen.element);
+    }
+
+    /** Single Mode is a room of its own, with the number 0. */
+    playAlone() {
+        const values = { member: this.name, options: SINGLE, ...CHANNEL };
+        this.channel.send("Room_OrderTypeAutoEnterSingleModeRoomTetrisToS", values);
+        this.go("Channel_CreateRoomToS", { ...values, options: "", limit: 1 }, "Channel_CreateRoomToC");
     }
 
     /** The player has left the room. */
@@ -580,6 +592,8 @@ export class Lobby {
                 this.lobbyMusic();
             });
         }
+        for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - TOP_WIDTH}px`;
+        this.topButton("키설정", 0, openKeys);
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -590,6 +604,7 @@ export class Lobby {
                 : ("NYRS".indexOf(options[0]) - first + 4) % 4);
         });
         screen.click("ch_ChannelCreateRoomBut", () => this.create());
+        screen.click("ch_ChannelSingleMode", () => this.playAlone());
         screen.click("ch_ChannelDiretConnetBut", () => this.quickJoin());
         screen.click("ch_ChannelOption", () => dialogs.quickJoinOptions());
         screen.click("ch_RoomInfo_Exit", () => this.select(null));
@@ -608,6 +623,18 @@ export class Lobby {
         });
     }
 
+    /** One that the original does not have, left of the sound's. */
+    topButton(words, place, action) {
+        const button = document.createElement("button"), span = document.createElement("span");
+        button.className = "drawn btnaccuse top-button";
+        button.style.left = `${SOUND_LEFT - TOP_WIDTH * (place + 1)}px`;
+        span.className = "strong";
+        span.textContent = words;
+        button.append(span);
+        button.onclick = action;
+        this.screen.element.append(button);
+    }
+
     /** What an operator says. */
     announce(text) {
         this.hear("all", text, NOTICE_FONT);
@@ -616,6 +643,9 @@ export class Lobby {
 
 // ---- What the drawing goes by
 
+const BESIDE_SOUND = ["ch_MainFrame_NickChange", "ch_MainFrame_TP", "ch_MainFrame_HappyCube"];
+const [SOUND_LEFT, TOP_WIDTH] = [831, 53];
+const SINGLE = "N000S";                     // the options of the room of Single Mode
 const SCROLL = 5;                           // steps of the bar for a row of rooms
 const ROW = [332, 98];                      // the size of a room in the list
 const ROOM_ROW = /^ch_(Channel_RoomList1_|Icon_|ChannelRoomNumber|SelectedRoom)/;

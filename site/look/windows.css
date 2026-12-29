@@ -50,35 +50,27 @@
 }
 
 /* Words of the windows */
-.drawn span.window-title {
-    font: 800 13px/1 Caption; scale: .92 1; color: #fff; letter-spacing: -.125px;
-    text-shadow: 0 0 3px #4d6000, 0 1px 2px #5f7400;
+.drawn span.window-title { color: #ffffff;
 }
-.drawn span.ink { font: 400 12.25px/1 Caption; scale: .94 1; color: #555; letter-spacing: -.5px; }
-.drawn span.window-strong {
-    font: 500 12.5px/1 Caption; scale: .86 1; color: #555; letter-spacing: -.25px;
+.drawn span.ink { color: #555555; }
+.drawn span.window-strong { color: #555555;
 }
-.drawn span.olive {
-    font: 500 12.25px/1 Caption; scale: .93 1; color: #688902; letter-spacing: -.375px;
+.drawn span.olive { color: #688902;
 }
-.drawn span.teal {
-    font: 500 12.25px/1 Caption; scale: .94 1; color: #005868; letter-spacing: -.5px;
+.drawn span.teal { color: #005868;
 }
-.drawn span.faint { font: 400 11.5px/1 Caption; scale: .92 1; color: #777; letter-spacing: -.25px; }
-.drawn span.window-blue { font: 500 12px/1 Caption; scale: .95 1; color: #0d63a5; letter-spacing: -.25px; }
-.drawn span.window-orange {
-    font: 600 12.5px/1 Caption; scale: .87 1; color: #f26522; letter-spacing: -.25px;
+.drawn span.faint { color: #777; }
+.drawn span.window-blue { color: #2464a5; }
+.drawn span.window-orange { color: #f26522;
 }
-.drawn span.window-head { font: 700 14px/1 Caption; scale: .9 1; color: #4d82b6; letter-spacing: -.25px; }
-.drawn span.window-pix { font: 12px/1 Galmuri; color: #464646; letter-spacing: -1px; }
-.drawn span.pixbold { font: bold 12px/1 Galmuri; color: #636363; letter-spacing: -1px; }
+.drawn span.window-head { color: #4c78a4; }
+.drawn span.window-pix { color: #555555; }
+.drawn span.pixbold { color: #555555; }
 
 /* A headline of a notice */
-.drawn span.sub { font: 600 13px/1 Caption; scale: .95 1; color: #555; letter-spacing: -.25px; }
-.drawn span.window-orange.pixbold {
-    font: bold 12px/1 Galmuri; scale: none; color: #f26522; letter-spacing: 0;
+.drawn span.sub { color: #555555; }
+.drawn span.window-orange.pixbold { color: #f26522;
 }
-.nick_back span.thin { font-weight: 500; scale: 1 1; }
 
 /* Boxes inside the windows: white text fields, sunk light boxes, the grey-brown notice */
 .drawn span.window-field { box-sizing: border-box; border: 1px solid #b0b0b0; background: #fff; }
@@ -159,13 +151,12 @@
 }
 .popupinvite_05::after { inset: 0 0 1px auto; width: 1px; background: #d7d7d7; }
 .popupinvite_01 span, .popupinvite_02 span, .popupinvite_03 span, .popupinvite_04 span,
-.popupinvite_05 span {
-    font: 12px/1 Galmuri; color: #464646; letter-spacing: -1px;
+.popupinvite_05 span { color: #555555;
 }
 .popupinvite_01:hover:not(:active) span, .popupinvite_02:hover:not(:active) span,
 .popupinvite_03:hover:not(:active) span, .popupinvite_04:hover:not(:active) span,
 .popupinvite_05:hover:not(:active) span {
-    color: #577111; text-shadow: 1px 0 #f4f8b0, -1px 0 #f4f8b0, 0 1px #f4f8b0, 0 -1px #f4f8b0;
+    color: #577111;
 }
 
 /* 비매너회원 신고: the report form */
@@ -186,21 +177,15 @@
 }
 
 /* 닉네임 설정: its words and its field */
-.nick_back03 span.window-title { font-weight: 500; font-size: 14px; scale: .93 1; letter-spacing: .125px; }
 .nick_back03 span.window-field { width: 156px; height: 27px; border-color: #949494; }
-.nick_back03 span.lead {
-    font: 400 13.25px/1 Caption; scale: .98 1; color: #777; letter-spacing: .25px;
+.nick_back03 span.lead { color: #777;
 }
-.nick_back03 span.leadbold {
-    font: 600 14px/1 Caption; scale: .96 1; color: #555; letter-spacing: 0;
+.nick_back03 span.leadbold { color: #555555;
 }
-.nick_back03 span.big {
-    font: 700 19px/1 Caption; scale: .93 1; color: #6e9405; letter-spacing: -.25px;
+.nick_back03 span.big { color: #688902;
 }
-.nick_back03 span.note { color: #888; }
-.nick_back03 span.window-pix { letter-spacing: -1.5px; }
-.nick_back03 span.make {
-    font: 600 14px/1 Caption; scale: .95 1; color: #ff4e00; letter-spacing: .25px;
+.nick_back03 span.note { color: #898989; }
+.nick_back03 span.make { color: #ff4e00;
 }
 .drawn span.window-star {
     width: 11px; height: 11px; background: #fa4931;
@@ -213,20 +198,13 @@
 .nick_messge:not([data-part="2"]) .p2, .nick_messge:not([data-part="3"]) .p3 {
     display: none;
 }
-.nick_messge span.glow {
-    font: 800 17px/1 Caption; scale: .95 1; color: #7e9100; letter-spacing: -.25px;
-    text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 7px #fff;
+.nick_messge span.glow { color: #688902;
 }
-.nick_messge span.said {
-    font: 700 13.25px/1 Caption; scale: .98 1; color: #444443; letter-spacing: .25px;
-    text-shadow: 0 0 3px #ffffffb0, 0 0 7px #ffffffb0;
+.nick_messge span.said { color: #333333;
 }
-.nick_messge span.ask {
-    font: 800 14px/1 Caption; scale: .98 1; color: #ff4e00; letter-spacing: -.25px;
-    text-shadow: 0 0 2px #fff, 0 0 4px #ffe0a0;
+.nick_messge span.ask { color: #ff4e00;
 }
-.nick_messge span.hint { font: 12px/1 Galmuri; color: #9b9898; letter-spacing: -1.6px; }
-.nick_messge span.done { font-size: 15px; letter-spacing: .25px; }
+.nick_messge span.hint { color: #898989; }
 .nick_messge span.window-field {
     width: 178px; height: 26px; border-color: #686868b3; background: #ffffffb3;
 }
@@ -236,7 +214,7 @@
 /* Notice of the Daum version */
 .daumtetrisnotice { background: #efefef; }
 .daumtetrisnotice::before { inset: 3px 3px 1px 5px; border: 1px solid #d7d7d7; background: #fff; }
-.daumtetrisnotice span { font: 12px/1 Galmuri; color: #f26522; letter-spacing: -.5px; }
+.daumtetrisnotice span { color: #f26522; }
 
 /* The small N of a new thing */
 .iconnew {
@@ -253,8 +231,8 @@
 .iconbonusevent::before {
     inset: 2px auto 2px 6px; width: 29px; border-radius: 1px; background: #d05900;
 }
-.iconbonusevent span { font: bold 12px/1 Galmuri; color: #f26522; letter-spacing: -.5px; }
-.iconbonusevent span.event { font: bold 9px/1 Galmuri; color: #ff0; letter-spacing: 0; }
+.iconbonusevent span { color: #f26522; }
+.iconbonusevent span.event { color: #ff0; }
 
 /* The scroll bar of the report: button up, track (nothing), thumb, button down */
 .scrollaccuse::before {

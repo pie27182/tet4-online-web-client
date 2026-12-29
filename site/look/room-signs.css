@@ -1,0 +1,132 @@
+/* 속도 1~15: columns of the speed gauge; --a upper half, --b to --c lower half, --r light rim */
+.speed_01, .speed_02, .speed_03, .speed_04, .speed_05, .speed_06, .speed_07, .speed_08, .speed_09, .speed_10, .speed_11, .speed_12, .speed_13, .speed_14, .speed_15 { --a: #6a91d1; --a2: #6c98d7; --b: #0c59bf; --c: #1b89e0; --r: #ffffff38; color: #ffffff;
+    background: linear-gradient(var(--a) 7px, var(--a2) 9px, var(--b) 9px, var(--c)); box-shadow: inset 0 0 0 1px var(--r); }
+.speed_01::before, .speed_02::before, .speed_03::before, .speed_04::before, .speed_05::before, .speed_06::before, .speed_07::before, .speed_08::before, .speed_09::before, .speed_10::before, .speed_11::before, .speed_12::before, .speed_13::before, .speed_14::before, .speed_15::before { left: 0; top: 0; width: 1px; height: 1px; background: #ffffffb0; z-index: 0; }
+.speed_01:disabled, .speed_02:disabled, .speed_03:disabled, .speed_04:disabled, .speed_05:disabled, .speed_06:disabled, .speed_07:disabled, .speed_08:disabled, .speed_09:disabled, .speed_10:disabled, .speed_11:disabled, .speed_12:disabled, .speed_13:disabled, .speed_14:disabled, .speed_15:disabled { --a: #76797b; --a2: #76797b; --b: #5e6164; --c: #5e6164; --r: #00000026; color: #a4a6a6; }
+.speed_01:disabled::before, .speed_02:disabled::before, .speed_03:disabled::before, .speed_04:disabled::before, .speed_05:disabled::before, .speed_06:disabled::before, .speed_07:disabled::before, .speed_08:disabled::before, .speed_09:disabled::before, .speed_10:disabled::before, .speed_11:disabled::before, .speed_12:disabled::before, .speed_13:disabled::before, .speed_14:disabled::before, .speed_15:disabled::before { background: none; }
+.speed_01:hover:not(:active), .speed_02:hover:not(:active), .speed_03:hover:not(:active), .speed_04:hover:not(:active), .speed_05:hover:not(:active), .speed_06:hover:not(:active), .speed_07:hover:not(:active), .speed_08:hover:not(:active), .speed_09:hover:not(:active), .speed_10:hover:not(:active), .speed_11:hover:not(:active), .speed_12:hover:not(:active), .speed_13:hover:not(:active), .speed_14:hover:not(:active), .speed_15:hover:not(:active) { --a: #85d0ff; --a2: #85d0ff; --b: #33b0ff; --c: #33b0ff; }
+.speed_01:active:not(.checked), .speed_02:active:not(.checked), .speed_03:active:not(.checked), .speed_04:active:not(.checked), .speed_05:active:not(.checked), .speed_06:active:not(.checked), .speed_07:active:not(.checked), .speed_08:active:not(.checked), .speed_09:active:not(.checked), .speed_10:active:not(.checked), .speed_11:active:not(.checked), .speed_12:active:not(.checked), .speed_13:active:not(.checked), .speed_14:active:not(.checked), .speed_15:active:not(.checked) { background: linear-gradient(#85d0ff 10px, #33b0ff 10px); box-shadow: inset 1px 1px #646c75, inset 2px 2px #99d7ff; }
+.speed_01:active:not(.checked)::before, .speed_02:active:not(.checked)::before, .speed_03:active:not(.checked)::before, .speed_04:active:not(.checked)::before, .speed_05:active:not(.checked)::before, .speed_06:active:not(.checked)::before, .speed_07:active:not(.checked)::before, .speed_08:active:not(.checked)::before, .speed_09:active:not(.checked)::before, .speed_10:active:not(.checked)::before, .speed_11:active:not(.checked)::before, .speed_12:active:not(.checked)::before, .speed_13:active:not(.checked)::before, .speed_14:active:not(.checked)::before, .speed_15:active:not(.checked)::before { left: 1px; top: 1px; }
+.speed_01:active:not(.checked) span, .speed_02:active:not(.checked) span, .speed_03:active:not(.checked) span, .speed_04:active:not(.checked) span, .speed_05:active:not(.checked) span, .speed_06:active:not(.checked) span, .speed_07:active:not(.checked) span, .speed_08:active:not(.checked) span, .speed_09:active:not(.checked) span, .speed_10:active:not(.checked) span, .speed_11:active:not(.checked) span, .speed_12:active:not(.checked) span, .speed_13:active:not(.checked) span, .speed_14:active:not(.checked) span, .speed_15:active:not(.checked) span { translate: 1px 1px; }
+.speed_01.checked, .speed_02.checked, .speed_03.checked, .speed_04.checked, .speed_05.checked, .speed_06.checked, .speed_07.checked, .speed_08.checked, .speed_09.checked, .speed_10.checked, .speed_11.checked, .speed_12.checked, .speed_13.checked, .speed_14.checked, .speed_15.checked, .speed_01.checked:hover:not(:active), .speed_02.checked:hover:not(:active), .speed_03.checked:hover:not(:active), .speed_04.checked:hover:not(:active), .speed_05.checked:hover:not(:active), .speed_06.checked:hover:not(:active), .speed_07.checked:hover:not(:active), .speed_08.checked:hover:not(:active), .speed_09.checked:hover:not(:active), .speed_10.checked:hover:not(:active), .speed_11.checked:hover:not(:active), .speed_12.checked:hover:not(:active), .speed_13.checked:hover:not(:active), .speed_14.checked:hover:not(:active), .speed_15.checked:hover:not(:active) { --a: #b7cb66; --a2: #b7cb66; --b: #87a900; --c: #87a900; --r: #ffffff38; color: #ffffff; }
+
+/* hold 횟수: how many times a block may be held */
+.hold_02 .w3-blue { color: #4a90ff; }
+.hold_02 .w3-cyan { color: #2fd4ff; }
+.hold_02 .w3-violet { color: #a045ff; }
+
+/* 해피큐브 panel: the cubes and the TP of today and of all time */
+.happyc_back { background: url(happyc_back.svg) no-repeat; }
+
+.happyc_back span { color: #0d2866; }
+
+/* the happy cube is a figure of the game: it stays the picture */
+.happycube_counticon, .happycubeblock_16, .happycubeblock_12 { background: var(--picture); }
+
+/* TP 500 gauge: slanted stripes */
+.tp_500gage { background: url(tp_500gage.svg) no-repeat; }
+
+/* random map marks: the "?" is a sign, the names are words */
+.randommarkb { background: url(randommarkb.svg) no-repeat; color: #7d9bd0; }
+.randommarks { background: url(randommarks.svg) no-repeat; color: #7d9bd0; }
+.remode_random_level { background: url(remode_random_level.svg) no-repeat; color: #7d9bd0; }
+.remode_random_level_sub { background: url(remode_random_level_sub.svg) no-repeat; color: #7d9bd0; }
+
+.randommarkb[data-part="1"] { background-position: 0 -132px; }
+.randommarks[data-part="1"] { background-position: 0 -82px; }
+
+.randommarkb[data-part="2"] { background-position: 0 -264px; }
+.randommarks[data-part="2"] { background-position: 0 -164px; }
+
+.remode_random_level[data-part="1"] { background-position: 0 -132px; }
+.remode_random_level_sub[data-part="1"] { background-position: 0 -70px; }
+
+.remode_random_level[data-part="2"] { background-position: 0 -264px; }
+.remode_random_level_sub[data-part="2"] { background-position: 0 -140px; }
+
+.remode_random_level[data-part="3"] { background-position: 0 -396px; }
+.remode_random_level_sub[data-part="3"] { background-position: 0 -210px; }
+
+.w3-new { color: #3fc0f4; }
+.w3-all { color: #c5cbd8; }
+.w3-easy { color: #97b465; }
+.w3-normal { color: #76a3e0; }
+.w3-hard { color: #b4587f; }
+
+/* 내공대박 room: the blue plate with its screws */
+.superroom_back { background: url(superroom_back.svg) no-repeat; }
+
+/* 내공대박 multipliers: yellow name, pink number */
+.w3-gold { color: #ffee7a; }
+.w3-pink { color: #f0567a; }
+.w3-white { color: #ffffff; }
+.w3-navy { color: #2c3868; }
+
+.w3-super { color: #ff4fa0; }
+.w3-plus { color: #35e0e6; }
+
+.w3-orange { color: #ffbe28; }
+
+/* ? button: a glossy blue key in a soft rim */
+.btn_qus { color: #e8f4ff; }
+.btn_qus::before { left: 2px; top: 2px; width: 28px; height: 27px; border: 2px solid #3a5578; border-radius: 6px; background: linear-gradient(#1a48b8, #1c5cd8 48%, #0a78f0 52%, #48c8ff); box-shadow: 0 0 0 2px #46608a90, inset 0 0 0 1px #5a9cf0; }
+.btn_qus:disabled { color: #a8bcd4; }
+.btn_qus:disabled::before { background: linear-gradient(#4a72a4, #4c80b0 48%, #4090bc 52%, #58a8c8); box-shadow: 0 0 0 2px #46608a70, inset 0 0 0 1px #6894bc; }
+.btn_qus:hover:not(:active)::before { background: linear-gradient(#10a8d8, #20c0e8 48%, #10c8f0 52%, #60e8f8); box-shadow: 0 0 0 2px #46608a90, inset 0 0 0 1px #70e0f8; }
+.btn_qus:active::before { background: linear-gradient(#0c90c8, #18b0e0 48%, #08bce8 52%, #48d8f0); box-shadow: 0 0 0 2px #46608a90, inset 0 0 0 1px #50c8e8; }
+.btn_qus:active span { translate: 0 1px; }
+
+/* 남은 판수: boxes of the free games left */
+.pansoono_gage_back { color: #a8d4ff; }
+.pansoono_gage_back::before { left: 5px; top: 5px; width: 144px; height: 20px; border: 4px solid #8090a8c0; border-radius: 2px; background: #44609f; box-shadow: 0 0 0 1px #3c5274, inset 0 0 0 1px #96a8e0a0, inset 0 2px 4px 1px #1c2c6850, 0 1px 4px 1px #00000030; }
+.pansoono_gage_back[data-part="0"]::after { left: 13px; top: 14px; width: 134px; height: 8px; border: 1px solid #2c4880; background: linear-gradient(#5068a8, #40589c); }
+
+/* their gauges, blue and gold */
+.pansoono_gage_back_bar { background: linear-gradient(#a8d0f0 2px, #469fe1 2px, #469fe1 4px, #70ccf0 5px); }
+.pansoono_gage_back_bar[data-part="1"] { background: linear-gradient(#f4dc8c 2px, #dfaa25 2px, #dfaa25 4px, #f0c848 5px); }
+
+/* 남은 판수 popup: a speech bubble */
+.pansoono_popback { background: url(pansoono_popback.svg) no-repeat; color: #9cd0ff; }
+
+/* 타이머: blue frame with a sunk dotted screen */
+.s_timerback { background: url(s_timerback.svg) no-repeat; }
+
+/* the running arrow of dots */
+.s_timermove { background: url(s_timermove.svg) no-repeat; }
+
+/* 10t weight that presses the blocks */
+.chu_01 { background: url(chu_01.svg) no-repeat; }
+
+.chu_01 span { color: #0c2a5c; }
+
+/* 10t weight that presses the blocks */
+.chu_02 { background: url(chu_02.svg) no-repeat; }
+
+.chu_02 span { color: #0c2a5c; }
+
+/* PC방+ badge */
+.ev_pcba { background: linear-gradient(#1b1c2c, #161729 2px, #161729 62px, #151931 63px); box-shadow: inset 0 0 0 1px #00000018; color: #1a88a8; }
+
+/* 내공 wheel: six slices, the chosen one is gold */
+.pieboard { background: url(pieboard.svg) no-repeat; }
+.pieboard[data-part="1"] { background-position: -196px 0; }
+.pieboard[data-part="2"] { background-position: -392px 0; }
+.pieboard[data-part="3"] { background-position: -588px 0; }
+.pieboard[data-part="4"] { background-position: -784px 0; }
+.pieboard[data-part="5"] { background-position: -980px 0; }
+.pieboard[data-part="6"] { background-position: -1176px 0; }
+
+.w3-s1, .w3-s2 { color: #9aa8b8; }
+.w3-s3 { color: #c0ccd8; }
+.w3-s4 { color: #ffffff; }
+.w3-s5 { color: #f4ee9c; }
+.w3-s6 { color: #fff200; }
+.w3-hot { color: #ee6a50; }
+.pieboard[data-part="1"] .w3-s1, .pieboard[data-part="2"] .w3-s2, .pieboard[data-part="3"] .w3-s3, .pieboard[data-part="4"] .w3-s4, .pieboard[data-part="5"] .w3-s5, .pieboard[data-part="6"] :is(.w3-s6, .w3-hot) { color: #4a1c00; text-shadow: none; }
+.pieboard[data-part="1"] .w3-n1, .pieboard[data-part="2"] .w3-n2, .pieboard[data-part="3"] .w3-n3, .pieboard[data-part="4"] .w3-n4, .pieboard[data-part="5"] .w3-n5, .pieboard[data-part="6"] .w3-n6 { color: #ec1c24; }
+
+/* item signs: 10 red, 10 blue { background: url(itemicon_l.svg) no-repeat; }
+
+/* item signs: 10 red, 10 blue { background: url(itemicon_s.svg) no-repeat; }
+
+/* item signs: 10 red, 10 blue { background: url(itemicon_you.svg) no-repeat; }

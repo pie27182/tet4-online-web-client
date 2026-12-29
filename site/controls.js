@@ -2,10 +2,13 @@
 
 import { draw, drawing } from "./draw.js";
 
-export function setFont(element, { size, bold, name, color, mode, outline, format }) {
-    const { style } = element;
-    style.font = `${bold ? "bold " : ""}${size}px/${size}px ${
-        name.endsWith("체") ? "var(--fixed)" : "var(--wide)"}`;
+// The letters for changing text: from this size on, in the only size in which they are sharp.
+const LETTERS = [[24, "24px", "Galmuri"], [18, "20px", "Small, Galmuri9"], [13, "15px", "Big, Galmuri14"],
+                 [12, "12px", "Galmuri"], [0, "10px", "Small, Galmuri9"]];
+
+export function setFont(element, { size, bold, color, mode, outline, format }) {
+    const { style } = element, [, sharp, family] = LETTERS.find(([from]) => size >= from);
+    style.font = `${bold && family === "Galmuri" ? "bold " : ""}${sharp}/${size}px ${family}`;
     style.color = color;
     style.textAlign = ["left", "center", "right"][format & 3];
     if (mode === "Outline") {
@@ -79,18 +82,19 @@ export class ScrollBar {
 
 /** A bar with a thumb to pull. Its picture is full above and empty below. */
 export class SlideBar {
-    constructor({ size: [length], range: [, most] }, element, picture, thumb, [, , width, height]) {
-        const add = (address) => {
+    constructor({ size: [length], range: [, most], picture, thumb }, element, pack) {
+        const [, , width, height] = pack.files[thumb];
+        const add = (name, row) => {
             const part = document.createElement("div");
-            part.style.backgroundImage = `url(${address})`;
+            if (drawing(name)) draw(pack, name, part);
+            else part.style.background = `url(${pack.address(name)}) 0 ${-row * height}px no-repeat`;
+            part.dataset.part = row;
             part.style.height = `${height}px`;
             element.append(part);
             return part;
         };
-        const empty = add(picture);
-        empty.style.width = `${length}px`;
-        empty.style.backgroundPositionY = `${-height}px`;
-        Object.assign(this, { full: add(picture), thumb: add(thumb), way: length - width / 4, most });
+        add(picture, 1).style.width = `${length}px`;
+        Object.assign(this, { full: add(picture, 0), thumb: add(thumb, 0), way: length - width / 4, most });
         this.thumb.style.width = `${width / 4}px`;
         this.changed = () => {};
         element.style.height = `${height}px`;

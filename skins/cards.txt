@@ -1,2 +1,0 @@
-iconstandby.png card-ready 대기중
-iconongame.png card-playing 게임중

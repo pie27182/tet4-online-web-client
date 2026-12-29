@@ -5,10 +5,10 @@
 
 import { WORDS } from "./words.js";
 
-/** The name under which a picture is drawn, if it is: that of its file. */
+/** The name under which a picture is drawn, if it is: that of its file, or FOLDER-FILE if two have one name. */
 export function drawing(picture) {
-    const name = picture?.match(/([^/]*)\.\w+$/)[1].replaceAll(" ", "");
-    return name in WORDS ? name : undefined;
+    const [folder, name] = picture?.replaceAll(" ", "").match(/([^/]*)\/([^/]*)\.\w+$/)?.slice(1) ?? [];
+    return [`${folder}-${name}`, name].find((known) => known in WORDS);
 }
 
 /** Gives an element the look of a picture, with the words as text that can be selected. */
@@ -23,8 +23,17 @@ export function draw(pack, picture, element) {
         span.style.left = `${x}px`;
         span.style.top = `${y}px`;
         span.textContent = words;
+        if (words.includes("|")) span.parts = words.split("|");
         return span;
     }));
+    if (element.firstElementChild?.parts) show(element, 0);
+}
+
+/** The words for one part of a picture, such as a digit; data-words is for a second layer in CSS. */
+export function show(element, part) {
+    for (const span of element.children) {
+        if (span.parts) span.dataset.words = span.textContent = span.parts[part] ?? "";
+    }
 }
 
 // Pulling the mouse over a button's words selects them: that is no click.
@@ -54,7 +63,7 @@ for (const kind of ["click", "dblclick", "contextmenu", "wheel"]) {
 let pulled, from, pressed, mouse;
 document.addEventListener("pointerdown", ({ target, button, clientX }) => {
     pressed = mouse = clientX;
-    pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span, #game .face span");
+    pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span");
     from = null;
 }, true);
 document.addEventListener("pointermove", ({ clientX }) => { mouse = clientX; hold(); }, true);

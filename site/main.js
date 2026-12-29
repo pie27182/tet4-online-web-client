@@ -1,6 +1,7 @@
 // From the sign-in to a channel's lobby.
 
 import { loadMessages, pack, unpack } from "./codec.js";
+import { openKeys } from "./keys-window.js";
 import { Lobby } from "./lobby.js";
 import { Connection, ask } from "./net.js";
 import { loadPack } from "./screen.js";
@@ -19,6 +20,8 @@ const tell = (form, text) => form.querySelector("output").textContent = text;
 
 const files = Promise.all([loadPack("lobby"), loadMessages("messages.txt")]);     // while one types
 files.catch(() => {});                              // the sign-in tells of it
+
+document.querySelector("#entry-keys").onclick = openKeys;
 
 account.querySelector("[type=button]").onclick = () => {
     const { dataset, elements } = account, login = dataset.op !== "login";

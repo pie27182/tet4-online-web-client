@@ -1,0 +1,76 @@
+/* The page's own windows, in the lobby's colours: the sign-in, the nickname, the keys. */
+[data-op=login] .register, [data-op=register] .login { display: none !important; }
+#entry {
+    width: 100vw; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 18px;
+    overflow: auto; background: linear-gradient(#1b2c5e, #2460b8);
+}
+#entry .mosaic {
+    position: absolute; pointer-events: none; width: 100%; height: 100%; opacity: .7;
+    -webkit-mask-image: linear-gradient(black, #0006); mask-image: linear-gradient(black, #0006);
+}
+#entry .logo {
+    position: relative; width: 156px; height: 103px; background: url(game/logo.webp);
+    clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
+}
+#entry-keys { position: relative; }
+
+/* A bright rim with a glossy title, and a dark panel in it, as the lobby's list of rooms */
+.window {
+    position: relative; box-sizing: border-box; width: 340px; padding: 50px 24px 20px; border-radius: 8px;
+    background:
+        linear-gradient(#0d2347, #15356b) 6px 32px / calc(100% - 12px) calc(100% - 38px) no-repeat,
+        linear-gradient(#7cc4ff, #4b9bee 2px, #3b85dc 15px, #2f74cc 16px, #2a68c0 32px, #2a62b8);
+    box-shadow: 0 0 0 1px #0a1c40, inset 0 0 0 1px #8fccff66, 0 8px 20px #0008;
+    font: 12px/18px Galmuri; color: #a9cdf5;
+}
+.window h1 {
+    position: absolute; left: 14px; top: 9px; margin: 0;
+    font: bold 12px/16px Galmuri; color: white; text-shadow: 0 1px 1px #0009;
+}
+.window > label { display: grid; gap: 4px; margin-bottom: 12px; }
+.window p { display: flex; gap: 16px; margin: 0 0 12px; }
+.window input:not([type=radio]) {
+    box-sizing: border-box; min-width: 0; height: 30px; padding: 0 9px; border: 0; border-radius: 4px;
+    background: #091a38; box-shadow: inset 0 0 0 1px #2f62ab, inset 0 2px 4px #0008;
+    font: 12px Galmuri; color: white; outline: none;
+}
+.window input:not([type=radio]):focus { box-shadow: inset 0 0 0 1px #4fd0ff, 0 0 6px #35aaff99; }
+.window input[type=radio] { vertical-align: -2px; margin: 0 4px 0 0; accent-color: #2bb4e8; }
+.window input:-webkit-autofill { -webkit-text-fill-color: white; box-shadow: inset 0 0 0 1px #2f62ab, inset 0 0 0 40px #091a38; }
+.window small { font: 12px/16px Galmuri; color: #7fa5d6; }
+.window output { display: block; color: #ffd44a; }
+.window output:empty { display: none; }
+.window footer { display: flex; gap: 8px; margin-top: 16px; }
+
+.window-button {
+    flex: 1; height: 32px; padding: 0 14px; border: 0; border-radius: 5px; white-space: nowrap; cursor: pointer;
+    background: linear-gradient(#5b90e4, #3f74cf 50%, #2f61bd 51%, #3a6fcb);
+    box-shadow: 0 0 0 1px #0d254f, inset 0 0 0 1px #a4c8ff55, 0 2px 2px #0006;
+    font: bold 12px Galmuri; color: white; text-shadow: 0 1px 1px #0009;
+}
+.window-button.main { background: linear-gradient(#4fd4f4, #22a9d8 50%, #1392c4 51%, #25aeda); }
+.window-button:hover { filter: brightness(1.12); }
+.window-button:active { filter: brightness(.92); translate: 0 1px; }
+:is(.window-button, .key):focus-visible { outline: 1px solid #ffd44a; outline-offset: 2px; }
+[inert] .window-button { filter: grayscale(.8); }
+
+/* The keys and speeds */
+dialog { padding: 2px; border: 0; background: none; overflow: visible; }
+dialog::backdrop { background: #06102499; }
+.keys-window { width: 470px; }
+.keys-window > small { display: block; margin-bottom: 10px; }
+.key-row { display: grid; grid-template-columns: 110px repeat(3, 1fr); gap: 5px; margin-bottom: 5px; align-items: center; }
+.key {
+    height: 25px; border: 0; border-radius: 4px; padding: 0; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(#24508f, #1b3f77); box-shadow: inset 0 0 0 1px #3f79c6; font: 12px Galmuri; color: white;
+}
+.key:hover { background: linear-gradient(#2f64ad, #234e91); }
+.key.waiting { background: #ffd44a; color: #3a2a00; box-shadow: none; }
+.window > .speed-row { grid-template-columns: 110px 72px 1fr; min-height: 25px; gap: 5px; margin: 0 0 5px; align-items: center; }
+.key-row + .speed-row { margin-top: 12px; }
+.keys-window .speed-row input { height: 25px; }
+
+/* Those in the game's own screens */
+#game .own-keys { height: 22px; left: 131px; top: 36px; width: 82px; padding: 0; }
+#game .top-button { top: 8px; width: 47px; height: 21px; padding: 0; cursor: pointer; }
+#game .top-button span { left: 0; width: 100%; top: 5px; text-align: center; }
