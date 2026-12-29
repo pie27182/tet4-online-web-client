@@ -248,8 +248,9 @@ export class Room {
         if (joined) {
             this.share(seat);
             if (this.isHost) {
+                // Tet4 sends the current map even to someone joining an active round (0x574050).
+                this.sendMap();
                 this.send("Room_OrderTypeRoomInfoTetris", { seat, _1: this.inGame ? 2 : 0 });
-                if (!this.inGame) this.chooseMap(this.mapPlace);
             }
         }
         this.say(ENTERED, member.member);
@@ -492,8 +493,13 @@ export class Room {
     chooseMap(place) {
         if (!this.isHost || this.inGame || this.starting) return;
         const count = RANDOM_MAPS.length + this.maps.length;
-        place = this.mapPlace = (place + count) % count;
-        this.screen.tile("map_wnd_title_noitem", place);
+        this.mapPlace = (place + count) % count;
+        this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        this.sendMap();
+    }
+
+    sendMap() {
+        const place = this.mapPlace;
         this.send("Room_OrderTypeMapSetTetrisToS",
                   { place, random: place < RANDOM_MAPS.length ? place : 0, _3: 1 });
     }
