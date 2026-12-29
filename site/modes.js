@@ -114,6 +114,30 @@ export function placesRace(entries, teamMode = false) {
     return judgePlaces(converted, teamMode);
 }
 
+/** Race::vf74's pair test: hi >= 0 and either hi > 0 or lo >= 0xffff. */
+export function racePairValid(pair) {
+    if (!pair) return true;                 // no judge entry still has the default (0xffff, 0)
+    const [lo, hi] = pair;
+    return hi > 0 || hi === 0 && lo >= 0xffff;
+}
+
+/** CTetMainBody_Race::vf74 (0x58a960): live places, including the judge pairs. */
+export function raceLiveRanks(entries) {
+    let playing = 0;
+    for (const entry of entries) if (entry.playing) playing++;
+    const valid = entries.map((entry) => racePairValid(entry.pair));
+    return entries.map((entry, at) => {
+        let liveRank = 1;
+        if (valid[at]) {
+            for (let other = 0; other < entries.length; other++) {
+                if (!entries[other].playing || !valid[other] || other === at) continue;
+                if ((entries[other].remaining ?? 0) < (entry.remaining ?? 0)) liveRank++;
+            }
+        }
+        return { ...entry, liveRank, playingCount: playing };
+    });
+}
+
 /** judge::PlacesPainting (0x56ce70). Entries have pair and rank (+0x978). */
 export function placesPainting(entries, teamMode = false) {
     if (!entries.some(({ pair }) => isTop(pair))) return judgePlaces(entries, teamMode);

@@ -5,8 +5,8 @@ import {
     SurvivalTimer, TARGET_CELLS, chooseLineUpVariant, countTargets, gageInfoFields, gageSeat,
     generatePatternSlot, iAmClearFields, isTargetCell, judgePlaces, lineUpFields, paintingBetter,
     paintingCanEnd, paintingPercent, paintingRank, paintingStats, parseGageInfo, patternRows,
-    placesPainting, placesRace, raceBarValue, raceMarkerY, skipCountFields, survivalThreshold,
-    targetsInRows,
+    placesPainting, placesRace, raceBarValue, raceLiveRanks, raceMarkerY, racePairValid,
+    skipCountFields, survivalThreshold, targetsInRows,
 } from "../site/modes.js";
 import { Field, Piece, cellsOf } from "../site/rules.js";
 import { Play } from "../site/play.js";
@@ -91,6 +91,30 @@ test("PlacesRace and PlacesPainting convert the special pairs like the client", 
     // without a finished pair it is the plain Places
     const plain = placesRace([{ name: "a", pair: [0xffff, 0], rank: 1, remaining: 9 }]);
     assert.equal(plain[0].place, 0);
+});
+
+test("Race live ranks compare playing players whose judge pairs are valid", () => {
+    // During a race every pair is (0xffff, 0): fewer blocks left is a better place.
+    const rows = raceLiveRanks([
+        { name: "me", remaining: 30, playing: true, pair: [0xffff, 0] },
+        { name: "ahead", remaining: 10, playing: true, pair: [0xffff, 0] },
+        { name: "equal", remaining: 30, playing: true, pair: [0xffff, 0] },
+        { name: "out", remaining: 0, playing: false, pair: [0xffff, 0] },
+    ]);
+    assert.deepEqual(rows.map(({ liveRank }) => liveRank), [2, 1, 2, 1]);
+    assert.equal(rows[0].playingCount, 3);
+    // A pair below 0xffff (for example 12 - rank after PlacesRace) is not compared.
+    const converted = raceLiveRanks([
+        { name: "me", remaining: 50, playing: true, pair: [0x10, 0] },
+        { name: "other", remaining: 1, playing: true, pair: [0xffff, 0] },
+    ]);
+    assert.equal(converted[0].liveRank, 1);
+    assert.equal(converted[1].liveRank, 1);
+    assert.equal(racePairValid([0xffff, 0]), true);
+    assert.equal(racePairValid([0x10000, 0]), true);
+    assert.equal(racePairValid([0x10, 0]), false);
+    assert.equal(racePairValid([0, -1]), false);
+    assert.equal(racePairValid(undefined), true);
 });
 
 test("Survival slots keep the original heights, periods, flags and variants", () => {

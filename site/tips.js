@@ -1,6 +1,6 @@
 import { t } from "./language.js";
 
-// The tips beside the field; painting has its own, not written yet. The original has them as pictures; here they are text.
+// The tips beside the field. The original has them as pictures; here they are text.
 // *blue*, _pink_, ^white and larger^.
 
 const TIPS = [
@@ -30,14 +30,21 @@ const SINGLE_TIPS = [
     "*테트리스 또는 T-스핀*을\n연속으로 하면 50%의\n추가 점수를 획득할 수 있습니다.",
     "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
 ];
+// The third part of tip_text.hsv: pages shown in Painting (쉐도우모드용팁).
+const PAINTING_TIPS = [
+    "회색으로 가려진 맵을 *완벽하게*\n보다 *빨리* 채우는 사람이\n승리합니다.",
+    "원하지 않는 테트리미노가\n나왔을 경우 *Shift키*를 눌러\n스킵 할 수 있습니다.",
+    "페인팅 모드의 게임 한판당\n제한 시간은 *3분* 입니다.",
+    "지금의 달성률을 유지하고,\n게임 결과를 기다리려면\n*그만하기* 버튼(또는 F1)을 누르세요.",
+];
 const NEXT = 3300, AFTER_CLICK = 5000;      // milliseconds, from the client (0x40e5f0)
 const MARKS = { "*": "blue", "_": "pink", "^": "large" };
 
 export class Tips {
-    /** `alone`: the pages of Single Mode (tip_text.hsv, part 1). */
+    /** `alone`: the pages of Single Mode (tip_text.hsv, part 1); `"painting"`: part 3. */
     constructor(screen, alone) {
         this.screen = screen;
-        this.tips = alone ? SINGLE_TIPS : TIPS;
+        this.tips = alone === "painting" ? PAINTING_TIPS : alone ? SINGLE_TIPS : TIPS;
         this.element = screen.get("hsv_tip");
         this.element.classList.add("tips");
         this.element.hidden = false;

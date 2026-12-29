@@ -12,7 +12,7 @@ import {
     SHADOW_DELAY, SHADOW_PRACTICE_LIMIT, SHADOW_TIME_LIMIT, SurvivalPatterns, SurvivalTimer,
     chooseLineUpVariant, countTargets, gageInfoFields, gageSeat, iAmClearFields, isTargetCell,
     lineUpFields, paintingCanEnd, paintingPercent, paintingStatsOfField, parseGageInfo,
-    patternRows, shadowEndFields, skipCountFields,
+    patternRows, raceLiveRanks, shadowEndFields, skipCountFields,
 } from "./modes.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
@@ -134,7 +134,7 @@ export class Room {
     }
 
     makeTips() {
-        return new Tips(this.screen);
+        return new Tips(this.screen, this.modeLetter === "H" ? "painting" : false);
     }
 
     close() {
@@ -1332,6 +1332,7 @@ export class Room {
             member.raceFinished = false;
             member.finishAt = 0;
             member.liveRank = 0;
+            member.racePair = [0xffff, 0];
         }
         this.race = {
             goal, teamMode, total: this.me?.raceGoal ?? goal,
@@ -1496,30 +1497,37 @@ export class Room {
         }
     }
 
+    /** CTetMainBody_Race::vf74 (0x58a960): judge pairs decide who is compared, and every
+        participant whose place changes makes its rank sound. */
     updateRaceRanks(initial = false) {
         const { race, me } = this;
         if (!race || !me) return;
         const players = (this.participants ?? [me]).filter(Boolean);
-        const playing = this.practising ? players
-            : players.filter((one) => one.state === PLAYING);
+        const entries = players.map((member) => ({
+            member,
+            pair: member.racePair,
+            remaining: member.remaining ?? 0,
+            playing: this.practising || member.state === PLAYING,
+            old: member.liveRank ?? 1,
+        }));
+        const ranked = raceLiveRanks(entries);
+        const playingCount = ranked[0]?.playingCount ?? 0;
         let myOld = me.liveRank ?? 1;
-        for (const member of playing) {
-            const remaining = member.remaining ?? 0;
-            member.liveRank = 1 + playing.filter(
-                (other) => other !== member && (other.remaining ?? 0) < remaining).length;
+        for (const { member, liveRank, old } of ranked) {
+            member.liveRank = liveRank;
+            if (initial || liveRank === old) continue;
+            if (liveRank < old) sound(liveRank === 1 ? "RmRankup" : "RmRankup2");
+            else sound(liveRank === playingCount ? "RmRankdn2" : "RmRankdn");
         }
-        if (!playing.includes(me)) return;
-        if (initial) { this.playMyList(me.liveRank ?? 1); return; }
-        const rank = me.liveRank;
-        if (rank !== myOld) {
-            if (rank < myOld) sound(rank === 1 ? "RmRankup" : "RmRankup2");
-            else sound(rank === playing.length ? "RmRankdn2" : "RmRankdn");
-            this.playMyList(rank);
+        if (initial) {
+            if (players.includes(me)) this.playMyList(me.liveRank ?? 1);
+            return;
         }
-        if (!race.alerted && playing.length > 1) {
+        if (me.liveRank !== myOld) this.playMyList(me.liveRank);
+        if (!race.alerted && playingCount > 1) {
             const total = race.total || 0;
-            if (total > 0 && playing.some((one) => one !== me && one.liveRank === 1
-                    && (one.remaining ?? total) * 100 / total < 20)) {
+            if (total > 0 && ranked.some(({ member, liveRank }) => member !== me && liveRank === 1
+                    && Math.trunc((member.remaining ?? total) * 100 / total) < 20)) {
                 race.alerted = true;
                 sound("RmGoalAlert");
             }
@@ -1645,7 +1653,10 @@ export class Room {
             if (!this.inGame) return;
             const { seat, _0: cleared, _2: flag } = message;
             const member = this.members[seat];
-            if (member) { member.raceFinished = true; member.finishAt = this.time; }
+            if (member) {
+                member.raceFinished = true; member.finishAt = this.time;
+                member.racePair = [0x10000, 0];
+            }
             if (this.race) Object.assign(this.race, { seat, f0: cleared, f2: flag });
             if (!this.race || this.race.somebody) return;
             this.race.somebody = true;
