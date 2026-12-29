@@ -14,24 +14,27 @@ const TIPS = [
     "*아이템*은 ~ 키를 누를때마다\n_공격형_과 *수비형*에 따라\n자동으로 적절하게 사용됩니다.",
     "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
 ];
+const FOR_ROOMS = [4, 7, 8, 9];             // maps and items
 const NEXT = 3300, AFTER_CLICK = 5000;      // milliseconds, from the client (0x40e5f0)
 const MARKS = { "*": "blue", "_": "pink", "^": "large" };
 
 export class Tips {
-    constructor(screen) {
+    /** `alone`: without those for rooms. */
+    constructor(screen, alone) {
         this.screen = screen;
+        this.tips = alone ? TIPS.filter((_, at) => !FOR_ROOMS.includes(at)) : TIPS;
         this.element = screen.get("hsv_tip");
         this.element.classList.add("tips");
         this.element.hidden = false;
         screen.click("tip_arrow_left", () => this.show(this.shown - 1, AFTER_CLICK));
         screen.click("tip_arrow_right", () => this.show(this.shown + 1, AFTER_CLICK));
-        this.show(Math.floor(Math.random() * TIPS.length));
+        this.show(Math.floor(Math.random() * this.tips.length));
     }
 
     show(number, time = NEXT) {
-        const { length } = TIPS;
+        const { length } = this.tips;
         this.shown = (number + length) % length;
-        this.element.replaceChildren(...TIPS[this.shown].split(/([*_^][^*_^]+[*_^])/).map((text) => {
+        this.element.replaceChildren(...this.tips[this.shown].split(/([*_^][^*_^]+[*_^])/).map((text) => {
             const span = document.createElement("span");
             span.className = MARKS[text[0]] ?? "";
             span.textContent = MARKS[text[0]] ? text.slice(1, -1) : text;

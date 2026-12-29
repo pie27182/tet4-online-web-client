@@ -7,6 +7,7 @@ import { openKeys } from "./keys-window.js";
 import { RANDOM_NAMES } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
+import { Single } from "./single.js";
 import { Screen, loadPack } from "./screen.js";
 import { playMusic } from "./sound.js";
 
@@ -73,6 +74,7 @@ export class Lobby {
             },
             Channel_OrderTypeGetMemberInfoTetrisToC: ({ profile: own, titles }) => {
                 this.titles = new Map(titles.items.map(({ code, name }) => [code, name]));
+                this.records = own.single_modes;
                 profile(own);
                 this.drawOwn();
             },
@@ -372,14 +374,26 @@ export class Lobby {
         const reply = await this.channel.ask(name, values, answer);
         this.going = false;
         if (reply.result) this.dialogs.say(reply.error || this.pack.texts[NOT_IN]);
+        else if (!reply.room) await this.enterRoom(new Single(await loadPack("single"), this), reply);
         else {
             const { room, title, options, limit } = { ...values, ...reply };
             if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
-            this.room = new Room(await this.roomPack, this);
-            if (!await this.room.enter(reply)) return;
-            this.screen.element.hidden = true;
-            this.screen.element.after(this.room.screen.element);
+            await this.enterRoom(new Room(await this.roomPack, this), reply);
         }
+    }
+
+    async enterRoom(room, reply) {
+        this.room = room;
+        if (!await room.enter(reply)) return;
+        this.screen.element.hidden = true;
+        this.screen.element.after(room.screen.element);
+    }
+
+    /** Single Mode is a room of its own, with the number 0. */
+    playAlone() {
+        const values = { member: this.name, options: SINGLE, ...CHANNEL };
+        this.channel.send("Room_OrderTypeAutoEnterSingleModeRoomTetrisToS", values);
+        this.go("Channel_CreateRoomToS", { ...values, options: "", limit: 1 }, "Channel_CreateRoomToC");
     }
 
     /** The player has left the room. */
@@ -590,6 +604,7 @@ export class Lobby {
                 : ("NYRS".indexOf(options[0]) - first + 4) % 4);
         });
         screen.click("ch_ChannelCreateRoomBut", () => this.create());
+        screen.click("ch_ChannelSingleMode", () => this.playAlone());
         screen.click("ch_ChannelDiretConnetBut", () => this.quickJoin());
         screen.click("ch_ChannelOption", () => dialogs.quickJoinOptions());
         screen.click("ch_RoomInfo_Exit", () => this.select(null));
@@ -630,6 +645,7 @@ export class Lobby {
 
 const BESIDE_SOUND = ["ch_MainFrame_NickChange", "ch_MainFrame_TP", "ch_MainFrame_HappyCube"];
 const [SOUND_LEFT, TOP_WIDTH] = [831, 53];
+const SINGLE = "N000S";                     // the options of the room of Single Mode
 const SCROLL = 5;                           // steps of the bar for a row of rooms
 const ROW = [332, 98];                      // the size of a room in the list
 const ROOM_ROW = /^ch_(Channel_RoomList1_|Icon_|ChannelRoomNumber|SelectedRoom)/;

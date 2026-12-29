@@ -9,7 +9,7 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
 
 See [look/README.md](look/README.md) for the conversion and comparison steps. Keep replacing groups of simple
 controls and labels. Check every state against the local files, including disabled and checked.
-Remaining work includes the less common dialogs, results, shop, single player and animated text.
+Remaining work includes the less common dialogs, results, shop and animated text.
 
 ## 1. Loose ends of rooms and the ordinary game
 
@@ -56,11 +56,8 @@ Remaining work includes the less common dialogs, results, shop, single player an
 
 ## 6. Single Mode
 
-- The screens are in `single.pack`. Messages `Room_OrderTypeAutoEnterSingleModeRoomTetris*`,
-  `Room_OrderTypeSingleMode*`; the server's part is done and in PROTOCOL.md. `Play` can be used as it
-  is; points by kind of clear 0–15: 100, 300, 500, 800, 1200, 800,
-  1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0, times level + 1; + combo · 50 · (level + 1); + 2 for
-  each row of a hard drop (0x57da90).
+- It works (`single.js`). Not shown: the scores that fly up at a clear, the tips that only this mode has, and
+  the limit of 500 games before Ultra, which the server does not set.
 
 ## 7. Under the hood
 
