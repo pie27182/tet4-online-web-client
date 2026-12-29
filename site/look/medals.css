@@ -1,0 +1,6 @@
+/* The medals of the grades: strips of 26, made by look/medals.py. --part is the grade. */
+.levelicon { background: url(medals/levelicon.svg) calc(var(--part, 0) * -75px) 0 no-repeat; }
+.emblemlevel_l { background: url(medals/emblemlevel_l.svg) calc(var(--part, 0) * -80px) 0 no-repeat; }
+.emblemlevel_s { background: url(medals/emblemlevel_s.svg) calc(var(--part, 0) * -48px) 0 no-repeat; }
+.images-iconlevelmini { background: url(medals/images-iconlevelmini.svg) calc(var(--part, 0) * -36px) 0 no-repeat; }
+.iconlevelmini { background: url(medals/iconlevelmini.svg) calc(var(--part, 0) * -18px) 0 no-repeat; }

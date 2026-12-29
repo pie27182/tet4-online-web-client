@@ -2,10 +2,13 @@
 
 import { draw, drawing } from "./draw.js";
 
-export function setFont(element, { size, bold, name, color, mode, outline, format }) {
-    const { style } = element;
-    style.font = `${bold ? "bold " : ""}${size}px/${size}px ${
-        name.endsWith("체") ? "var(--fixed)" : "var(--wide)"}`;
+// The letters for changing text: from this size on, in the only size in which they are sharp.
+const LETTERS = [[24, "24px", "Galmuri"], [18, "20px", "Small, Galmuri9"], [13, "15px", "Big, Galmuri14"],
+                 [12, "12px", "Galmuri"], [0, "10px", "Small, Galmuri9"]];
+
+export function setFont(element, { size, bold, color, mode, outline, format }) {
+    const { style } = element, [, sharp, family] = LETTERS.find(([from]) => size >= from);
+    style.font = `${bold && family === "Galmuri" ? "bold " : ""}${sharp}/${size}px ${family}`;
     style.color = color;
     style.textAlign = ["left", "center", "right"][format & 3];
     if (mode === "Outline") {

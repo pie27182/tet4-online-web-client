@@ -1,4 +1,4 @@
-Galmuri11, Galmuri11-Bold and GalmuriMono11; Tiny, Small and Big, which are Galmuri7, 9 and 14 with
+Galmuri9, Galmuri11, Galmuri11-Bold and Galmuri14; Tiny, Small and Big, which are Galmuri7, 9 and 14 with
 fewer letters (look/font.py makes them):
 Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
 

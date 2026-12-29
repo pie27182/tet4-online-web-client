@@ -92,6 +92,7 @@ export class Screen {
         const { element, size, split = [1, 1] } = this.items[name];
         if (Number(element.dataset.part) === Math.floor(index)) return;
         element.dataset.part = Math.floor(index);
+        element.style.setProperty("--part", Math.floor(index));
         if (element.classList.contains("drawn")) show(element, Math.floor(index));
         else element.style.backgroundPosition =
             `${-size[0] * (index % split[0])}px ${-size[1] * Math.floor(index / split[0])}px`;

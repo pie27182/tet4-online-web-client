@@ -951,4 +951,10 @@ export const WORDS = {
         [": 아이템 무작위 사용", 38, 7, "r2-p23 small"], ["T", 138, 7, "r2-p23 r2-name small"],
         [": 아이템 삭제", 144, 7, "r2-p23 small"], ["Tab", 30, 22, "r2-p23 r2-name strong"],
         [": 아이템 순서 바꾸기", 53, 22, "r2-p23 plain"]],
+    // look/medals.css
+    levelicon: [],
+    emblemlevel_l: [],
+    emblemlevel_s: [],
+    "images-iconlevelmini": [],
+    iconlevelmini: [],
 };
