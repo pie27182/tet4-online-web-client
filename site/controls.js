@@ -4,12 +4,13 @@ import { draw, drawing } from "./draw.js";
 import { write } from "./language.js";
 
 // The letters for changing text: from this size on, in the only size in which they are sharp.
-const LETTERS = [[24, "24px", "Galmuri"], [18, "20px", "Small, Galmuri9"], [13, "15px", "Big, Galmuri14"],
-                 [12, "12px", "Galmuri"], [0, "10px", "Small, Galmuri9"]];
+const LETTERS = [[24, "24px", "Mona"], [13, "16px", "Big"],
+                 [12, "12px", "Mona"], [0, "10px", "Small"]];
 
 export function setFont(element, { size, bold, color, mode, outline, format }) {
     const { style } = element, [, sharp, family] = LETTERS.find(([from]) => size >= from);
-    style.font = `${bold && family === "Galmuri" ? "bold " : ""}${sharp}/${size}px ${family}`;
+    style.font = `${bold && family === "Mona" ? "bold " : ""}${sharp}/${size}px ${family}`;
+    style.wordSpacing = family === "Small" ? "2px" : "";        // texts of the client leave room by spaces of its font
     style.color = color;
     style.textAlign = ["left", "center", "right"][format & 3];
     if (mode === "Outline") {

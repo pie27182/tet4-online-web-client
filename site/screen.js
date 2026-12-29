@@ -150,11 +150,11 @@ function picture(item, element) {
 
 /** Pictures side by side: normal, disabled, under the mouse, pressed; then the same checked. */
 const strip = (count) => function (item, element) {
-    if (drawing(item.picture)) return draw(this.pack, item.picture, element);
     if (!(item.picture in this.pack.files)) return;
     const [, , width, height] = this.pack.files[item.picture];
-    element.style.setProperty("--picture", `url(${this.pack.address(item.picture)})`);
     element.style.setProperty("--width", `${width / count}px`);
+    if (drawing(item.picture)) return draw(this.pack, item.picture, element);
+    element.style.setProperty("--picture", `url(${this.pack.address(item.picture)})`);
     element.style.setProperty("--height", `${height}px`);
     element.classList.add("press");
 };

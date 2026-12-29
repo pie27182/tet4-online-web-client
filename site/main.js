@@ -1,5 +1,6 @@
 // From the sign-in to a channel's lobby.
 
+import { loadBlocks } from "./blocks.js";
 import { loadMessages, pack, unpack } from "./codec.js";
 import { openKeys } from "./keys-window.js";
 import { loadLetters } from "./language.js";
@@ -19,10 +20,10 @@ const ERRORS = {
 const game = document.querySelector("#game"), { account, nickname } = document.forms;
 const tell = (form, text) => form.querySelector("output").textContent = text;
 
-const files = Promise.all([loadPack("lobby"), loadMessages("messages.txt"), loadLetters()]);     // while one types
+const files = Promise.all([loadPack("lobby"), loadMessages("messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
 
-document.querySelector("#entry-keys").onclick = openKeys;
+document.querySelector("#entry-keys").onclick = () => openKeys({ english: true });
 
 account.querySelector("[type=button]").onclick = () => {
     const { dataset, elements } = account, login = dataset.op !== "login";

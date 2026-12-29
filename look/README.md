@@ -16,7 +16,7 @@ is the whole way, so that anyone can go on with it.
 
 ## Set up, once
 
-    python3 -m pip install pillow numpy fonttools brotli
+    python3 -m pip install pillow numpy
     npm install --prefix look playwright && npx --prefix look playwright install chromium
     python3 look/index.py /path/to/the/game      # look/orig/*.png and look/index.json, which git ignores
 
@@ -32,9 +32,13 @@ is the whole way, so that anyone can go on with it.
    Digits and other strips whose parts differ by their words: `["0|1|2|3|4|5|6|7|8|9", x, y, class]`, one per part.
    For a gradient in letters that also have a shadow, `span::after { content: attr(data-words); }` lies over them with
    `-webkit-background-clip: text`.
-   Leave the letters themselves alone: `node look/type.mjs AREA` sets every word in one of the page's six letters, in place,
-   and takes sizes, widths and shadows out of the area's rules. Run it once for an area, after `look/add.mjs`.
-6. If there are new letters: `python3 look/font.py FOLDER-OF-FONTS`. Then `python3 convert.py /path/to/the/game`.
+   Letters: two pixel fonts in the only sizes in which they are sharp. `strong` (Mona 12, bold) on buttons and titles,
+   `plain` (12) for text, `small` (Mona 10), `big` (NeoDunggeunmo 16) on large buttons. Neighbours have the same size, and
+   the middle of a word is where the original's is. Its colour, outline and glow, measured in the original, are in
+   `site/look/letters.css`: `--ink`, `--edge`, `--ring`.
+   A small sign, a logo or a figure is not drawn: `["", x, y, "piece", width, height]` shows that piece of the original's
+   picture, in all states of a button. Pictures without words, or with Latin ones only, have no entry: they are shown whole.
+6. `python3 convert.py /path/to/the/game`.
 7. `node look/check.mjs site NAME` compares what the site has now. Then look at the screen itself, click it, and
    play a round with two accounts.
 
@@ -64,8 +68,6 @@ layers of the example or of another picture unless the numbers say that they are
     python3 zoom.py OUT.png 4 3 NAME.png:0/4 …     look at originals enlarged (4 times, 3 in a row; :cell/cells; @x0,y0,x1,y1)
     node check.mjs work/X NAME …                          draws and compares: numbers, and work/X/check/NAME.png
     python3 view.py work/X NAME …                         several of these on one sheet work/X/view.png: original | drawn | difference x 6
-    node polish.mjs work/X NAME 0,2 [SECONDS]             fits colours, px and % of the ground's rules for these states to the original
-    node words.mjs work/X NAME [STATE]                    fits place, size, weight, spacing, colours and shadows of the words
     node dump.mjs work/X NAME STATE x0,y0,x1,y1           pixels of a piece, the original's and yours
 
 zoom.py takes file names of the game: a name in your list may have had capitals or blanks; small letters are fine.
@@ -78,18 +80,14 @@ zoom.py takes file names of the game: a name in your list may have had capitals 
    a hard edge (`#1d9bd6 19px, #1f84b8 19px`). Inner shadow: `box-shadow: inset 0 0 4px #003c7853`. Border and rims: `border`,
    `box-shadow: 0 0 0 1px …, inset 0 0 0 1px …`. See-through colours as #rrggbbaa; layers add up, what lies below shines through.
    A fine repeated pattern: `repeating-linear-gradient` or two gradients with `background-size`. Slanted light: a gradient with an angle.
-3. `check.mjs`. If the structure is right, `polish.mjs` for the numbers (each state has its own run), then check again and look.
+3. `check.mjs`. Then look.
    Good is: ground mean at most 1.5 and "over 24" at most 0.5 %, shown as GOOD. Up to 2.5 is acceptable if the rest is only corners,
-   fine noise or a drawn shape. If polish does not help, the structure is wrong: look at the difference picture and the worst rows.
+   fine noise or a drawn shape. If not, the structure is wrong: look at the difference picture and the worst rows.
 4. Words: read them letter by letter from the enlarged picture; write exactly these (Korean stays Korean; keep blanks between letters
-   as in 상 점). Place = upper left corner of the text, about 1–2 px above the letters. Size: about 1.12 times the height of the
-   letters. Two kinds of letters exist: smooth ones (font `Caption`, the default; weights 100–900) and pixel letters without any
-   smoothing, one pixel thin or doubled when bold: `font: 12px/1 Galmuri` or `font: bold 12px/1 Galmuri`. Then run `words.mjs` once,
-   after the ground is good; look at the result. Words have the same size and place in all states unless the original moves them:
+   as in 상 점). Place = upper left corner of the text, about 1–2 px above the letters.
+   Words have the same size and place in all states unless the original moves them:
    when pressed they usually go 1 px down: `.NAME:active span { translate: 0 1px; }`. Compare cell 0 and 3.
    Text colour of the states: `.NAME:disabled span { color: … }`.
-   WIDTH: many of the original's letters are narrow. words.mjs fits their width, too (`scale: .87 1`, from the left end). Never leave
-   words wider or narrower than the original: first and last letter have to end at the same pixels as in the original picture.
    A paragraph: one entry per line; words of another colour inside a line are an entry of their own with a class.
 5. Signs (arrows, crosses, icons): an entry `["", x, y, "close"]` and a rule for the class. Shape: `clip-path: polygon(…)` or
    `clip-path: path("…")`, or some `linear-gradient`s; see `.play` in base.css: the element is the shadow, `::before` the shape in the

@@ -40,17 +40,14 @@ PACKS = {
 }
 GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
+BLOCKS = {22: "main", 16: "next_16", 12: "next_10", 10: "sub"}               # by the size of a cell
 SKIPPED = {
     "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
-    "tet4/images/mino_main.png", "tet4/images/mino_sub.png",            # painted by site/blocks.js
-    "tet4/images/mino_next_10.png", "tet4/images/mino_next_16.png",
+    *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
     "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
-    "tet4/tet4channel/images/etc/test_ad.gif",                          # the animated lobby ad
     "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
-WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
-           "shop_bg.png", "myitem_bg.png"}
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -61,7 +58,9 @@ def drawn_by_the_page() -> set[str]:
     look = "".join(path.read_text("utf-8") for path in (SITE / "look").glob("*.css"))
     look = re.sub(r"\\3(\d) ", r"\1", look)               # names that begin with a digit
     pieces = re.findall(r"([^{}]*){[^{}]*var\(--picture\)", look)
-    return KNOWN - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
+    words = re.findall(r'^    "?([\w-]+)"?: (\[.*?\]\]),?$', (SITE / "words.js").read_text("utf-8"), re.M | re.S)
+    return KNOWN - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)} \
+        - {name for name, entry in words if '"piece' in entry}
 
 
 def drawn_name(path: str) -> str:
@@ -93,6 +92,9 @@ def main() -> None:
             ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120))):
         with Image.open(game[path]) as image:
             image.crop(frame).save(out / f"{name}.webp", lossless=True)
+    for size, name in BLOCKS.items():
+        with Image.open(game[f"tet4/images/mino_{name}.png"]) as image:
+            image.save(out / f"blocks-{size}.webp", lossless=True)
     if "common/images/tet4.ico" in game:
         (out / "tet4.ico").write_bytes(game["common/images/tet4.ico"].read_bytes())
     with ProcessPoolExecutor() as pool:
@@ -368,9 +370,12 @@ def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
         return data, *image.size
     opaque = image.format == "BMP" or image.mode == "RGB"
     image = image.convert("RGBA")
-    if Path(path).name in WINDOWS and image.size == (1024, 768):
-        # Continue the title bar through the old service logo, before packing the image.
-        image.paste(image.crop((136, 6, 260, 36)), (9, 6))
+    if path.endswith("single/sg_back.png"):         # its title is painted on; the page writes it
+        left, _, right, _ = box = 300, 8, 676, 32
+        sides = Image.new("RGBA", (2, 24))
+        for x, side in enumerate((left - 1, right)):
+            sides.paste(image.crop((side, 8, side + 1, 32)), (x, 0))
+        image.paste(sides.resize((right - left, 24), Image.Resampling.BILINEAR), box)
     if opaque:
         others = ImageChops.difference(image.convert("RGB"),
                                        Image.new("RGB", image.size, SEE_THROUGH))

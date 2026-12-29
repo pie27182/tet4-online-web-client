@@ -2,97 +2,17 @@
 
 /* The large playing field: an L-shaped blue frame with slanted pinstripes, faint blocks and a
    glossy head */
-.tet_fieldbackl {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 112px 100%, 112px 350px, 0 350px);
-    background:
-        repeating-linear-gradient(135deg, #0000 0 1.77px, #60c0ff07 1.77px 2.47px, #0000 2.47px 4.243px),
-        linear-gradient(#16316e 1px, #1a3877 3.5px, #274487 12.5px, #345294 20px, #3f5ea0 27px, #4a6cac 35.5px) 0 0 / 100% 36px no-repeat,
-        linear-gradient(#244a96 40px, #28549f 55px, #2b59a4 66px, #2e5ca6 91px, #3162a8 160px, #3062aa 200px, #2e60ad 240px, #2a5eb0 290px, #285db2 330px, #2863b9 395px, #286abf 480px, #2871c7 540px, #2979cf 590px, #297dd3 650px, #2a81d9);
-}
 
 /* Its rim: dark outside, a light line inside */
-.tet_fieldbackl::before {
-    inset: 0;
-    background: linear-gradient(#132761, #122866 36px, #102d6b 200px, #103270) 0 0 / 1px 349px,
-        linear-gradient(#173672, #3566a1 20px, #4e8aba 35px, #2972ad 36px, #4d94c1 70px, #6da4ca 100px, #83add2 150px, #719fd6 240px, #568ed9 300px, #4685da) 1px 0 / 1px 348px,
-        linear-gradient(#163c77, #1d649e 20px, #297eb2 35px, #4e95c1 70px, #6da4ca 100px, #83add2 150px, #719fd3 240px, #568ed4 300px, #4080d5 400px, #3b87df) 482px 0 / 1px 683px,
-        linear-gradient(#132761, #122969 100px, #10306c 300px, #124692 600px, #18509f) 483px 0 / 1px 100%,
-        linear-gradient(#4786db, #4786db) 1px 348px / 112px 1px,
-        linear-gradient(#11367a, #11367a) 0 349px / 112px 1px,
-        linear-gradient(#124391, #124391) 112px 349px / 1px 335px,
-        linear-gradient(#4483db, #3b87df) 113px 349px / 1px 334px,
-        linear-gradient(#3b87df, #3b87df) 113px 682px / 370px 1px,
-        linear-gradient(#134899, #134899) 112px 683px / 372px 1px;
-    background-repeat: no-repeat;
-}
 
 /* The 10 x 20 grid of 22px cells, columns of two shades, 8 hidden rows above */
-.tet_fieldbackl::after {
-    left: 133px; top: 62px; width: 220px; height: 448px; box-shadow: 0 0 0 1px #143784;
-    background: linear-gradient(#0000000f, #0000000f) 0 0 / 100% 8px no-repeat,
-        repeating-linear-gradient(90deg, #0c1728 0 22px, #0d1524 22px 44px);
-}
-.tet_fieldbackl span.dots {
-    width: 178px; height: 398px;
-    background: conic-gradient(at 2px 2px, #0000 270deg, #0f1e2f 0) 0 0 / 22px 22px;
-}
 
 /* The box that holds the field, the gauge under it and the plate under the gauge */
-.tet_fieldbackl span.well {
-    z-index: -1; box-sizing: border-box; width: 234px; height: 615px; border: 1px solid #9fc8ff38;
-    background:
-        linear-gradient(#2c5cbd, #2f60c4 8px, #3267c8 140px, #2460c8 340px, #1d69cb 530px, #1867c6) padding-box;
-    box-shadow: inset 0 0 0 1px #00103068;
-}
-.tet_fieldbackl span.gauge {
-    width: 222px; height: 24px; background: #0c1521; box-shadow: 0 0 0 1px #3270da;
-}
-.tet_fieldbackl span.cell {
-    box-sizing: border-box; width: 20px; height: 20px; border: 1px solid #070f1d;
-    background: #070f1d; box-shadow: inset 0 0 0 2px #0f1722;
-}
-.tet_fieldbackl span.plate {
-    width: 221px; height: 37px; background: #194db7;
-    box-shadow: inset 1px 0 #11448d, inset 0 -1px #1749af, 0 1px #0f448e, -1px 1px #2d6fd9,
-        1px 1px #2d6fd9, 0 2px #2c6ed8;
-}
 
 /* Sunk dark boxes of the fields: a light ring, a dark border, a soft inner shadow */
-.tet_fieldbackl span.hole {
-    box-sizing: border-box; width: 100px; border: 1px solid #a8b8a02c;
-    background: #161729 padding-box;
-    box-shadow: inset 0 0 0 1px #00002468, inset 0 0 0 2px #00000026, inset 0 0 0 3px #0000000c;
-}
 
 /* The blue title plate on top of one, with a slanted gloss */
-.tet_fieldbackl span.cap {
-    width: 96px; height: 21px;
-    box-shadow: inset 0 1px #ffffff30, inset 0 -1px #ffffff30, inset 1px 0 #ffffff20, 0 1px #112556;
-    background: linear-gradient(172deg, #ffffff0a 46%, #0000 47%),
-        linear-gradient(#3765c8, #3969cc 5px, #3064c3 15px, #3268c5);
-}
 
 /* The labels of the large field */
-.tet_fieldbackl span.tag { color: #04204e; }
-.tet_fieldbackl span.count { color: #1d4484;
-}
 
 /* A dot of the clock's colon */
-.tet_fieldbackl span.colon {
-    width: 3px; height: 4px; background: linear-gradient(90deg, #c0c1c7 1px, #fff 1px);
-}
-.tet_fieldbackl span.mode { height: 71px; }
-.tet_fieldbackl span.line { height: 37px; }
-.tet_fieldbackl span.level { height: 34px; }
-.tet_fieldbackl span.hold { width: 98px; height: 116px; background-color: #17172a; }
-.tet_fieldbackl span.low {
-    width: 94px; height: 27px; background: #1c274b;
-    box-shadow: inset 0 1px #263250, inset 1px 0 #222f4c, inset -1px 0 #222f4c,
-        inset 0 -1px #222f4c;
-    margin-left: 1px;
-}
-.tet_fieldbackl span.next { width: 90px; height: 114px; background-color: #13172d; }
-.tet_fieldbackl span.queue { width: 90px; height: 314px; background-color: #161323; }
-.tet_fieldbackl span.time { width: 90px; height: 48px; background-color: #12182d; }
-.tet_fieldbackl span.right { width: 86px; }
-.tet_fieldbackl span.hcap { width: 94px; height: 21px; }
