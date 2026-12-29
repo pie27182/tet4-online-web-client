@@ -31,7 +31,11 @@ if (twice.length) throw new Error(`drawn already: ${twice.join(" ")}`);
 writeFileSync(SITE + "words.js", text.slice(0, from < 0 ? until : from) + mark
               + Object.entries(drawn).map(entry).join("") + text.slice(until));
 const all = { ...old, ...drawn };
-writeFileSync(`${SITE}look/${area}.css`, read(resolve(folder, "look.css")));
+const left = new RegExp(`\\.(${without.join("|") || " "})(?![\\w-])`);
+writeFileSync(`${SITE}look/${area}.css`, read(resolve(folder, "look.css")).replace(/([^{}]*)\{[^{}]*\}/g, (rule, names) => {
+    const kept = names.split(",").filter((name) => !left.test(name));
+    return kept.length === names.split(",").length ? rule : kept.length ? kept.join(",").trimEnd() + " " + rule.slice(names.length) : "";
+}));
 
 const page = read(SITE + "index.html"), link = `<link rel="stylesheet" href="look/${area}.css">\n`;
 const last = page.lastIndexOf('<link rel="stylesheet" href="look/'), after = page.indexOf("\n", last) + 1;
