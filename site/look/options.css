@@ -1,0 +1,274 @@
+/* Quick join, and the grey windows */
+
+/* 바로입장 options: raised tiles; turquoise = chosen, grey = not. Only the picture of dots is the
+   original's */
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02) {
+    border: 1px solid #32639a; border-radius: 1px;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02)::after {
+    left: 17px; top: 5px; width: 46px; height: 34px;
+    background: var(--picture) calc(var(--state) * -74px - 18px) -6px;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2):active::after {
+    top: 6px; background-position-y: -7px;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2):active span {
+    translate: 0 1px;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02) span {
+    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .84 .91; color: #fff;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01, .btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02):disabled span {
+    color: #ffffff80;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01) {
+    background: linear-gradient(#01dae2 6px, #06c8d1 21px, #12939c 57px, #16868f 70px);
+    box-shadow: inset 0 0 2.5px #31000040;
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01)::before {
+    inset: 0;
+    background:
+        linear-gradient(#ffffff6e 3px, #ffffff3e 3px 4px, #ffffff12 70px 71px, #fff2 71px 73px, #ffffff1a 73px);
+    clip-path:
+        polygon(0 0, 100% 0, 69px 4px, 3px 4px, 0 0, 3px 70px, 69px 70px, 100% 100%, 0 100%, 3px 70px);
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01):hover:not(:active) {
+    background: linear-gradient(#12eaf0 6px, #19dadf 21px, #1aa0aa 58px, #1b939c 71px);
+}
+:is(.btnpopnotem01, .btnpopitem01, .btnpoprace01, .btnpopsurvival01, .btnpopshadow01):active {
+    background: linear-gradient(#14868e 6px, #0f979e 31px, #02b1b7 67px, #00b5be 71px);
+}
+:is(.btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02) {
+    background: linear-gradient(#969696 2px, #888 4px 5px, #777 37px, #646464 71px, #535353);
+    box-shadow: inset 0 0 3px #00000026; border-color: #555;
+}
+:is(.btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02):hover:not(:active) {
+    background: linear-gradient(#a1a1a1 2px, #949494 4px 5px, #838383 37px, #717171 71px, #5e5e5e);
+}
+:is(.btnpopnotem02, .btnpopitem02, .btnpoprace02, .btnpopsurvival2, .btnpopshadow02):active {
+    background: linear-gradient(#777 2px, #636363 4px 5px, #7c7c7c 71px, #686868);
+}
+
+/* The two boxes behind the options: blue, and plain grey */
+.btnpopbox {
+    box-sizing: border-box; border: 2px solid #32639a; border-radius: 2px;
+    background: linear-gradient(#4173ab, #4e7cad 32px, #5e89b0 68px, #608ab0);
+}
+.btnpopbox[data-part="1"] { border: 0; background: #959595; }
+
+/* 팀전, 개인전, 노맵모드, 맵모드: dots of the original above a written word */
+.iconpopteam::after, .iconpopnoteam::after, .iconpopnomap::after, .iconpopmap::after {
+    left: 0; top: 0; width: 38px; height: 30px; background: var(--picture);
+}
+.iconpopteam::after { width: 35px; height: 31px; }
+.iconpopnoteam::after { width: 29px; height: 28px; }
+.iconpopteam span, .iconpopnoteam span, .iconpopnomap span, .iconpopmap span {
+    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .84 .91; color: #fff;
+}
+.btnpoprace01 span, .btnpoprace02 span, .btnpopsurvival01 span, .btnpopsurvival2 span {
+    scale: .86 .91;
+}
+
+/* 바로입장옵션: green window with a raised frame, a title bar with gloss and a sunk light panel */
+.popupoption {
+    box-sizing: border-box; border: 1px solid #577111; border-radius: 8px;
+    background:
+        linear-gradient(#e6e534 0, #dddd14 1px, #d9d804 2px, #d6d604 4px, #bec604 12px, #bac404 13px, #9bb005 23px, #99ae05 24px, #97ad05 29px);
+    box-shadow: inset 0 0 0 1px #b4c535, inset 0 0 0 2px #a1b515;
+}
+.popupoption::before {
+    left: 4px; top: 29px; width: 367px; height: 515px; border-radius: 5px; background: #efefef;
+    box-shadow: inset 0 1px #fff;
+}
+.popupoption span {
+    font-size: 12px; font-weight: 400; color: #555; letter-spacing: 0; scale: .88 1;
+}
+.popupoption .title {
+    font-size: 12.5px; font-weight: 800; color: #fff;
+    text-shadow: 0 0 2px #4a6500, 0 -.5px 4px #4d560c; letter-spacing: -1px; scale: 1.03 1;
+}
+.popupoption .bold {
+    font-weight: 800; color: #595c59; font-size: 12px; letter-spacing: -.5px; scale: .94 1;
+}
+
+/* 알림: grey see-through windows: a raised frame, a light panel with a curved gloss */
+.roomout_back01::before, .roomout_back02::before {
+    box-sizing: border-box; left: 3px; top: 1px; width: 298px; height: 217px;
+    border: 1px solid #120c10cc; border-radius: 5px;
+    background:
+        linear-gradient(#e9e9e9d6 1px, #c4c3c3d6 1px 2px, #b0aeaed6 2px 4px, #979595cc 5px, #9a9999cc 36px, #abaaaacc 83px, #c0bfbfcc 183px, #c3c3c3cc) padding-box;
+    box-shadow: inset 0 -1px #0005, 0 2px 6px #00000070;
+}
+.roomout_back01::after, .roomout_back02::after {
+    box-sizing: border-box; left: 12px; top: 39px; width: 280px; height: 170px;
+    border: 1px solid #282727f0; border-radius: 4px;
+    background: linear-gradient(#cfcfcf, #cfcfcf) 37px 110px / 203px 4px no-repeat,
+        linear-gradient(#fff 3px, #fff0 4px),
+        radial-gradient(261px 152px at 87px -100px, #ffffff1c 99%, #fff0 100%),
+        linear-gradient(#c8c6c6 4px, #cbc9c9 49px, #d6d5d5 83px, #e2e1e1 109px, #e7e6e6 117px, #fafafa 154px, #fff 167px);
+}
+.roomout_back01 span, .roomout_back02 span {
+    font-size: 13px; font-weight: 700; color: #645e61; letter-spacing: .5px; scale: .94 1;
+}
+.roomout_back01 .title, .roomout_back02 .title {
+    font-size: 13.5px; color: #fff; text-shadow: 0 0 1.5px #4e5a3a, 0 0 4px #36421c;
+    letter-spacing: -.5px; font-weight: 600; scale: 1.03 1;
+}
+.roomout_back01 .small, .roomout_back02 .small {
+    font-weight: 500; color: #8c8a8a; font-size: 12.5px; letter-spacing: .2px;
+}
+
+/* The raised T in the upper right corner */
+.roomout_back01 .tee, .roomout_back02 .tee {
+    width: 54px; height: 37px;
+    background: linear-gradient(#0000002e, #0000002e) 0 0 / 1px 20px,
+        linear-gradient(#0000002e, #0000002e) 0 19px / 19px 1px,
+        linear-gradient(#0000002e, #0000002e) 18px 19px / 1px 18px,
+        linear-gradient(#0000002e, #0000002e) 37px 19px / 1px 18px,
+        linear-gradient(#0000002e, #0000002e) 37px 19px / 17px 1px, #ffffff1c;
+    background-repeat: no-repeat;
+    clip-path: polygon(0 0, 100% 0, 100% 20px, 38px 20px, 38px 100%, 18px 100%, 18px 20px, 0 20px);
+}
+
+/* Time left to vote: a flat green bar */
+.roomout_timegauge { background: #91ce39; }
+
+/* 내공대박 mode and room notices: see-through grey frame, light panel with a curved gloss */
+.popup_superroomnotice::before, .popup_superroomendingnotice::before,
+.popup_superroomendingnotice2::before {
+    box-sizing: border-box; left: 5px; top: 3px; width: 262px; height: 171px;
+    border: 1px solid #12050099; border-radius: 5px;
+    background:
+        linear-gradient(#a1a0a099, #97959599 2px 3px, #a3a2a299 29px, #c0bfbf99 62px, #e4e4e499 144px, #ebebeb99) padding-box;
+    box-shadow: 0 2px 6px #00000098;
+}
+.popup_superroomnotice::after, .popup_superroomendingnotice::after,
+.popup_superroomendingnotice2::after {
+    box-sizing: border-box; left: 10px; top: 8px; width: 253px; height: 161px;
+    border: 1px solid #272727d0; border-radius: 4px;
+    background: linear-gradient(#eeeeeffa 0, #fff 1px 3px, #fff0 4px),
+        radial-gradient(233px 106px at 79px -69px, #ffffff30 99%, #fff0 100%),
+        linear-gradient(#dfdfe0f6 4px, #e2e1e2f5 35px, #eeeeeff5 105px, #f1f1f2f5 123px, #fdfdfdf5 156px);
+    box-shadow: inset 1px 0 #00000028, inset -1px 0 #00000028;
+}
+.popup_superroomendingnotice2::after {
+    background: linear-gradient(#eaeaeafd 0, #fff 1px 3px, #fff0 4px),
+        radial-gradient(233px 106px at 79px -69px, #ffffff30 99%, #fff0 100%),
+        linear-gradient(#d8d8d9fb 4px, #dcdcddfa 35px, #ededeefa 79px, #fbfbfbfa 134px, #fefefefa);
+}
+.popup_superroomnotice span, .popup_superroomendingnotice span, .popup_superroomendingnotice2 span {
+    font-size: 11.5px; font-weight: 700; color: #5a3256; letter-spacing: .25px; scale: .97 1;
+}
+.popup_superroomnotice .title, .popup_superroomendingnotice .title,
+.popup_superroomendingnotice2 .title {
+    font-size: 13px; font-weight: 700; color: #0a2063; text-shadow: 0 0 .5px #fff3ed;
+    letter-spacing: -.25px; scale: 1.03 1;
+}
+.popup_superroomnotice .blue, .popup_superroomendingnotice .blue,
+.popup_superroomendingnotice2 .blue {
+    font-weight: 700; color: #1138a6; font-size: 12px; letter-spacing: -.5px; scale: 1 1;
+}
+.popup_superroomnotice .small, .popup_superroomendingnotice .small,
+.popup_superroomendingnotice2 .small {
+    font-weight: 400; color: #78667a; font-size: 12px; letter-spacing: -.75px; scale: 1.03 1;
+}
+.popup_superroomnotice .star, .popup_superroomendingnotice .star,
+.popup_superroomendingnotice2 .star {
+    width: 13px; height: 13px; background: #3a4a80; filter: drop-shadow(0 0 2px #fff);
+    clip-path:
+        polygon(50% 0, 63% 36%, 100% 37%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 37%, 37% 36%);
+}
+
+/* Lines of the second ending notice whose letters stand further apart */
+.popup_superroomendingnotice2 .wide { letter-spacing: 1.25px; }
+.popup_superroomendingnotice2 .airy { letter-spacing: -.35px; }
+
+/* 채팅로그 활용동의: white window with an orange head, pixel letters */
+.savechat_dlg1, .savechat_dlg2 { background: #fff; }
+.savechat_dlg1::before, .savechat_dlg2::before {
+    box-sizing: border-box; inset: 0; border: 1px solid #868686; border-radius: 5px;
+    background: linear-gradient(#f2f2f2 142px, #ebebeb 157px, #fafafa 157px) padding-box;
+    box-shadow: inset 0 0 0 2px #fcfcfc;
+}
+.savechat_dlg1::after, .savechat_dlg2::after {
+    box-sizing: border-box; left: 4px; top: 4px; width: 177px; height: 130px;
+    border: 1px solid #dcdcdc;
+    background:
+        linear-gradient(90deg, #e36500 1px, #0000 1px 174px, #e36500 174px) 0 0 / 175px 31px no-repeat,
+        linear-gradient(#e36500 1px, #ffb172 1px 2px, #ff943e 2px, #ff8f35 4px, #ff7608 18px, #ff7200 23px 30px, #e36500 30px 31px, #fff 31px);
+}
+.savechat_dlg2::after { height: 128px; }
+.savechat_dlg1 span, .savechat_dlg2 span {
+    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .885 .92; color: #555;
+}
+.savechat_dlg1 .title, .savechat_dlg2 .title {
+    font: 700 15px/1 Caption; letter-spacing: -.5px; scale: .965 1; color: #fff;
+    text-shadow: 0 0 2px #b85000;
+}
+.savechat_dlg1 .dot { width: 2px; height: 2px; background: #666; }
+
+/* 신고 접수: a flat light ground with pixel letters; the links are the msglink buttons */
+._popup_accuse_okbg, ._popup_accuse_okbg_outbound { background: #efefef; }
+._popup_accuse_okbg span, ._popup_accuse_okbg_outbound span {
+    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .92 .91; color: #555;
+}
+._popup_accuse_okbg .title, ._popup_accuse_okbg_outbound .title {
+    font-weight: bold; scale: 1.08 .91;
+}
+._popup_accuse_okbg .orange { color: #ee6220; }
+._popup_accuse_okbg .dot { width: 2px; height: 2px; background: #222; }
+
+/* 여기, 비매너행위신고: underlined orange links */
+._popup_accuse_msglink01, ._popup_accuse_msglink02 {
+    background: linear-gradient(#eee 10px, #ee6220 10px);
+}
+._popup_accuse_msglink01 span, ._popup_accuse_msglink02 span {
+    font: 12px/1 Galmuri; letter-spacing: -2px; color: #ee6220;
+}
+
+/* 셧다운: orange window with a raised frame and a sunk light panel */
+.popup_shutdown {
+    box-sizing: border-box; border: 1px solid #644200; border-radius: 8px;
+    background:
+        linear-gradient(#fdcb37 0, #f9c221 1px, #e4a617 6px, #dfa015 7px, #d59210 10px, #d39010 12px);
+    box-shadow: inset 1px 0 #d69a27, inset -1px 0 #d69a27, inset 0 -1px #d69a27;
+}
+.popup_shutdown::before {
+    left: 4px; top: 29px; width: 290px; height: 145px; border-radius: 5px; background: #efefef;
+    box-shadow: inset 0 1px #fff;
+}
+.popup_shutdown span { font: bold 12px/1 Galmuri; color: #464646; }
+.popup_shutdown .title {
+    font: 800 13px/1 Caption; color: #fff; text-shadow: 0 0 2px #7a4c00, 0 0 4px #7a4c00;
+}
+.popup_shutdown .red { color: #ba0000; }
+.popup_shutdown .small { font-weight: 400; scale: .94 1; }
+
+/* The warning sign: a red ring with a "!" */
+.popup_shutdown .warn {
+    box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(#cd4545, #ba0000) padding-box, #fff; box-shadow: 0 0 1px 1px #fff;
+}
+.popup_shutdown .warn::before, .popup_shutdown .warn::after { content: ""; position: absolute; }
+.popup_shutdown .warn::before {
+    inset: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #c42424;
+}
+.popup_shutdown .warn::after {
+    left: 8.5px; top: 4px; width: 7px; height: 16px; background: linear-gradient(#cd4545, #ba0000);
+    clip-path: path("M1 2Q1 0 3.5 0Q6 0 6 2L5 10H2ZM1.5 12H5.5V16H1.5Z");
+}
+
+/* 게임 로딩: dark blue glass with curved light, dots and yellow letters */
+.gameloading::before {
+    box-sizing: border-box; left: 2px; top: 1px; width: 196px; height: 65px;
+    border: 2px solid #021024d0; border-radius: 8px;
+    background:
+        radial-gradient(circle 92px at -59px -16px, #0000 99%, #ffffff0d 100%) 150px 28px / 42px 100% no-repeat,
+        linear-gradient(#0000 37px, #192537e8 37px, #152235e8 44px, #021024e6 47px),
+        radial-gradient(circle 93px at 113px 79px, #0000 99%, #ffffff0d 100%),
+        linear-gradient(#1d293be9 32px, #192537e8 37px, #0000 37px);
+    box-shadow: inset 0 0 4px 1px #021024b0, 2px 3px 6px #00000080;
+}
+.gameloading span { font: 800 14.5px/1 Caption; color: #fff66d; scale: .93 1; }
+.gameloading .led { width: 7px; height: 7px; border-radius: 50%; background: #65603f; }
+.gameloading .lit { width: 7px; height: 7px; border-radius: 50%; background: #a99421; }

@@ -1,6 +1,7 @@
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2); }
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2); font-weight: bold; }
 @font-face { font-family: GalmuriMono; src: url(fonts/GalmuriMono11.woff2); }
+@font-face { font-family: Caption; src: url(fonts/Caption.woff2); font-weight: 100 900; }
 
 :root {
     --wide: 돋움, Dotum, Galmuri;
@@ -13,14 +14,24 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 
 /* The original's screens: everything has its place, in pixels. */
 #game { position: relative; width: 1024px; height: 768px; overflow: hidden; user-select: none; }
-#game div, #game button, #game input, #game canvas { position: absolute; }
-#game button, #game input { border: 0; padding: 0; background: none; outline: none; }
-#game div { background-repeat: no-repeat; }
+:where(#game) :where(div, button, input, canvas, span) { position: absolute; }
+:where(#game) :where(button, input) { border: 0; padding: 0; background: none; outline: none; }
+:where(#game) :where(div) { background-repeat: no-repeat; }
 #game .Text { overflow: hidden; white-space: pre-wrap; word-break: break-all; }
 #game .line { white-space: pre; }
 #game .dots { text-overflow: ellipsis; }
 #game .lines { position: relative; height: 100%; overflow: hidden; }
 #game .lines div { position: static; white-space: pre-wrap; word-break: break-all; }
+
+/* What the page draws itself (draw.js, look/): the element, ::before and ::after are its layers, from
+   below; then come the words, then what is inside. --state is for pieces of the original picture. */
+.drawn { isolation: isolate; }
+:where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
+:where(.drawn span) { font: 600 12px/1 Caption; white-space: pre; transform-origin: 0 0; }
+.drawn span:not(:empty) { pointer-events: auto; user-select: text; cursor: default; }
+.drawn:hover { --state: 2; }
+.drawn:active { --state: 3; }
+.drawn:disabled { --state: 1; pointer-events: none; }
 
 /* Buttons: their pictures are side by side, normal, disabled, under the mouse and pressed; those
    of a checked one come after them. */

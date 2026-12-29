@@ -8,7 +8,7 @@ It goes into site/game. Needs Pillow (python3-pil).
 A .pack file is a u32, the length of the compressed JSON that comes next, and pictures or sounds
 one after the other. The JSON has the "screens", as the game's own XML files describe them, the
 "animations", which have pictures too, and for each of the "files" which bytes are its own; for a
-picture its width and height as well. The lobby's has also the "maps" of each mode and the
+picture its width and height as well, and no bytes if the page draws it. The lobby's has also the "maps" of each mode and the
 program's "texts", by number; that of the emblems, which of the "icons" belongs to an item:
 
     {"screens": {"lobby": [{"name": "ch_ChannelOption", "type": "Button", "at": [638, 108],
@@ -29,6 +29,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+SITE = Path(__file__).resolve().parent / "site"
 PACKS = {
     "lobby": {"lobby": "tet4/tet4channel/xml/tet4channel.xml"},
     "room": {"room": "tet4/xml/tet4ui.xml", "race": "tet4/xml/tet4ui_race.xml",
@@ -47,6 +48,17 @@ MUSIC = 900_000                             # bytes: a longer sound is a file of
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
 
 
+def drawn_by_the_page() -> set[str]:
+    """The names of the pictures that the page draws itself, except those of which it shows a piece."""
+    names = re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M)
+    look = "".join(path.read_text("utf-8") for path in (SITE / "look").glob("*.css"))
+    pieces = re.findall(r"([^{}]*){[^{}]*var\(--picture\)", look)
+    return set(names) - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
+
+
+DRAWN = drawn_by_the_page()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert the game's files for browsers.")
     parser.add_argument("folder", type=Path, help="the game's folder, the one with Tet4.exe")
@@ -55,7 +67,7 @@ def main() -> None:
         parser.error(f"there is no Tet4.exe in {folder}")
     game = {path.relative_to(folder).as_posix().lower(): path
             for path in folder.rglob("*") if path.is_file()}
-    out = Path(__file__).resolve().parent / "site" / "game"
+    out = SITE / "game"
     out.mkdir(exist_ok=True)
     # The sign-in uses just these sprites before the lobby is downloaded.
     images = "tet4/tet4channel/images/"
@@ -70,13 +82,15 @@ def main() -> None:
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
-            pictures, animations = {}, {}
+            pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             for path in sorted(files - SKIPPED):
                 data = game[path].read_bytes()
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
                     pictures |= {f"{path}/{number}": frame for number, frame in enumerate(frames)}
+                elif Path(path).stem.replace(" ", "") in DRAWN:
+                    drawn[path] = b"", *Image.open(io.BytesIO(data)).size
                 else:
                     pictures[path] = data
             pack = {"screens": screens, "animations": animations}
@@ -86,7 +100,7 @@ def main() -> None:
                 pack["texts"] = read_texts(game["hgkor3.dll"].read_bytes()) \
                     | read_texts(game["tet4.exe"].read_bytes())
             write_pack(out / f"{name}.pack", pack,
-                       dict(zip(pictures, pool.map(convert, pictures.values()))))
+                       drawn | dict(zip(pictures, pool.map(convert, pictures.values()))))
         goods = ET.fromstring(game[GOODS].read_text("cp949").partition("?>")[2])
         icons = {item.findtext("Code"): item.findtext("IconFile").lower()
                  for item in goods.iter("Item") if item.findtext("IconFile")}

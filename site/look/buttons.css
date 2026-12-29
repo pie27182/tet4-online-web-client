@@ -1,0 +1,379 @@
+/* The buttons and boxes of the windows */
+
+/* The white raised button of the dialogs: a soft halo (the element), in it a rimmed, slightly
+   round face (::after). */
+.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept,
+.btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok,
+.btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem,
+.btnbuyname {
+    background: #efefef;
+}
+.btnconfirm::before, .btncancel::before, .btnpopupclose::before, .btnappgame::before,
+.btnaddfriend::before, .btnreceipt::before, .btnaccept::before, .btndeny::before,
+.btninvite::before, .btnrenew::before, .popup_btn_yes::before, .popup_btn_no::before,
+.popup_btn_nameok::before, .btnroomout_accept::before, .btnroomout_decline::before,
+.btnroomout_cancel::before, .btnbuyemnm::before, .btnbuyemblem::before, .btnbuyname::before,
+.btndetailitem::before, .btngostore::before, .btnviewmission::before, .splash_dlgbtn::before {
+    inset: 0; border-radius: 7px; background: #d7d7d780;
+}
+.btnconfirm::after, .btncancel::after, .btnpopupclose::after, .btnappgame::after,
+.btnaddfriend::after, .btnreceipt::after, .btnaccept::after, .btndeny::after, .btninvite::after,
+.btnrenew::after, .popup_btn_yes::after, .popup_btn_no::after, .popup_btn_nameok::after,
+.btnroomout_accept::after, .btnroomout_decline::after, .btnroomout_cancel::after,
+.btnbuyemnm::after, .btnbuyemblem::after, .btnbuyname::after, .btndetailitem::after,
+.btngostore::after, .btnviewmission::after, .splash_dlgbtn::after {
+    inset: 2px; border: 1px solid #a3a3a3c0; border-radius: 4.5px;
+    background:
+        linear-gradient(#fff 1px, #fefefe 2.5px, #f3f3f3 13.5px, #ececec 20.5px) padding-box;
+}
+
+/* Pressed: the face gets lighter */
+.btnconfirm:active::after, .btncancel:active::after, .btnpopupclose:active::after,
+.btnappgame:active::after, .btnaddfriend:active::after, .btnreceipt:active::after,
+.btnaccept:active::after, .btndeny:active::after, .btninvite:active::after,
+.popup_btn_yes:active::after, .popup_btn_no:active::after {
+    background: linear-gradient(#fff 1.5px, #f4f4f4 21.5px) padding-box;
+}
+
+/* Some are flat when disabled */
+.btnconfirm:disabled::after, .btncancel:disabled::after, .btnpopupclose:disabled::after,
+.btnappgame:disabled::after, .popup_btn_yes:disabled::after, .popup_btn_no:disabled::after {
+    background: #ebebeb padding-box;
+}
+
+/* 찬성 반대 취소: the same, on a slightly different ground */
+.btnroomout_accept, .btnroomout_decline, .btnroomout_cancel { background: #ebeaea; }
+.btnroomout_accept::before, .btnroomout_decline::before, .btnroomout_cancel::before {
+    background: linear-gradient(#d6d5d580 24px, #dddddd40 26px);
+}
+
+/* Without a ground of their own the halo is a ring, so that it does not add up under the face's
+   see-through rim */
+.btndetailitem::before, .btngostore::before, .btnviewmission::before, .splash_dlgbtn::before {
+    border: 2px solid #d7d7d780; background: none;
+}
+
+/* 가능확인: olive rim */
+.popup_btn_nameok::before { border-radius: 3px; background: #cdd786; }
+.popup_btn_nameok::after {
+    border-radius: 3px; border-color: #8ba000;
+    background: linear-gradient(#fefefe .5px, #ededed 21.5px) padding-box;
+}
+.popup_btn_nameok:disabled::before { background: #d7d7d780; }
+.popup_btn_nameok:disabled::after { border-color: #a3a3a3c0; }
+
+/* 상점 바로가기: yellow under the mouse */
+.btngostore:hover::after {
+    background:
+        linear-gradient(#fff0bc .5px, #fff0bb 1.5px, #ffe8ab 15px, #ffe4a3 21.5px) padding-box;
+}
+
+/* 닫기 on the olive window */
+.btnpopupholdclose { background: #97ad05; }
+.btnpopupholdclose::before { inset: 0; border-radius: 7px; background: #b7c26e; }
+.btnpopupholdclose::after {
+    inset: 2px; border: 1px solid #a0a57c; border-radius: 4.5px;
+    background:
+        linear-gradient(#fff .5px, #fefefe 2.5px, #f9f9f9 7.5px, #f6f6f6 8.5px, #ececec 18.5px) padding-box;
+}
+
+/* 확인, black */
+.btnconfirmblack::before, .btnviewdetail::before {
+    inset: 0; border: 2px solid #c2c2c280; border-radius: 7px;
+}
+.btnconfirmblack::after {
+    inset: 2px; border: 1px solid #636363; border-radius: 4px;
+    background: linear-gradient(#7d7d7d .5px, #7c7c7c 2px, #575757 20px, #565656) padding-box;
+}
+.btnconfirmblack:hover:not(:active)::after {
+    background:
+        linear-gradient(#707070 .5px, #6f6f6f 2.5px, #5b5b5b 11.5px, #585858 12.5px, #474747 21px) padding-box;
+}
+
+/* 자세히보기: tall black */
+.btnviewdetail::before { border-color: #70707080; }
+.btnviewdetail::after {
+    inset: 2px; border: 1px solid #0000; border-radius: 5px;
+    background:
+        linear-gradient(#7d7d7d .5px, #7b7b7b 1.5px, #6e6e6e 8.5px, #6c6c6c 9.5px, #404040 26.5px, #3e3e3e 27.5px, #373737 31.5px) padding-box,
+        linear-gradient(#707070, #262626) border-box;
+}
+.btnviewdetail:active::after {
+    background: linear-gradient(#626262, #626262) padding-box,
+        linear-gradient(#707070 3px, #262626) border-box;
+}
+
+/* 추방하기: small grey, gloss on the upper half */
+.btnexile {
+    border: 1px solid #7d7d7d; border-radius: 3px;
+    background:
+        linear-gradient(#a5a5a6 .5px, #9f9f9f 1.5px, #8b8b8b 8.5px, #707070 9.5px, #797979 12.5px, #7e7e7e 13.5px, #8e8e8e 16.5px, #969798 17.5px);
+}
+.btnexile:hover {
+    background:
+        linear-gradient(#929292 .5px, #8c8c8c 1.5px, #7b7b7b 8.5px, #636363 9.5px, #6b6b6b 12.5px, #6f6f6f 13.5px, #7d7d7d 16.5px, #848586 17.5px);
+}
+
+/* 대표 등록, 휴지통: flat cream, lower part darker */
+.btnregisterr, .btnregisterw {
+    border: 1px solid #c4b19c; border-radius: 3px;
+    background: linear-gradient(#fff1d0 9px, #f7e2b8 9px);
+}
+.btnregisterr:hover, .btnregisterw:hover { background: linear-gradient(#ffe4a1 9px, #f7d991 9px); }
+
+/* 구매, 혜택보기: tiny white */
+.btnbuys, .btnviewfavor {
+    border: 1px solid #363d434a; border-radius: 1.5px;
+    background: linear-gradient(#363d4380, #363d4380) 0 0 / 1px 1px no-repeat,
+        linear-gradient(#363d4380, #363d4380) 100% 0 / 1px 1px no-repeat,
+        linear-gradient(#363d4380, #363d4380) 0 100% / 1px 1px no-repeat,
+        linear-gradient(#363d4380, #363d4380) 100% 100% / 1px 1px no-repeat,
+        linear-gradient(#fefefe 1.5px, #ededed 15.5px);
+    background-clip: padding-box;
+}
+
+/* 닫기, old style: a round grey pill with a white box behind the words; blue under the mouse */
+.common_closebtn { background: #efefef; }
+.common_closebtn::before {
+    inset: 0; border: 1px solid #bdbdbd; border-top-color: #c5c5c5; border-bottom-color: #aaa;
+    border-radius: 7px;
+    background: linear-gradient(#f6f6f6 1px, #f4f4f4 7px, #f4f4f4 16.5px, #f0f0f0 18.5px, #e8e8e8);
+}
+.common_closebtn:not(:hover):not(:disabled)::after {
+    left: 18px; top: 1.5px; width: 45px; height: 17px;
+    background: linear-gradient(#fff, #fff) 0 0 / 30px 1px no-repeat,
+        linear-gradient(#fff, #fff) 0 1px no-repeat;
+}
+.common_closebtn:hover::before {
+    border-color: #60a3c9; border-top-color: #84b9d5; border-bottom-color: #579bbe;
+    background: linear-gradient(#c6fdff .5px, #b8faff 4px, #b8efff 16.5px, #b1e5f5);
+}
+.common_closebtn:active::before {
+    background: linear-gradient(#c5f6ff 5px, #d4faff 9.5px, #d4faff 17px, #c1eaf5);
+}
+
+/* 동의, 취소, 닫기 of the chat log window: white, darker in steps downwards, a white line inside */
+.savechatdlg_ok, .savechatdlg_cancel, .savechatdlg_close { background: #eee; }
+.savechatdlg_ok::before, .savechatdlg_cancel::before, .savechatdlg_close::before {
+    inset: 0; border: 1px solid; border-color: #cdcdcd #c5c5c5 #b4b4b4;
+    background: linear-gradient(#cdcdcd, #cdcdcd) 0 0 / 1px 1px no-repeat,
+        linear-gradient(#cdcdcd, #cdcdcd) 100% 0 / 1px 1px no-repeat,
+        linear-gradient(#cdcdcd, #cdcdcd) 0 100% / 1px 1px no-repeat,
+        linear-gradient(#cdcdcd, #cdcdcd) 100% 100% / 1px 1px no-repeat,
+        linear-gradient(#fff 6px, #f6f6f6 6px 12px, #eee 12px 15px, #fff 15px);
+    background-clip: padding-box; box-shadow: inset 0 0 0 1px #fff;
+    clip-path:
+        polygon(2px 0, 31px 0, 31px 1px, 32px 1px, 32px 2px, 33px 2px, 33px 16px, 32px 16px, 32px 17px, 31px 17px, 31px 18px, 2px 18px, 2px 17px, 1px 17px, 1px 16px, 0 16px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
+}
+.savechatdlg_ok:active::before, .savechatdlg_cancel:active::before,
+.savechatdlg_close:active::before {
+    box-shadow: inset 1px 1px #dedede, inset 2px 2px #eee;
+}
+
+/* The x of a window: a pale see-through square */
+.popup_btn_x {
+    border: 1px solid #00000027; border-radius: 3.5px; background: #d2d2d280 padding-box;
+}
+.popup_btn_x:hover:not(:active) { border-color: #0000003e; background-color: #d2d2d2cc; }
+
+/* The x of a popup: a light frame */
+.btnpop_comexit { border: 1px solid #efefef; }
+.btnpop_comexit:disabled { border-color: #efefef80; }
+.popup_btn_x .cross, .btnpop_comexit .cross {
+    width: 9px; height: 9px; color: #3c3c3cf2; filter: drop-shadow(0 0 1px #f3f3f381);
+}
+.popup_btn_x .cross::before, .btnpop_comexit .cross::before {
+    content: ""; position: absolute; inset: 0; background: currentColor;
+    clip-path:
+        polygon(0 0, 2px 0, 4.5px 3px, 7px 0, 9px 0, 9px 2px, 6px 4.5px, 9px 7px, 9px 9px, 7px 9px, 4.5px 6px, 2px 9px, 0 9px, 0 7px, 3px 4.5px, 0 2px);
+}
+.popup_btn_x:disabled .cross { color: #6a6a6ab0; }
+.btnpop_comexit .cross { color: #fffc; filter: none; }
+.btnpop_comexit:disabled .cross { color: #fff6; }
+.btnpop_comexit:hover .cross {
+    color: #647fe4;
+    filter:
+        drop-shadow(1px 0 #fff9) drop-shadow(-1px 0 #fff9) drop-shadow(0 1px #fff9) drop-shadow(0 -1px #fff9);
+}
+.popup_btn_x:active span, .btnpop_comexit:active span { translate: 0 1px; }
+
+/* 사용가능확인: navy rim, a soft halo around it */
+.btn_nick_nameok::before {
+    inset: 2px; border: 1px solid #002882; border-radius: 3px;
+    box-shadow: 0 0 0 1px #91929249, 0 0 0 2px #89898923;
+    background:
+        linear-gradient(#fbfbfc 1px, #f3f4f6 2.5px, #dee1e4 4px, #e2e5e7 5.5px, #ebedef 6.5px, #eff2f3 14.5px, #edeff0 17px, #fbfbfb 20.5px);
+}
+.btn_nick_nameok:hover::before {
+    border-color: #3297dd;
+    background:
+        linear-gradient(#fdfdfd 1px, #fafafa 2.5px, #eeeeed 4px, #f8f9f8 15px, #f4f4f3 16.5px, #fcfcfc 21px);
+    box-shadow: 0 0 0 1px #c8c8964a, 0 0 0 2px #dcdb9f37;
+}
+.btn_nick_nameok:active::before {
+    background:
+        linear-gradient(#f6f6f6 .5px, #f0f0f0 2px, #efefef 5px, #f9f9f9 15.5px, #f4f4f4 16.5px, #fbfbfb 20.5px);
+}
+.btn_nick_nameok:disabled::before {
+    border-color: #bfc4c8; box-shadow: 0 0 0 1px #c8c8994a, 0 0 0 2px #dcdb9e37;
+}
+
+/* 게임시작: big green, olive rim with a light line inside, gloss on the upper half, a halo around
+   it */
+.btn_nick_gamestart::before {
+    inset: 3px; border: 1px solid #6b7b00; border-radius: 4px;
+    background:
+        linear-gradient(#9bb301 2px, #97b401 15px, #9db503 16.5px, #abc30c 22.5px, #adc60f 23.5px, #c6e020 32px);
+    box-shadow: inset 0 0 0 1px #c0cf60, inset 0 -1px #dced74, 0 0 0 1px #c9c9964c,
+        0 0 0 2px #afaf8330, 0 0 0 3px #abab8017;
+}
+.btn_nick_gamestart::after { inset: 6px 6px 22px; border-radius: 1px; background: #b4c641; }
+.btn_nick_gamestart:hover::before {
+    background: linear-gradient(#bbd708 15.5px, #bcd708 17.5px, #c5e01b 28.5px, #c9e221 32.5px);
+    box-shadow: inset 0 0 0 1px #d4e665, inset 0 -.5px #d2f375, 0 0 0 1px #c3c29283,
+        0 0 0 2px #b1ae8556, 0 0 0 3px #a6a87d2c;
+}
+.btn_nick_gamestart:hover::after { background: #cce146; }
+.btn_nick_gamestart:active::before {
+    background: linear-gradient(#bbd708 15px, #bcd708 16.5px, #c5e01b 28.5px, #c9e221 32.5px);
+    box-shadow: inset 0 -1px #dded74, inset 0 0 0 1px #d4e664, 0 0 0 1px #bdbd8d4c,
+        0 0 0 2px #afaf8330, 0 0 0 3px #abab8017;
+}
+.btn_nick_gamestart:active::after { background: #cce146; }
+.btn_nick_gamestart:disabled::before {
+    border-color: #b1b1b1; background: #cacaca;
+    box-shadow: inset 0 0 0 1px #dedede, 0 0 0 1px #908d8d3d, 0 0 0 2.5px #00000c09;
+}
+.btn_nick_gamestart:disabled::after { background: #d7d7d7; }
+
+/* The signs of wider elements stand in the upper left corner */
+.btnradio::before, .btncheckbox::before, .btncheckbox::after, .common_check::before,
+.btnnotopentoday::before, .btnnotopentoday::after, .btnnotopen3days::before,
+.btnnotopen3days::after {
+    left: 0; top: 0;
+}
+
+/* Radio button: a white ball in a grey ring, with a dark dot when checked */
+.btnradio::before {
+    width: 13.5px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 2px, #fcfefc 5.5px, #eaebec 5.8px, #cbcdcd 6.3px);
+}
+.btnradio.checked::before {
+    background: radial-gradient(circle at 7px 7px, #525252 3px, #52525200 3.8px),
+        radial-gradient(circle, #b6b6b600 5.5px, #b6b6b6 6.6px),
+        linear-gradient(135deg, #ebebeb 43%, #fff 48%);
+}
+.btnradio:disabled { opacity: .5; }
+
+/* Check box of the options: blue frame, orange glow under the mouse, darker when pressed */
+.btncheckbox::before {
+    width: 13px; height: 13px; border: 1px solid #32639a; border-radius: 1px;
+    background: linear-gradient(#e1e1e1 .5px, #e3e3e3 1.5px, #f7f7f7 9.5px, #fefefe 12.5px);
+}
+.btncheckbox:hover:not(:active)::before {
+    background:
+        linear-gradient(#f7d4b1, #f7d4b100 1.5px, #fad09d00 9.5px, #fad09d 11px, #f7a340 12.5px),
+        linear-gradient(to right, #f7ae55, #f6dfc3 2.5px, #f6dfc300 3px, #ebdcc800 10px, #ebdcc8 10px, #f69323),
+        linear-gradient(#fadcb8 1.5px, #ecebe9 3.5px, #f7f7f7 10px);
+}
+.btncheckbox:active::before {
+    background:
+        linear-gradient(#b7b7b7 .5px, #bababa 2px, #d7d7d7 6.5px, #dedede 7.5px, #f7f7f7 11px, #fcfcfc 12.5px);
+}
+.btncheckbox.checked::after {
+    width: 15px; height: 15px; background: #21a121;
+    clip-path:
+        polygon(11px 4px, 12px 4px, 12px 7px, 11px 7px, 11px 8px, 10px 8px, 10px 9px, 9px 9px, 9px 10px, 8px 10px, 8px 11px, 7px 11px, 7px 12px, 6px 12px, 6px 11px, 5px 11px, 5px 10px, 4px 10px, 4px 9px, 3px 9px, 3px 6px, 4px 6px, 4px 7px, 5px 7px, 5px 8px, 6px 8px, 6px 9px, 7px 9px, 7px 8px, 8px 8px, 8px 7px, 9px 7px, 9px 6px, 10px 6px, 10px 5px, 11px 5px);
+}
+.btncheckbox:disabled { opacity: .5; }
+
+/* Small check box of the lists: the tick is a sign, dark around and blue-grey inside */
+.common_check::before {
+    width: 9px; height: 9px; border: 1px solid #b0b0b0;
+    background: linear-gradient(#fff 7px, #f7f7f7 7px);
+}
+.common_check:disabled::before { border-color: #d7d7d7; background: #ececec; }
+.common_check .tick {
+    display: none; width: 10px; height: 8px; background: #2f2f2f;
+    clip-path:
+        polygon(7px 0, 9px 0, 9px 1px, 10px 1px, 10px 3px, 9px 3px, 9px 4px, 8px 4px, 8px 5px, 7px 5px, 7px 6px, 6px 6px, 6px 7px, 5px 7px, 5px 8px, 3px 8px, 3px 7px, 2px 7px, 2px 6px, 1px 6px, 1px 5px, 0 5px, 0 3px, 1px 3px, 1px 2px, 3px 2px, 3px 3px, 5px 3px, 5px 2px, 6px 2px, 6px 1px, 7px 1px);
+}
+.common_check .tick::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+        linear-gradient(#395b6b 2px, #4b6a79 2px 3px, #67818d 3px 4px, #849aa4 4px 5px, #9fb0b9 5px 6px, #b1bfc7 6px);
+    clip-path:
+        polygon(7px 1px, 9px 1px, 9px 3px, 8px 3px, 8px 4px, 7px 4px, 7px 5px, 6px 5px, 6px 6px, 5px 6px, 5px 7px, 3px 7px, 3px 6px, 2px 6px, 2px 5px, 1px 5px, 1px 3px, 3px 3px, 3px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px);
+}
+.common_check.checked .tick { display: block; }
+.common_check:disabled .tick { filter: opacity(.4); }
+
+/* "do not open again": a grey-framed box with a green tick; the 3 days one has its words beside
+   it */
+.btnnotopentoday::before, .btnnotopen3days::before {
+    width: 11px; height: 11px; border: 1px solid #898989; border-radius: 1px;
+    background: linear-gradient(#e1e1e1 .5px, #e3e3e3 1.5px, #fdfdfd 10.5px);
+}
+.btnnotopentoday.checked::after, .btnnotopen3days.checked::after {
+    width: 13px; height: 13px; background: #21a121;
+    clip-path:
+        polygon(9px 3px, 10px 3px, 10px 6px, 9px 6px, 9px 7px, 8px 7px, 8px 8px, 7px 8px, 7px 9px, 6px 9px, 6px 10px, 5px 10px, 5px 9px, 4px 9px, 4px 8px, 3px 8px, 3px 5px, 4px 5px, 4px 6px, 5px 6px, 5px 7px, 6px 7px, 6px 6px, 7px 6px, 7px 5px, 8px 5px, 8px 4px, 9px 4px);
+}
+.btnnotopen3days span {
+    font-weight: 600; color: #444d0e; font-size: 12px; letter-spacing: 0; scale: .82 1;
+}
+
+/* Words of the white family: one size and width for all */
+:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose) span {
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0; scale: .91 1; color: #606060;
+}
+:hover:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btnviewmission, .btnpopupholdclose) span {
+    color: #1a7fc4;
+}
+.popup_btn_nameok:hover span { color: #13808f; }
+.splash_dlgbtn:hover span { color: #4f7ff0; }
+.btnbuyemnm span { font-size: 12.5px; letter-spacing: -.5px; scale: .87 1; }
+.btngostore span { color: #ed5500; }
+.btngostore:hover span { color: #c30; }
+:disabled:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose) span {
+    color: #bbb;
+}
+:active:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose, .btnconfirmblack, .btnviewdetail, .btnexile, .btnregisterr, .btnregisterw, .btn_nick_nameok) span {
+    translate: 0 1px;
+}
+.btnrenew span { scale: .8 1; }
+.btnrenew .play { scale: 1 1; width: 6px; height: 9px; color: #999; background: none; }
+.btnrenew .play::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.btnconfirmblack span {
+    font-size: 12.5px; font-weight: 500; letter-spacing: -1.25px; scale: .94 1; color: #f3f0f0;
+}
+.btnviewdetail span {
+    font-size: 15px; font-weight: 600; letter-spacing: 0; scale: .88 1; color: #fff;
+    text-shadow: 0 0 3px #060000bb;
+}
+.btnpopupholdclose:disabled span { color: #d2d2d2; }
+.btnconfirmblack:disabled span { color: #777; }
+.btnviewdetail:disabled span { color: #999; }
+.btnviewdetail:hover:not(:active) span { color: #fff566; }
+.btnexile span { color: #fff; }
+.btnexile:disabled span { color: #bbb; }
+.btnregisterr span, .btnregisterw span { color: #a75200; }
+.btnregisterr:disabled span, .btnregisterw:disabled span { color: #e0b882; }
+.btnbuys span, .btnviewfavor span { color: #555; }
+.btnbuys:disabled span, .btnviewfavor:disabled span { color: #c4c4c4; }
+.common_closebtn span { color: #000; }
+.savechatdlg_ok span, .savechatdlg_cancel span, .savechatdlg_close span { color: #4a4a4a; }
+.savechatdlg_ok:hover:not(:active) span, .savechatdlg_cancel:hover:not(:active) span,
+.savechatdlg_close:hover:not(:active) span {
+    color: #666;
+}
+.btn_nick_nameok span { color: #002f70; text-shadow: 0 0 1px #fff; }
+.btn_nick_nameok:hover span { color: #0ea5e0; }
+.btn_nick_nameok:disabled span { color: #b0b0b0; }
+.btn_nick_gamestart:disabled span { color: #eee; }
+:where(.drawn) span.button-pix { font: 12px/1 Galmuri; scale: .82 1; }
+.common_closebtn .pixb { font: bold 12px/1 Galmuri; }
+.btn_nick_gamestart span {
+    font-size: 17px; font-weight: 700; letter-spacing: 0; scale: .88 1; color: #fff;
+    text-shadow: 0 0 2px #0003;
+}

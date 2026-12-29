@@ -1,0 +1,60 @@
+/* The lobby */
+
+/* The triangle beside words: the element is its shadow, a pixel larger, ::before the sign in
+   the text's colour */
+.play {
+    width: 10px; height: 15px; background: #003c7822;
+    clip-path: polygon(.2px 0, 100% 50%, .2px 100%);
+}
+.play::before {
+    content: ""; position: absolute; inset: 0; background: currentColor;
+    clip-path: polygon(1.25px 1.95px, 8.35px 50%, 1.25px 13.05px);
+}
+
+/* Join a room */
+.btnenterblue { border-radius: 7px; background: #17385c59; }
+.btnenterblue::before {
+    inset: 3px; border-radius: 4px;
+    background: linear-gradient(#1f84b8 19.5px, #218cc2 31px, #248cc5 36px);
+    box-shadow: inset 0 0 4px #00397853, 0 0 0 1px #1838595c, 0 1px #303a4e4d;
+}
+.btnenterblue::after {
+    inset: 3px 3px 19px; border-radius: 3.5px;
+    background: linear-gradient(#4fc0e7, #50caf1 3.5px, #1d9bd6 15.5px);
+    box-shadow: inset 4px 0 3.5px -4px #033c7859, inset -3.5px 0 4.5px -4px #003c7853;
+}
+.btnenterblue span {
+    font-size: 20.5px; font-weight: 700; color: #bfe8ff;
+    text-shadow: 0 0 2px #0f3485, 0 0 3px #034067; letter-spacing: .25px;
+}
+.btnenterblue .play { color: #a8ff00; }
+.btnenterblue:hover:not(:active)::before {
+    background: linear-gradient(#2090ca 19px, #28a8ea 30.5px, #2cb2fa 36.5px);
+}
+.btnenterblue:hover:not(:active)::after {
+    background: linear-gradient(#93d4f0, #98e4fe 3px, #2cb6f8 16px);
+}
+.btnenterblue:active span { translate: 0 1px; }
+.btnenterblue:disabled { background: #17415c4d; }
+.btnenterblue:disabled::before {
+    background: #3379bf8b; box-shadow: 0 0 0 1px #16274a6b, 0 .5px #05182f74;
+}
+.btnenterblue:disabled::after { display: none; }
+.btnenterblue:disabled span { color: #389fcc; text-shadow: none; }
+.btnenterblue:disabled .play { color: #a8ff0060; background: none; }
+
+/* The lobby's backdrop is lobby.svg; the logos are the original's own */
+.channelmainwndbg_1024 { background: url(lobby.svg); }
+.channelmainwndbg_1024 .hangame {
+    width: 121px; height: 27px; background: var(--picture) -11px -8px;
+}
+.channelmainwndbg_1024 .tetris {
+    width: 160px; height: 106px; background: var(--picture) -41px -50px;
+}
+.channelmainwndbg_1024 .authentic {
+    width: 46px; height: 36px; background: var(--picture) -650px -48px;
+}
+.channelmainwndbg_1024 .rights {
+    width: 262px; text-align: right; font-size: 8px; font-weight: 400; color: #8b9fcd;
+}
+.channelmainwndbg_1024 .label { font: 12px/1 Galmuri; color: #fff; }

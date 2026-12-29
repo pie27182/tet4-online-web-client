@@ -1,5 +1,7 @@
 // Scroll bars and windows with many lines of text, which work as those of the original.
 
+import { draw } from "./draw.js";
+
 export function setFont(element, { size, bold, name, color, mode, outline, format }) {
     const { style } = element;
     style.font = `${bold ? "bold " : ""}${size}px/${size}px ${
@@ -11,20 +13,17 @@ export function setFont(element, { size, bold, name, color, mode, outline, forma
     } else if (mode === "Shadow") style.textShadow = `1px 1px ${outline}`;
 }
 
-/** A bar whose value goes from 0 to `most`. Its picture has four rows: the button up, what is
- *  behind the thumb, the thumb and the button down; and the states of a button across. */
+/** A bar whose value goes from 0 to `most`. Its picture has four rows, each as high as the bar is
+ *  wide or so: the button up, what is behind the thumb, the thumb and the button down. */
 export class ScrollBar {
-    constructor({ size: [, length], range }, element, address, [, , width, height]) {
-        const part = this.height = height / 4;
-        const add = (row, at) => {
+    constructor({ size: [, length], range, picture }, element, pack) {
+        const [, , width, height] = pack.files[picture], part = this.height = height / 4;
+        const add = (row, at, long = part) => {
             const button = document.createElement("button"), { style } = button;
-            button.className = "press";
-            style.setProperty("--picture", `url(${address})`);
-            style.setProperty("--width", `${width / 4}px`);
-            style.setProperty("--height", `${part}px`);
-            style.setProperty("--row", row);
+            draw(pack, picture, button);
+            button.dataset.part = row;
             style.width = `${width / 4}px`;
-            style.height = `${part}px`;
+            style.height = `${long}px`;
             style.top = `${at}px`;
             element.append(button);
             return button;
@@ -33,12 +32,10 @@ export class ScrollBar {
         this.element = element;
         this.way = length - 3 * part;       // of the thumb
         this.changed = () => {};
-        for (let at = part; at < length - part; at += part) {
-            add(1, at).onclick = ({ clientY }) => {
-                const above = clientY < this.thumb.getBoundingClientRect().top;
-                this.move(this.value + (above ? -this.page : this.page));
-            };
-        }
+        add(1, part, length - 2 * part).onclick = ({ clientY }) => {
+            const above = clientY < this.thumb.getBoundingClientRect().top;
+            this.move(this.value + (above ? -this.page : this.page));
+        };
         add(0, 0).onclick = () => this.move(this.value - this.step);
         add(3, length - part).onclick = () => this.move(this.value + this.step);
         this.thumb = add(2, part);
