@@ -34,6 +34,6 @@
 /* The lobby's backdrop is lobby.svg; the logos are the original's own */
 .channelmainwndbg_1024 { background: url(lobby.svg); }
 .channelmainwndbg_1024 .rights {
-    width: 262px; text-align: right; color: #7b9bdc;
+    width: 306px; text-align: right; color: #7b9bdc;
 }
 .channelmainwndbg_1024 .label { color: #ffffff; }

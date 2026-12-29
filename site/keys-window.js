@@ -4,12 +4,14 @@ import { SPEEDS, ownKeys } from "./keys.js";
 import { choose, options } from "./options.js";
 
 const ACTIONS = {
-    left: "Move left", right: "Move right", down: "Soft drop", drop: "Hard drop",
-    clockwise: "Rotate right", counterclockwise: "Rotate left", hold: "Hold",
+    left: ["왼쪽 이동", "Move left"], right: ["오른쪽 이동", "Move right"], down: ["소프트 드랍", "Soft drop"],
+    drop: ["하드 드랍", "Hard drop"], clockwise: ["시계방향 회전", "Rotate right"],
+    counterclockwise: ["반 시계방향 회전", "Rotate left"], hold: ["홀드", "Hold"],
 };
 const LIMITS = {
-    das: ["DAS", 1000, "until a held key repeats"], arr: ["ARR", 500, "between moves, 0: to the wall"],
-    sdf: ["SDF", 500, "between rows, 0: to the ground"],
+    das: ["DAS", 1000, ["ms  키를 누른 뒤 반복될 때까지", "ms  until a held key repeats"]],
+    arr: ["ARR", 500, ["ms  이동 간격, 0: 벽까지 바로", "ms  between moves, 0: to the wall"]],
+    sdf: ["SDF", 500, ["ms  낙하 간격, 0: 바닥까지 바로", "ms  between rows, 0: to the ground"]],
 };
 const PLACES = 3;                           // keys for an action
 const TAKEN = ["Escape", "Enter", "Tab"];   // the page needs them
@@ -30,7 +32,9 @@ const make = (tag, values, ...inside) => {
     return element;
 };
 
-export function openKeys() {
+/** In the language of the game; the sign-in page has English only. */
+export function openKeys({ english = options.english } = {}) {
+    const say = (words) => words[Number(english)];
     const boxes = {}, speeds = {};
     let waiting;                            // the box that the next key goes into
 
@@ -52,7 +56,7 @@ export function openKeys() {
     const wait = (box) => {
         stop();
         waiting = box;
-        box.textContent = "Press a key";
+        box.textContent = say(["키 입력", "Press a key"]);
         box.classList.add("waiting");
     };
     const rows = Object.entries(ACTIONS).map(([action, words]) => {
@@ -62,20 +66,22 @@ export function openKeys() {
             box.oncontextmenu = (event) => { event.preventDefault(); stop(); fill(box); };
             return box;
         });
-        return make("div", { className: "key-row" }, make("span", { textContent: words }), ...boxes[action]);
+        return make("div", { className: "key-row" }, make("span", { textContent: say(words) }), ...boxes[action]);
     });
     const times = Object.entries(LIMITS).map(([name, [words, most, about]]) => {
         speeds[name] = make("input", { type: "number", min: 0, max: most, required: true });
-        return make("label", { className: "speed-row" }, words, speeds[name], make("small", {}, `ms ${about}`));
+        return make("label", { className: "speed-row" }, words, speeds[name], make("small", {}, say(about)));
     });
     const button = (words, onclick) => make("button", { type: "button", className: "window-button", onclick }, words);
     const output = make("output");
+    const part = (words, ...inside) => make("fieldset", {}, make("legend", {}, say(words)), ...inside);
     const form = make("form", { className: "window keys-window", method: "dialog", onsubmit },
-        make("h1", {}, "Keys and speed"),
-        make("small", {}, "Click a box and press a key. Esc or the right mouse button empties it."),
-        ...rows, ...times, output,
-        make("footer", {}, make("button", { className: "window-button main" }, "Save"),
-             button("Original", () => show(null, null)), button("Cancel", () => dialog.close())));
+        make("h1", {}, say(["키 / 속도 설정", "Keys and speed"])),
+        part(["조작 키", "Keys"], ...rows, make("small", {}, say(
+            ["칸을 클릭하고 키를 누르세요. Esc 또는 오른쪽 클릭: 지우기", "Click a box and press a key. Esc or a right click empties it."]))),
+        part(["속도", "Speed"], ...times), output,
+        make("footer", {}, make("button", { className: "window-button" }, say(["저장", "Save"])),
+             button(say(["기본값", "Original"]), () => show(null, null)), button(say(["취소", "Cancel"]), () => dialog.close())));
     const dialog = make("dialog", {}, form);
 
     function onsubmit(event) {
@@ -84,7 +90,7 @@ export function openKeys() {
         const empty = Object.keys(keys).find((action) => !keys[action].length);
         if (empty) {
             event.preventDefault();
-            output.textContent = `Set a key for: ${ACTIONS[empty]}.`;
+            output.textContent = say(["키를 지정하세요: ", "Set a key for: "]) + say(ACTIONS[empty]);
             return;
         }
         const same = Object.entries(keys).every(

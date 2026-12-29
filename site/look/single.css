@@ -24,47 +24,34 @@
 }
 
 /* The three modes */
-#game :is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) { width: 116px !important; height: 33px !important; cursor: pointer; }
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) { cursor: pointer; background: #0c1c2a; }
 :is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra)::before {
-    inset: 0; border: 2px solid #1d3942; border-radius: 5px; background: #10202a;
+    inset: 1px; border: 2px solid #24363a; border-radius: 5px; background: #0c1a29;
 }
-:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) span { color: #52cfc0; }
-:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra):hover span { color: #d8ff7a; }
 :is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra).checked::before { border-color: #86c832; box-shadow: 0 0 5px #86c83266; }
 
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) span { color: #45c4b4; }
+.sg_mode_name span { color: #8a35d0; }
 .sg_mode_name { background: linear-gradient(#fafafa, #dedee4 48%, #cfcfd8 52%, #e9e9ee); box-shadow: inset 0 0 0 1px #fff; }
 
-/* 게임시작: a light rim, a blue plate */
-.sg_btn_start { cursor: pointer; }
-.sg_btn_start::before {
-    inset: 5px 7px; border-radius: 6px; background: linear-gradient(#f4f1e6, #a9a9a6);
-    box-shadow: 0 0 0 1px #10151c, 0 0 0 4px #1c2836, 0 0 0 5px #55667d;
-}
-.sg_btn_start::after {
-    inset: 11px 13px; border-radius: 3px;
-    background: linear-gradient(#7fd6f2, #4db4dd 48%, #2f9cc9 52%, #4fbbe0); box-shadow: 0 0 0 1px #1d4f6e, inset 0 0 0 1px #ffffff55;
-}
-.sg_btn_start:hover::after { background: linear-gradient(#a2e8ff, #66c9ee 48%, #3fb0de 52%, #6bd0f2); }
-.sg_btn_start:active span { margin-top: 1px; }
+.sg_btn_start, .btn_ok, .btn_rechallenge { cursor: pointer; }
 
-.btn_ok, .btn_rechallenge { cursor: pointer; }
-:is(.btn_ok, .btn_rechallenge)::before {
-    inset: 4px 4px 5px; border-radius: 5px; background: linear-gradient(#6b9cff, #3c6df0 48%, #2653dc 52%, #3a72f0);
-    box-shadow: 0 0 0 1px #0b1230, 0 0 0 2px #7d95c8, inset 0 0 0 1px #b4ccff88;
-}
-:is(.btn_ok, .btn_rechallenge):hover::before { background: linear-gradient(#7fdcff, #3aa8f0 48%, #1f8be0 52%, #3fb2f4); }
-:is(.btn_ok, .btn_rechallenge):active span { margin-top: 1px; }
+/* 확인, 다시도전: two rims, a plate that shines from both ends */
+.btn_ok, .btn_rechallenge { border-radius: 6px; box-shadow: inset 0 0 0 1px #00257906, inset 0 0 0 3px #9f9f9f66; }
+.btn_ok::before, .btn_rechallenge::before { inset: 4px 4px 5px; border: 1px solid #02166a; border-radius: 4px; background: linear-gradient(#7997f7, #3160f2 2px, #3161f4); }
+.btn_ok::after, .btn_rechallenge::after { inset: 7px 7px 8px; border: 1px solid #052d58; border-radius: 3px;
+    box-shadow: none; background: linear-gradient(#3e90f5, #337ff3 2px, #2d76f1 4px, #2c74ec 9px, #2e79f4 17px, #3f92f7) padding-box; }
 
 /* The panel of the score */
 .score_back {
     background:
-        linear-gradient(#0f3f94, #1348a4) 26px 38px / 174px 47px no-repeat,
-        linear-gradient(#2f7ad0, #286ec4) 1px 101px / 56px 24px no-repeat,
-        linear-gradient(#0000 25px, #0d3b8c 25px 26px, #0000 26px 100px, #0d3b8c 100px 101px, #0000 101px),
-        linear-gradient(90deg, #0000 64px, #1a56b2 64px) 0 1px / 100% 24px no-repeat,
-        linear-gradient(#1f5fba, #1a58b0);
-    box-shadow: inset 0 0 0 1px #2f74cc;
+        linear-gradient(#174082, #15407f 60%, #16428a) 26px 38px / 174px 47px no-repeat,
+        linear-gradient(#205faf, #2368b9 50%, #2061b1) 1px 101px / 56px 24px no-repeat,
+        linear-gradient(#0000 25px, #153483 25px 26px, #0000 26px 99px, #2958a5 99px 100px, #173d8b 100px 101px, #0000 101px),
+        linear-gradient(90deg, #1c4c98, #1c4f9f);
+    box-shadow: inset 0 0 0 1px #28549a;
 }
+.gametip .sg-white { color: #fff; }
 
 .gametip {
     background:
@@ -81,12 +68,12 @@
 .gametip::after { top: 123px; width: 100px; clip-path: polygon(0 20%, 84% 20%, 84% 0, 100% 50%, 84% 100%, 84% 80%, 0 80%); }
 
 /* Numbers that change all the time, as text; the digits stand still */
-#game .sg-number { height: 40px; white-space: nowrap; letter-spacing: -3px; text-align: right; font-variant-numeric: tabular-nums; overflow: visible; }
+#game .sg-number { height: 40px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; overflow: visible; }
 #game .sg-score {
-    font: bold 36px/40px Galmuri; color: #e4e83c; text-shadow: 0 0 2px #0a2350, 0 2px 2px #0a2350;
+    font: 32px/40px Big; color: #e4e83c; text-shadow: 0 0 2px #0a2350, 0 2px 2px #0a2350;
 }
-#game .sg-best { height: 14px; font: bold 12px/14px Galmuri; color: white; text-shadow: 0 1px 1px #0009; }
-#game .sg-result { height: 30px; font: 24px/30px Galmuri; color: white; }
+#game .sg-best { height: 14px; font: bold 12px/14px Mona; color: white; text-shadow: 0 1px 1px #0009; }
+#game .sg-result { height: 30px; font: 16px/30px Big; color: white; }
 
 /* The speed of 40 lines */
 #game .sg-speed {

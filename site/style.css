@@ -1,8 +1,7 @@
-@font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2); }
-@font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2); font-weight: bold; }
-@font-face { font-family: Big; src: url(fonts/Galmuri14.woff2); }
-@font-face { font-family: Small; src: url(fonts/Galmuri9.woff2); }
-@font-face { font-family: Tiny; src: url(fonts/Tiny.woff2); }
+@font-face { font-family: Mona; src: url(fonts/MonaS12TextKR.woff2); }
+@font-face { font-family: Mona; src: url(fonts/MonaS12TextKR-Bold.woff2); font-weight: bold; }
+@font-face { font-family: Small; src: url(fonts/MonaS10.woff2); }
+@font-face { font-family: Big; src: url(fonts/NeoDunggeunmo.woff2); }
 
 :root { background: #000; }
 
@@ -25,19 +24,16 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
    below; then come the words, then what is inside. --state is for pieces of the original picture. */
 .drawn { isolation: isolate; --state: 0; }
 :where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
-:where(.drawn span) { position: absolute; font: 12px/1 Galmuri; white-space: pre; }
-/* The words on it: one pixel font, sharp in just these sizes. 12 pixels is the rule, 15 are for large
-   buttons, 10 for words without room, and 8 only where lines are closer together. */
-#game .drawn :is(.big, .strong, .plain, .small, .tiny) { text-shadow: 0 1px 1px #0009; }
-#game .drawn .big {
-    font: 15px/1 Big; word-spacing: -2px;
-    text-shadow: 1px 0 currentColor, 0 1px 1px #000a, 1px 1px 1px #000a;
+:where(.drawn span) { position: absolute; font: 12px/1 Mona; white-space: pre; }
+/* The words on it: pixel fonts in the only sizes in which they are sharp. Mona 12, bold on buttons and titles,
+   Mona 10 where the original is small, NeoDunggeunmo 16 on large buttons. Neighbours have the same. */
+.drawn { --edge: #0000; --ring: #0000; }
+#game .drawn .word {
+    text-shadow: 1px 0 var(--edge), -1px 0 var(--edge), 0 1px var(--edge), 0 -1px var(--edge), 0 0 2px var(--ring);
 }
+#game .drawn .big { font: 16px/1 Big; word-spacing: -4px; }
 #game .drawn .strong { font-weight: bold; }
 #game .drawn .small { font: 10px/1 Small; }
-#game .drawn .tiny { font: 8px/1 Tiny; text-shadow: none; }
-#game .drawn .dark { text-shadow: none; }
-#game .drawn .big.dark { text-shadow: 1px 0 currentColor; }
 .drawn span:not(:empty) { pointer-events: auto; user-select: text; cursor: default; }
 .drawn:hover { --state: 2; }
 .drawn:active { --state: 3; }
@@ -59,7 +55,7 @@ div.drawn { --width: 0px; }
 .press:hover:active { --state: 3; }
 .press:disabled { --state: 1; }
 .press.checked, .drawn.checked { --checked: 4; }
-#game .map-choice { text-align: left; font: 12px/15px Galmuri; color: white; }
+#game .map-choice { text-align: left; font: 12px/15px Mona; color: white; }
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
 #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
@@ -74,9 +70,9 @@ div.drawn { --width: 0px; }
 
 /* The tips in the room */
 #game .tips {
-    width: 214px; height: 80px; font: 12px/18px Galmuri; white-space: pre;
+    width: 214px; height: 80px; font: 12px/18px Mona; white-space: pre;
     color: #f4eeda; text-shadow: 0 1px 1px #0009; user-select: text;
 }
 .tips .blue { color: #46cdf8; }
 .tips .pink { color: #f08fb8; }
-.tips .large { font: 15px/18px Big; color: white; }
+.tips .large { font: 16px/18px Big; color: white; }

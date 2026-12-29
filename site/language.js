@@ -37,11 +37,10 @@ export function relabel(root) {
 //      their beginning, in the next smaller letters if there is no room.
 
 const LETTERS = {
-    big: "15px Big", strong: "bold 12px Galmuri", plain: "12px Galmuri", small: "10px Small", tiny: "8px Tiny",
+    big: "16px Big", strong: "bold 12px Mona", plain: "12px Mona", small: "10px Small",
 };
 /** What a word may become if it is too long. */
-const STEPS = { big: ["big", "strong", "small"], strong: ["strong", "small"],
-                plain: ["plain", "small"], small: ["small", "tiny"], tiny: ["tiny"] };
+const STEPS = { big: ["big", "strong", "small"], strong: ["strong", "small"], plain: ["plain", "small"], small: ["small"] };
 const GAP = 9, ROW = 4;
 const context = document.createElement("canvas").getContext("2d");
 
@@ -49,7 +48,7 @@ export const loadLetters = () => Promise.all(Object.values(LETTERS).map((font) =
 
 function widthOf(text, size) {
     context.font = LETTERS[size];
-    return Math.max(...text.split("|").map((part) => Math.ceil(context.measureText(part).width))) + (size === "big");
+    return Math.max(...text.split("|").map((part) => Math.ceil(context.measureText(part).width)));
 }
 
 const translated = (words) => {
@@ -97,4 +96,4 @@ export function layOut(name, words, width) {
     });
 }
 
-const SIZE_OF = { big: 15, strong: 12, plain: 12, small: 10, tiny: 8 };
+const SIZE_OF = { big: 16, strong: 12, plain: 12, small: 10 };

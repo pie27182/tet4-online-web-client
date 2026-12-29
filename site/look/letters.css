@@ -1,0 +1,495 @@
+/* The letters' colours, outline and glow, measured in the original: --ink the letters,
+   --edge one pixel round them, --ring the glow beyond. How they are used is in style.css. */
+.btnenterblue { --edge: #02003e58; --ink: #bfe8ff; }
+.btncreateroom { --edge: #568500ff; --ring: #50790030; --ink: #fff68e; }
+.btnshop { --edge: #16000568; --ink: #fff799; }
+.btnsinglemode { --edge: #8a5300a8; --ring: #76480028; --ink: #fef1b8; }
+.btnmyitem { --edge: #547100a8; --ring: #45600028; --ink: #fff89c; }
+.btnoption { --edge: #00828ee0; --ring: #00727d18; --ink: #d6fff8; }
+.btnenterroom { --edge: #006d80e0; --ring: #005b7028; --ink: #cafff4; }
+.btngoout { --edge: #00105a68; --ink: #c6efff; }
+.btnviewtimeservice { --edge: #00000228; }
+.btnchangeroom { --edge: #0c0d0050; --ink: #ffffff; }
+.btnsortroomnumber { --ink: #cedaf5; }
+.btnsortemptyroom, .btnconnectmember, .btnguild { --ink: #e4eaf9; }
+.btnsortitem { --ink: #c8d6f5; }
+.btnsortgamemode { --ink: #dce5f8; }
+.btnrefresh { --ink: #e4eafa; }
+.btnhappycube { --ink: #75d7e6; }
+.btnentergreen, .btnentergreenlock { --edge: #001f0150; --ink: #f5ffa1; }
+.btnenterbluelock { --edge: #01003e58; --ink: #bfe8ff; }
+.btnhide { --ink: #accffc; }
+.btnchat { --ink: #acd0fc; }
+.btnfriend { --ink: #eaf0fb; }
+.comm_tap_online, .comm_tap_offline { --edge: #03000128; }
+.comm_tap_cut { --edge: #06060020; }
+.comm_underbtn_help { --edge: #02001e28; }
+.comm_underbtn_whisper { --edge: #03001d28; }
+.comm_underbtn_add { --edge: #04001c28; }
+.speech_invite { --edge: #000d1918; }
+.btnentersmall { --edge: #00090e78; }
+.comm_btn_ok { --edge: #03050030; }
+.comm_btn_submit { --edge: #03050038; }
+.comm_btn_add { --edge: #01010028; --ink: #feffc6; }
+.comm_btn_rejection { --edge: #02030030; }
+.comm_pop_btncancel { --edge: #00000128; }
+.btnchroom2 { --edge: #000f4d58; --ink: #6fb1c8; }
+.btnconfirm, .btncancel, .btnappgame, .btnaddfriend, .btnreceipt, .btndeny, .btnroomout_accept, .btnbuyemblem, .btnviewmission, .splash_dlgbtn, .btnapplyentrys { --ink: #6a6a6a; }
+.btnpopupclose, .popup_btn_no { --ink: #626262; }
+.btnaccept, .btninvite, .btnbuyname { --ink: #656565; }
+.btnrenew { --ink: #7c7c7c; }
+.popup_btn_yes { --ink: #6f6f6f; }
+.popup_btn_nameok, .btnroomout_decline { --ink: #555555; }
+.btnroomout_cancel { --ink: #5a5a5a; }
+.btnbuyemnm, .btnpopupholdclose { --ink: #606060; }
+.btndetailitem { --ink: #686868; }
+.btngostore { --ink: #ee6518; }
+.btnconfirmblack { --ink: #ebebeb; }
+.btnviewdetail { --edge: #00000030; --ink: #ffffff; }
+.btnregisterr { --ink: #a75200; }
+.savechatdlg_ok, .savechatdlg_close, .popupinvite_01, .popupinvite_02, .popupinvite_03, .popupinvite_04, .popupinvite_05 { --ink: #464646; }
+.savechatdlg_cancel { --ink: #4a4a4a; }
+.btn_nick_nameok { --edge: #ffffff18; --ink: #002f70; }
+.btn_nick_gamestart { --ink: #ffffff; }
+.btnnotopen3days { --ink: #444d0e; }
+.popupnotice1 { --edge: #00141940; }
+.popuppassword { --edge: #000f9420; }
+.popupalertbg { --edge: #00143538; }
+.popupaccusebg2 { --edge: #00111e40; }
+.nick_back { --edge: #001d1240; }
+.btnuserinfo01 { --edge: #001c1818; --ink: #fff336; }
+.btnuserinfo02 { --edge: #001b1a18; }
+.btnuserinfo03 { --edge: #00162518; }
+.btnuserinfo04 { --edge: #001e1018; --ink: #faef34; }
+.tet_underbtn_invite { --edge: #0032a970; --ink: #eff2fb; }
+.tet_underbtn_map { --edge: #0031a570; --ink: #ffffff; }
+.tet_underbtn_out { --edge: #0031a768; --ink: #ffffff; }
+.tet_underbtn_spectator { --edge: #000a2520; --ink: #ffffff; }
+.tet_underbtn_stop { --edge: #0030a470; --ink: #ffffff; }
+.tet_underbtn_outreservation { --edge: #002fa268; --ink: #ffffff; }
+.tet_underbtn_outreservation_delete { --edge: #002fa370; --ring: #00477310; --ink: #ffffff; }
+.btn_start { --edge: #00292f38; --ring: #340f0010; }
+.btn_self { --edge: #1b000240; --ring: #00164518; --ink: #fbe284; }
+.tet_btn_personal { --edge: #00122820; --ink: #58e6ff; }
+.tap_keysetting { --edge: #000a5d20; --ink: #ffffff; }
+.tap_map { --edge: #01004f10; --ink: #ffffff; }
+.tap_myinfor { --edge: #03004c18; --ink: #e2e8f4; }
+.tap_option { --edge: #03004710; --ink: #ffffff; }
+.tap_tip { --edge: #00063b18; --ink: #ffffff; }
+.btnaccuse { --edge: #150d0028; --ink: #8aa9e8; }
+.tet_topbtn_alarm { --edge: #00000c28; }
+.tet_topbtn_capture, .tet_topbtn_option { --edge: #00000c38; }
+.btn_invite { --edge: #14001328; }
+.btn_nick_option { --edge: #00326b60; --ring: #00346318; --ink: #ffffff; }
+.btncomplete, .btncomplete2 { --ink: #747474; }
+.btnplaymore, .btnplaymore2 { --ink: #ee6a20; }
+.menu_close { --ink: #636363; }
+.\30 106_btnitemshow { --edge: #954f0018; --ring: #cfa50018; --ink: #fefefe; }
+.btn200 { --edge: #ba7b0070; --ink: #fefcf7; }
+.btn400 { --edge: #bb7b0070; --ink: #fefcf7; }
+.march-btnclose { --edge: #fff8b848; }
+.btn1 { --ring: #ffffff30; --ink: #464646; }
+.event-btn2 { --ring: #ffffff18; --ink: #464646; }
+.popupalertbg01 { --edge: #00133538; }
+.popupholditem { --edge: #fcff7b70; }
+.popupgivereward3 { --edge: #f0f8ff20; --ring: #eef4ff28; }
+.popupgivereward4, .popupgivereward5 { --ring: #dde9ff20; }
+.bg_lvch_notice { --edge: #fbf0ff18; }
+.bg_lvch_notice2 { --edge: #fff2ff18; }
+.bgpersonalinfo { --edge: #001c7230; --ring: #000d6218; }
+.endingl_back { --edge: #000f0c30; }
+.endingl_back_missionback { --edge: #040a0060; --ring: #0c170038; }
+.ending_back { --edge: #01010020; }
+.ending_back_sha { --edge: #02020020; }
+.r_endingback { --edge: #02010020; }
+.result_shutdown { --edge: #ffffff48; }
+.cancel_txt { --edge: #09070060; }
+.speed_back { --edge: #0a0005e0; --ring: #13000b20; }
+.speed_backyou { --edge: #000100a8; --ring: #00000720; }
+.sub_spectating { --edge: #000a2d38; --ring: #00111220; }
+.sub_standby { --edge: #001c6650; }
+.levelup_level_txt_back { --edge: #010000f8; --ring: #00000020; }
+.endingl_pcbaplus { --edge: #a0f6ffb0; --ring: #78ff8818; }
+.r_gaugeback { --edge: #5575ff20; --ring: #0033a710; }
+.sha_btn_gameend { --edge: #00a4bb48; --ring: #fff1ec18; }
+.maplist { --edge: #030500b8; --ring: #17210020; }
+.maplist_item_ { --edge: #100c00c0; }
+.remode_maplist { --edge: #030500b8; --ring: #15200018; }
+.remode_maplist_s { --edge: #0e0a00c0; }
+.maplist_shadow { --edge: #0f0e00c0; }
+.levelup_level_txt { --edge: #010100ff; }
+.pop_back_mylist { --edge: #00154f20; }
+.pop_back_option { --edge: #000c1438; }
+.keysetting_back { --edge: #00063220; }
+.mapselect_back { --edge: #040400c8; --ring: #0e140020; }
+.bossman { --edge: #00000028; }
+.overlay { --edge: #00020028; }
+.roommode { --edge: #00065528; }
+.item_title { --edge: #fffdf348; }
+.itemlist { --edge: #00000038; }
+.superroom_x { --edge: #12010038; }
+.ending_superroom { --edge: #300600b8; --ring: #24000018; }
+.pansoono_gage_back { --edge: #05005d58; --ring: #0029b730; }
+.pansoono_popback { --edge: #00132a60; --ring: #00277720; }
+.ev_pcba { --edge: #04000020; }
+.pop_method { --edge: #ffffff38; }
+.pop_numbergu { --ring: #c1cdff10; }
+.remode_tip { --ring: #c7d7ff48; }
+.popuptimeservicebg3 { --edge: #1e1b0030; }
+.sg_endingpopback { --ring: #4389ff18; }
+.sg_modeselec_speedback { --edge: #000416e0; --ring: #255eff18; }
+.sg_mode_name { --edge: #fffff488; }
+.sg_start_maraton { --edge: #00003440; --ink: #5acca1; }
+.sg_start_40line { --edge: #00003440; --ink: #58cca2; }
+.sg_start_woultra { --edge: #00003d50; --ink: #58cca2; }
+.modesele_memo { --edge: #04060060; }
+.sg_btn_start { --edge: #00161350; --ring: #5f000718; --ink: #f4f476; }
+.btn_ok { --edge: #00033338; --ink: #ebf2fe; }
+.btn_rechallenge { --edge: #000d4548; --ink: #ebf2fe; }
+.score_back { --ring: #04000a20; }
+.gametip { --edge: #e3ffef10; }
+.btnenterblue:disabled { --edge: #000f2420; --ring: #0000; --ink: #379ec7; }
+.btncreateroom:disabled { --edge: #00214e40; --ring: #0000; --ink: #5098fa; }
+.btnshop:disabled { --edge: #00244d38; --ring: #0000; --ink: #5098fa; }
+.btnsinglemode:disabled { --edge: #00224c40; --ring: #0000; --ink: #5098fa; }
+.btnmyitem:disabled { --edge: #00215140; --ring: #0000; --ink: #5098fa; }
+.btnoption:disabled { --edge: #00234d38; --ring: #0000; --ink: #5098fa; }
+.btnenterroom:disabled { --edge: #00235140; --ring: #0000; --ink: #5098fa; }
+.btngoout:disabled { --edge: #00002228; --ring: #0000; --ink: #245c92; }
+.btnviewtimeservice:disabled, .connectlistbutton_01:disabled, .connectlistbutton_02:disabled, .connectlistbutton_03:disabled, .connectlistbutton_04:disabled, .comm_connectlistbt01:disabled, .comm_connectlistbt02:disabled, .comm_connectlistbt03:disabled, .comm_connectlistbt04:disabled, .comm_underbtn_help:disabled, .comm_underbtn_whisper:disabled, .comm_underbtn_add:disabled, .comm_pop_btnok:disabled, .comm_pop_btnmylocationnotice:disabled, .btnregisterw:disabled, .btnviewfavor:disabled, .common_closebtn:disabled, .btnpopnotem01:disabled, .btnpopitem01:disabled, .btnpoprace01:disabled, .btnpopsurvival01:disabled, .btnpopshadow01:disabled, .btnpopshadow02:disabled, ._popup_accuse_msglink01:disabled, ._popup_accuse_msglink02:disabled, .\30 106_btnitemshow:disabled, .sha_btn_gameend:disabled { --edge: #0000; --ring: #0000; }
+.btnchangeroom:disabled { --edge: #02000130; --ring: #0000; --ink: #7a6aa6; }
+.btnsortroomnumber:disabled { --edge: #0000; --ring: #0000; --ink: #5592e5; }
+.btnsortemptyroom:disabled { --edge: #0000; --ring: #0000; --ink: #5896e7; }
+.btnsortitem:disabled { --edge: #0000; --ring: #0000; --ink: #5492e4; }
+.btnsortgamemode:disabled { --edge: #0000; --ring: #0000; --ink: #5796e6; }
+.btnrefresh:disabled { --edge: #0000; --ring: #0000; --ink: #5897e8; }
+.btnhappycube:disabled { --edge: #0000; --ring: #0000; --ink: #4578a2; }
+.btnentergreen:disabled, .btnenterbluelock:disabled, .btnentergreenlock:disabled { --edge: #00133920; --ring: #0000; }
+.btnhide:disabled { --edge: #0000; --ring: #0000; --ink: #4d8be2; }
+.btnchat:disabled { --edge: #0000; --ring: #0000; --ink: #4f8de2; }
+.btnmyinfoname:disabled, .btnmyinfoemblem:disabled, .btnmyinfomission:disabled { --edge: #0000; --ring: #0000; --ink: #6695bb; }
+.btnconnectmember:disabled { --edge: #0000; --ring: #0000; --ink: #5896e6; }
+.btnguild:disabled { --edge: #0000; --ring: #0000; --ink: #5999e8; }
+.btnfriend:disabled { --edge: #0000; --ring: #0000; --ink: #6e93e2; }
+.comm_tap_online:disabled, .comm_tap_offline:disabled { --edge: #0000; --ring: #0000; --ink: #2959c4; }
+.comm_tap_cut:disabled { --edge: #0000; --ring: #0000; --ink: #2456c5; }
+.btnentersmall:disabled { --edge: #00090e38; --ring: #0000; }
+.comm_btn_ok:disabled, .comm_pop_btncancel:disabled { --edge: #0000; --ring: #0000; --ink: #6d717c; }
+.comm_btn_submit:disabled, .comm_btn_add:disabled { --edge: #0000; --ring: #0000; --ink: #71757f; }
+.comm_btn_rejection:disabled { --edge: #0000; --ring: #0000; --ink: #6f737d; }
+.btnconfirm:disabled, .popup_btn_nameok:disabled, .btnbuyname:disabled { --edge: #0000; --ring: #0000; --ink: #bebebe; }
+.btncancel:disabled { --edge: #0000; --ring: #0000; --ink: #bababa; }
+.btnpopupclose:disabled, .btnroomout_cancel:disabled { --edge: #0000; --ring: #0000; --ink: #b7b7b7; }
+.btnappgame:disabled { --edge: #0000; --ring: #0000; --ink: #b8b8b8; }
+.btnaddfriend:disabled, .btnreceipt:disabled, .popup_btn_yes:disabled, .btnbuyemblem:disabled, .btnviewmission:disabled { --edge: #0000; --ring: #0000; --ink: #c0c0c0; }
+.btnaccept:disabled, .btndeny:disabled, .btninvite:disabled, .btngostore:disabled { --edge: #0000; --ring: #0000; --ink: #bdbdbd; }
+.btnrenew:disabled { --edge: #0000; --ring: #0000; --ink: #c5c3c3; }
+.popup_btn_no:disabled { --edge: #0000; --ring: #0000; --ink: #bcbcbc; }
+.btnroomout_accept:disabled { --edge: #0000; --ring: #0000; --ink: #c8c8c8; }
+.btnroomout_decline:disabled { --edge: #0000; --ring: #0000; --ink: #c6c6c6; }
+.btnbuyemnm:disabled, .btndetailitem:disabled { --edge: #0000; --ring: #0000; --ink: #bbbbbb; }
+.splash_dlgbtn:disabled { --edge: #0000; --ring: #0000; --ink: #afafaf; }
+.btnpopupholdclose:disabled { --edge: #0000; --ring: #0000; --ink: #d8d8d8; }
+.btnconfirmblack:disabled { --edge: #0000; --ring: #0000; --ink: #7a7a7a; }
+.btnviewdetail:disabled { --edge: #00000030; --ring: #0000; --ink: #a1a1a1; }
+.btnexile:disabled { --edge: #0000; --ring: #0000; --ink: #b4b4b4; }
+.btnregisterr:disabled { --edge: #0000; --ring: #0000; --ink: #dfb780; }
+.btnbuys:disabled { --edge: #0000; --ring: #0000; --ink: #c2c2c2; }
+.savechatdlg_ok:disabled, .savechatdlg_close:disabled, .popupinvite_01:disabled, .popupinvite_02:disabled, .popupinvite_03:disabled, .popupinvite_04:disabled, .popupinvite_05:disabled { --edge: #0000; --ring: #0000; --ink: #464646; }
+.savechatdlg_cancel:disabled { --edge: #0000; --ring: #0000; --ink: #4a4a4a; }
+.btn_nick_nameok:disabled { --edge: #ffffff18; --ring: #0000; --ink: #b2b2b2; }
+.btn_nick_gamestart:disabled { --edge: #0000; --ring: #0000; --ink: #efefef; }
+.btnnotopen3days:disabled { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01:disabled, .btnuserinfo03:disabled { --edge: #0000; --ring: #0000; --ink: #b6be11; }
+.btnuserinfo02:disabled { --edge: #0000; --ring: #0000; --ink: #b6bf11; }
+.btnuserinfo04:disabled { --edge: #0000; --ring: #0000; --ink: #b5be10; }
+.tet_underbtn_invite:disabled { --edge: #002c6418; --ring: #0000; --ink: #78acd2; }
+.tet_underbtn_map:disabled { --edge: #00265d18; --ring: #0000; --ink: #80aed2; }
+.tet_underbtn_out:disabled { --edge: #00326c18; --ring: #0000; --ink: #7badd2; }
+.tet_underbtn_spectator:disabled { --edge: #00355318; --ring: #0000; --ink: #7aa9d2; }
+.tet_underbtn_stop:disabled { --edge: #00255d18; --ring: #0000; --ink: #7daed2; }
+.tet_underbtn_outreservation:disabled { --edge: #00275e18; --ring: #0000; --ink: #7aacd2; }
+.tet_underbtn_outreservation_delete:disabled { --edge: #00255c20; --ring: #0000; --ink: #7aabd1; }
+.btn_start:disabled { --edge: #10003410; --ring: #0000; --ink: #c5c6c7; }
+.btn_self:disabled { --edge: #2d050020; --ring: #0000; --ink: #c7c7c7; }
+.tet_btn_personal:disabled { --edge: #02030018; --ring: #0000; --ink: #4aa5df; }
+.tap_keysetting:disabled { --edge: #6db9ff50; --ring: #3c69ff18; --ink: #244ca2; }
+.btnquehc:disabled { --edge: #0000; --ring: #0000; --ink: #4167bb; }
+.tet_topbtn_alarm:disabled, .tet_topbtn_capture:disabled, .tet_topbtn_option:disabled { --edge: #0000; --ring: #0000; --ink: #1f3f83; }
+.btn_invite:disabled { --edge: #0000; --ring: #0000; --ink: #4472c1; }
+.btn_nick_option:disabled { --edge: #000b0918; --ring: #0000; --ink: #324e9b; }
+.btnapplyentrys:disabled { --edge: #ffffff50; --ring: #ffffff40; --ink: #bcbcbc; }
+.btncomplete:disabled { --edge: #0000; --ring: #0000; --ink: #d4df8b; }
+.btncomplete2:disabled { --edge: #0000; --ring: #0000; --ink: #f9cf80; }
+.btnplaymore:disabled { --edge: #0000; --ring: #0000; --ink: #d9e398; }
+.btnplaymore2:disabled { --edge: #0000; --ring: #0000; --ink: #fad58f; }
+.menu_close:disabled { --edge: #0000; --ring: #0000; --ink: #636363; }
+.btn200:disabled, .btn400:disabled { --edge: #0000; --ring: #0000; --ink: #fefefe; }
+.march-btnclose:disabled { --edge: #ffeb7f18; --ring: #0000; --ink: #5a7cc8; }
+.btn1:disabled { --edge: #0000; --ring: #ffffff30; --ink: #464646; }
+.event-btn2:disabled { --edge: #0000; --ring: #ffffff18; --ink: #464646; }
+.sg_start_maraton:disabled { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line:disabled { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra:disabled { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+.sg_btn_start:disabled { --edge: #0000; --ring: #0000; --ink: #c7c8ca; }
+.btnenterblue:hover, .btnenterbluelock:hover { --edge: #00185c68; --ring: #0000; --ink: #bfe8ff; }
+.btncreateroom:hover { --edge: #60a000ff; --ring: #71ab0040; }
+.btnshop:hover { --edge: #9d8500e8; --ring: #856e0040; --ink: #ffffe3; }
+.btnsinglemode:hover { --edge: #a25f00d0; --ring: #91560030; }
+.btnmyitem:hover { --edge: #809e00e8; --ring: #71860038; }
+.btnoption:hover { --edge: #008d9bb0; --ring: #0000; }
+.btnenterroom:hover { --edge: #007e95c8; --ring: #00667920; --ink: #ffffff; }
+.btngoout:hover { --edge: #00175768; --ring: #0000; --ink: #c6efff; }
+.btnseason2up:hover, .btnmyinfoname:hover, .btnmyinfoemblem:hover, .btnmyinfomission:hover, .btnmoreinfo:hover, .comm_pop_btnok:hover, .comm_pop_btnmylocationnotice:hover, .chnoticelv01:hover, .chnoticelv02:hover, .chnoticelv03:hover, .chnoticelv04:hover, .chnoticelv05:hover, .chnoticelv06:hover, .btnexile:hover, .btnregisterw:hover, .btnbuys:hover, .btnviewfavor:hover, .btnpopnotem01:hover, .btnpopitem01:hover, .btnpoprace01:hover, .btnpopsurvival01:hover, .btnpopshadow01:hover, .btnpopnotem02:hover, .btnpopitem02:hover, .btnpoprace02:hover, .btnpopsurvival2:hover, .btnpopshadow02:hover, ._popup_accuse_msglink01:hover, ._popup_accuse_msglink02:hover, .btn1:hover, .event-btn2:hover, .sha_btn_gameend:hover { --edge: #0000; --ring: #0000; }
+.btnviewtimeservice:hover { --edge: #03000020; --ring: #0000; }
+.btnchangeroom:hover { --edge: #0a0c0050; --ring: #0000; --ink: #ffffff; }
+.btnsortroomnumber:hover { --edge: #0000; --ring: #0000; --ink: #d0e5f6; }
+.btnsortemptyroom:hover, .btnrefresh:hover, .btnconnectmember:hover, .btnguild:hover { --edge: #0000; --ring: #0000; --ink: #e4f0fa; }
+.btnsortitem:hover { --edge: #0000; --ring: #0000; --ink: #d7e8f8; }
+.btnsortgamemode:hover { --edge: #0000; --ring: #0000; --ink: #deecf9; }
+.btnhappycube:hover { --edge: #0000; --ring: #0000; --ink: #76d8e8; }
+.btnentergreen:hover, .btnentergreenlock:hover { --edge: #082b0058; --ring: #0000; --ink: #f5ff9f; }
+.connectlistbutton_01:hover, .connectlistbutton_02:hover, .connectlistbutton_03:hover, .connectlistbutton_04:hover { --edge: #0000; --ring: #0000; --ink: #e7f9ff; }
+.comm_connectlistbt01:hover { --edge: #6100c618; --ring: #0000; --ink: #f0feff; }
+.comm_connectlistbt02:hover { --edge: #6000c618; --ring: #0000; --ink: #f0feff; }
+.comm_connectlistbt03:hover { --edge: #0000; --ring: #0000; --ink: #f0feff; }
+.comm_connectlistbt04:hover { --edge: #5f00c618; --ring: #0000; --ink: #f0feff; }
+.btnhide:hover { --edge: #0000; --ring: #0000; --ink: #acd0fc; }
+.btnchat:hover { --edge: #0000; --ring: #0000; --ink: #acd0fd; }
+.btnfriend:hover { --edge: #0000; --ring: #0000; --ink: #ecf4fc; }
+.comm_tap_online:hover { --edge: #03000128; --ring: #0000; }
+.comm_tap_offline:hover { --edge: #03000028; --ring: #0000; }
+.comm_tap_cut:hover { --edge: #06060020; --ring: #0000; }
+.comm_underbtn_help:hover { --edge: #0a001918; --ring: #0000; }
+.comm_underbtn_whisper:hover { --edge: #05002220; --ring: #0000; }
+.comm_underbtn_add:hover { --edge: #0c001a18; --ring: #0000; }
+.btnentersmall:hover { --edge: #00090e78; --ring: #0000; }
+.comm_btn_ok:hover, .comm_btn_submit:hover { --edge: #81bf0038; --ring: #0000; }
+.comm_btn_add:hover { --edge: #81c00030; --ring: #0000; }
+.comm_btn_rejection:hover, .comm_pop_btncancel:hover { --edge: #81bf0030; --ring: #0000; }
+.btnchroom2:hover { --edge: #00125180; --ring: #0000; --ink: #c4ecff; }
+.btnconfirm:hover, .btncancel:hover, .btnappgame:hover, .btnaddfriend:hover, .btnreceipt:hover, .btndeny:hover, .btnroomout_accept:hover, .btnbuyemblem:hover, .btnviewmission:hover, .btncomplete:hover, .btncomplete2:hover { --edge: #0000; --ring: #0000; --ink: #2084c4; }
+.btnroomout_cancel:hover { --edge: #0000; --ring: #0000; --ink: #2184c4; }
+.btnpopupclose:hover, .btnaccept:hover, .btninvite:hover, .btnapplyentrys:hover { --edge: #0000; --ring: #0000; --ink: #187fc2; }
+.btnbuyemnm:hover { --edge: #0000; --ring: #0000; --ink: #107bc0; }
+.btnrenew:hover { --edge: #0000; --ring: #0000; --ink: #3e92ca; }
+.popup_btn_yes:hover { --edge: #0000; --ring: #0000; --ink: #3790c9; }
+.popup_btn_no:hover { --edge: #0000; --ring: #0000; --ink: #2e8ac6; }
+.popup_btn_nameok:hover { --edge: #0000; --ring: #0000; --ink: #208695; }
+.btnroomout_decline:hover { --edge: #0000; --ring: #0000; --ink: #1f83c3; }
+.btnpopupholdclose:hover { --edge: #0000; --ring: #0000; --ink: #107ac0; }
+.btnbuyname:hover { --edge: #0000; --ring: #0000; --ink: #1880c2; }
+.btndetailitem:hover { --edge: #0000; --ring: #0000; --ink: #1c81c2; }
+.btngostore:hover { --edge: #0000; --ring: #0000; --ink: #c13f11; }
+.splash_dlgbtn:hover { --edge: #0000; --ring: #0000; --ink: #5a8af4; }
+.btnconfirmblack:hover { --edge: #0000; --ring: #0000; --ink: #e9e9e9; }
+.btnviewdetail:hover { --edge: #03030030; --ring: #0000; --ink: #fff568; }
+.btnregisterr:hover { --edge: #0000; --ring: #0000; --ink: #a75200; }
+.common_closebtn:hover { --edge: #b9ffff20; --ring: #0000; }
+.savechatdlg_ok:hover, .savechatdlg_cancel:hover, .savechatdlg_close:hover { --edge: #0000; --ring: #0000; --ink: #6a6a6a; }
+.btn_nick_nameok:hover { --edge: #ffffff20; --ring: #0000; --ink: #00a6e3; }
+.btn_nick_gamestart:hover, .tap_map:hover, .tap_option:hover { --edge: #0000; --ring: #0000; --ink: #ffffff; }
+.btnnotopen3days:hover { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.popupinvite_01:hover { --edge: #feffd538; --ring: #0000; }
+.popupinvite_02:hover { --edge: #ffffce30; --ring: #0000; }
+.popupinvite_03:hover { --edge: #ffffd130; --ring: #0000; }
+.popupinvite_04:hover { --edge: #ffffd338; --ring: #0000; }
+.popupinvite_05:hover { --edge: #ffffcf30; --ring: #0000; }
+.btnuserinfo01:hover { --edge: #001c1818; --ring: #0000; --ink: #fff336; }
+.btnuserinfo02:hover { --edge: #001b1a18; --ring: #0000; }
+.btnuserinfo03:hover { --edge: #00162518; --ring: #0000; }
+.btnuserinfo04:hover { --edge: #001e1018; --ring: #0000; --ink: #faef34; }
+.tet_underbtn_invite:hover { --edge: #3600dc18; --ring: #0000; --ink: #e6ff5d; }
+.tet_underbtn_map:hover, .tet_underbtn_out:hover, .tet_underbtn_stop:hover, .tet_underbtn_outreservation:hover, .tet_underbtn_outreservation_delete:hover { --edge: #0000; --ring: #0000; --ink: #e6ff5d; }
+.tet_underbtn_spectator:hover { --edge: #21006230; --ring: #0000; --ink: #e6ff5d; }
+.btn_start:hover { --edge: #190d0020; --ring: #0000; }
+.btn_self:hover { --edge: #00113650; --ring: #00418a20; --ink: #f4fa6b; }
+.tet_btn_personal:hover { --edge: #0000; --ring: #0000; --ink: #26fcff; }
+.tap_keysetting:hover { --edge: #00095f18; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor:hover { --edge: #03005310; --ring: #0000; --ink: #f8f9fc; }
+.tap_tip:hover { --edge: #000c4718; --ring: #0000; --ink: #ffffff; }
+.btnaccuse:hover { --edge: #120c0028; --ring: #0000; --ink: #9db9f3; }
+.btnquehc:hover { --edge: #03010038; --ring: #0d070020; }
+.tet_topbtn_alarm:hover { --edge: #0000; --ring: #0000; --ink: #f5f7fc; }
+.tet_topbtn_capture:hover { --edge: #00001420; --ring: #00026c20; }
+.tet_topbtn_option:hover { --edge: #00001518; --ring: #00037620; }
+.btn_invite:hover { --edge: #16000928; --ring: #1b86ff18; }
+.btn_nick_option:hover { --edge: #23330058; --ring: #62700028; }
+.btnplaymore:hover, .btnplaymore2:hover { --edge: #0000; --ring: #0000; --ink: #c03c0e; }
+.menu_close:hover { --edge: #0000; --ring: #0000; --ink: #4c4c4c; }
+.\30 106_btnitemshow:hover { --edge: #0000; --ring: #0000; --ink: #fdfbf6; }
+.btn200:hover { --edge: #ebaf0030; --ring: #0000; --ink: #fefcf5; }
+.btn400:hover { --edge: #eab00028; --ring: #0000; --ink: #fefcf5; }
+.march-btnclose:hover { --edge: #ffffde40; --ring: #0000; }
+.sg_start_maraton:hover { --edge: #00003968; --ring: #0f000c20; --ink: #dafa72; }
+.sg_start_40line:hover { --edge: #00003460; --ring: #10000c20; --ink: #d8fa72; }
+.sg_start_woultra:hover { --edge: #00003a68; --ring: #16000c20; --ink: #c6fb7f; }
+.sg_btn_start:hover { --edge: #1e000320; --ring: #0000; --ink: #f4f476; }
+.btn_ok:hover { --edge: #0000; --ring: #2bffde48; --ink: #ebf7fe; }
+.btn_rechallenge:hover { --edge: #0000; --ring: #2fffe170; --ink: #ebf9fe; }
+.btnenterblue:active { --edge: #02003d58; --ring: #0000; --ink: #bfe8ff; }
+.btncreateroom:active { --edge: #5c8900f8; --ring: #4e760028; --ink: #fff89d; }
+.btnshop:active { --edge: #17000668; --ring: #0000; --ink: #fffbba; }
+.btnsinglemode:active { --edge: #8c5400d0; --ring: #73450028; --ink: #fef4c0; }
+.btnmyitem:active { --edge: #638300f0; --ring: #59770030; --ink: #fff89c; }
+.btnoption:active { --edge: #00828ee0; --ring: #00677010; --ink: #d6fff8; }
+.btnenterroom:active { --edge: #00838ee0; --ring: #006f7a28; --ink: #cafff4; }
+.btngoout:active { --edge: #00115a68; --ring: #0000; --ink: #c8f0ff; }
+.btnseason2up:active, .connectlistbutton_01:active, .connectlistbutton_02:active, .connectlistbutton_03:active, .connectlistbutton_04:active, .comm_connectlistbt01:active, .comm_connectlistbt02:active, .comm_connectlistbt03:active, .comm_connectlistbt04:active, .btnmyinfoname:active, .btnmyinfoemblem:active, .btnmyinfomission:active, .btnmoreinfo:active, .comm_pop_btnok:active, .comm_pop_btnmylocationnotice:active, .chnoticelv01:active, .chnoticelv02:active, .chnoticelv03:active, .chnoticelv04:active, .chnoticelv05:active, .chnoticelv06:active, .btnexile:active, .btnregisterr:active, .btnregisterw:active, .btnbuys:active, .btnviewfavor:active, .btnpopnotem01:active, .btnpopitem01:active, .btnpoprace01:active, .btnpopsurvival01:active, .btnpopshadow01:active, .btnpopnotem02:active, .btnpopitem02:active, .btnpoprace02:active, .btnpopsurvival2:active, .btnpopshadow02:active, ._popup_accuse_msglink01:active, ._popup_accuse_msglink02:active { --edge: #0000; --ring: #0000; }
+.btnviewtimeservice:active { --edge: #00000128; --ring: #0000; }
+.btnchangeroom:active { --edge: #0b0d0050; --ring: #0000; --ink: #ffffff; }
+.btnsortroomnumber:active { --edge: #0000; --ring: #0000; --ink: #0c366f; }
+.btnsortemptyroom:active, .btnsortitem:active, .btnsortgamemode:active { --edge: #0000; --ring: #0000; --ink: #0a326a; }
+.btnrefresh:active { --edge: #0000; --ring: #0000; --ink: #072e66; }
+.btnhappycube:active { --edge: #0000; --ring: #0000; --ink: #76d8e8; }
+.btnentergreen:active { --edge: #001e0150; --ring: #0000; --ink: #f6ffa2; }
+.btnenterbluelock:active { --edge: #03003d50; --ring: #0000; --ink: #bfe8ff; }
+.btnentergreenlock:active { --edge: #001e0250; --ring: #0000; --ink: #f6ffa2; }
+.btnhide:active, .btnchat:active { --edge: #0000; --ring: #0000; --ink: #accefa; }
+.btnconnectmember:active, .btnguild:active { --edge: #0000; --ring: #0000; --ink: #e4eaf9; }
+.btnfriend:active { --edge: #0000; --ring: #0000; --ink: #eaf0fb; }
+.comm_tap_online:active, .comm_tap_offline:active { --edge: #03000128; --ring: #0000; }
+.comm_tap_cut:active { --edge: #06060020; --ring: #0000; }
+.comm_underbtn_help:active { --edge: #12001610; --ring: #0000; --ink: #c0bdff; }
+.comm_underbtn_whisper:active { --edge: #15001210; --ring: #0000; --ink: #c0bdff; }
+.comm_underbtn_add:active { --edge: #0000; --ring: #0000; --ink: #c0bdff; }
+.btnentersmall:active { --edge: #00090e78; --ring: #0000; }
+.comm_btn_ok:active { --edge: #0e140010; --ring: #0000; --ink: #e7f0f8; }
+.comm_btn_submit:active { --edge: #0d140018; --ring: #0000; --ink: #e7f0f8; }
+.comm_btn_add:active { --edge: #151f0010; --ring: #0000; --ink: #e7f0f8; }
+.comm_btn_rejection:active { --edge: #10190018; --ring: #0000; --ink: #e7f0f8; }
+.comm_pop_btncancel:active { --edge: #0000; --ring: #0000; --ink: #e7f0f8; }
+.btnchroom2:active { --edge: #00114e80; --ring: #0000; --ink: #c5eeff; }
+.btnroomout_accept:active, .btnbuyemblem:active, .btnviewmission:active { --edge: #0000; --ring: #0000; --ink: #2084c4; }
+.btnconfirm:active, .btncancel:active, .btnappgame:active, .btnaddfriend:active, .btnreceipt:active, .btnaccept:active, .btndeny:active, .btnroomout_cancel:active, .btncomplete2:active { --edge: #0000; --ring: #0000; --ink: #2184c4; }
+.btnbuyname:active { --edge: #0000; --ring: #0000; --ink: #187fc2; }
+.btnpopupclose:active { --edge: #0000; --ring: #0000; --ink: #1d82c3; }
+.btninvite:active { --edge: #0000; --ring: #0000; --ink: #107bc0; }
+.btnrenew:active { --edge: #0000; --ring: #0000; --ink: #3e92ca; }
+.popup_btn_yes:active { --edge: #0000; --ring: #0000; --ink: #3a92ca; }
+.popup_btn_no:active { --edge: #0000; --ring: #0000; --ink: #2e8cc7; }
+.popup_btn_nameok:active { --edge: #0000; --ring: #0000; --ink: #208695; }
+.btnroomout_decline:active { --edge: #0000; --ring: #0000; --ink: #1f83c3; }
+.btnbuyemnm:active, .btndetailitem:active, .btnpopupholdclose:active { --edge: #0000; --ring: #0000; --ink: #107ac0; }
+.btngostore:active, .btnplaymore:active, .btnplaymore2:active { --edge: #0000; --ring: #0000; --ink: #c13f11; }
+.splash_dlgbtn:active { --edge: #0000; --ring: #0000; --ink: #5a8af4; }
+.btnconfirmblack:active { --edge: #0000; --ring: #0000; --ink: #ebebeb; }
+.btnviewdetail:active { --edge: #00000030; --ring: #0000; }
+.common_closebtn:active { --edge: #ffffff10; --ring: #0000; }
+.savechatdlg_ok:active, .savechatdlg_close:active, .popupinvite_01:active, .popupinvite_02:active, .popupinvite_03:active, .popupinvite_04:active, .popupinvite_05:active, .event-btn2:active { --edge: #0000; --ring: #0000; --ink: #464646; }
+.savechatdlg_cancel:active { --edge: #0000; --ring: #0000; --ink: #4a4a4a; }
+.btn_nick_nameok:active { --edge: #ffffff18; --ring: #0000; --ink: #00a6e3; }
+.btn_nick_gamestart:active { --edge: #0000; --ring: #0000; --ink: #ffffff; }
+.btnnotopen3days:active { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01:active { --edge: #001c1818; --ring: #0000; --ink: #fff336; }
+.btnuserinfo02:active { --edge: #001b1a18; --ring: #0000; }
+.btnuserinfo03:active { --edge: #00162518; --ring: #0000; }
+.btnuserinfo04:active { --edge: #001e1018; --ring: #0000; --ink: #faef34; }
+.tet_underbtn_invite:active { --edge: #3700de18; --ring: #0000; --ink: #e6ff5d; }
+.tet_underbtn_map:active, .tet_underbtn_out:active, .tet_underbtn_stop:active, .tet_underbtn_outreservation:active { --edge: #0000; --ring: #0000; --ink: #e6ff5d; }
+.tet_underbtn_spectator:active { --edge: #24006530; --ring: #0000; --ink: #e6ff5d; }
+.tet_underbtn_outreservation_delete:active { --edge: #0000; --ring: #0000; --ink: #d0e770; }
+.btn_start:active { --edge: #190d0020; --ring: #0000; }
+.btn_self:active { --edge: #001a3650; --ring: #005f8b20; --ink: #f4fa6b; }
+.tet_btn_personal:active { --edge: #0000; --ring: #0000; --ink: #26fcff; }
+.tap_keysetting:active { --edge: #000a5d18; --ring: #0000; --ink: #ffffff; }
+.tap_map:active { --edge: #01004f10; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor:active { --edge: #03004c18; --ring: #0000; --ink: #eaeef6; }
+.tap_option:active { --edge: #03004710; --ring: #0000; --ink: #ffffff; }
+.tap_tip:active { --edge: #00063a18; --ring: #0000; --ink: #ffffff; }
+.btnaccuse:active { --edge: #150d0028; --ring: #0000; --ink: #8aa9e8; }
+.btnquehc:active { --edge: #01000240; --ring: #0b050020; }
+.tet_topbtn_alarm:active { --edge: #000a7558; --ring: #00178a48; --ink: #f5f7fc; }
+.tet_topbtn_capture:active { --edge: #000c6568; --ring: #00167738; }
+.tet_topbtn_option:active { --edge: #00035d58; --ring: #00188558; }
+.btn_invite:active { --edge: #10001928; --ring: #0000; }
+.btn_nick_option:active { --edge: #00100030; --ring: #6c740030; --ink: #e4e6c0; }
+.btnapplyentrys:active { --edge: #0000; --ring: #0000; --ink: #1980c2; }
+.btncomplete:active { --edge: #0000; --ring: #0000; --ink: #2586c5; }
+.menu_close:active { --edge: #0000; --ring: #0000; --ink: #4c4c4c; }
+.\30 106_btnitemshow:active { --edge: #0000; --ring: #0000; --ink: #fdfbf6; }
+.btn200:active, .btn400:active { --edge: #ebb10030; --ring: #0000; --ink: #fefdf7; }
+.march-btnclose:active { --edge: #ffffdd40; --ring: #0000; }
+.btn1:active { --edge: #0000; --ring: #ffffff20; --ink: #464646; }
+.sha_btn_gameend:active { --edge: #00acc118; --ring: #0000; }
+.sg_start_maraton:active { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line:active { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra:active { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+.sg_btn_start:active { --edge: #22010020; --ring: #0000; --ink: #f4f476; }
+.btn_ok:active { --edge: #0000; --ring: #1dffad38; --ink: #ebf7fe; }
+.btn_rechallenge:active { --edge: #0000; --ring: #2cffd768; --ink: #ebf9fe; }
+.btnchangeroom.checked { --edge: #0d100050; --ring: #0000; --ink: #ffffff; }
+.btnconnectmember.checked, .btnguild.checked { --edge: #0000; --ring: #0000; --ink: #0a326a; }
+.btnfriend.checked { --edge: #0000; --ring: #0000; --ink: #103c76; }
+.comm_tap_online.checked { --edge: #01000230; --ring: #0000; }
+.comm_tap_offline.checked { --edge: #01000130; --ring: #0000; }
+.comm_tap_cut.checked { --edge: #00112228; --ring: #0000; }
+.btnnotopen3days.checked { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01.checked { --edge: #636000b8; --ring: #68660018; }
+.btnuserinfo02.checked { --edge: #646100b8; --ring: #68660018; }
+.btnuserinfo03.checked { --edge: #5d5b00b0; --ring: #65640028; }
+.btnuserinfo04.checked { --edge: #636000b0; --ring: #68650028; --ink: #ffffff; }
+.tap_keysetting.checked { --edge: #03002d20; --ring: #0000; --ink: #ffffff; }
+.tap_map.checked { --edge: #04003218; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor.checked { --edge: #04003118; --ring: #0000; --ink: #e1e6f0; }
+.tap_option.checked { --edge: #03002518; --ring: #0000; --ink: #ffffff; }
+.tap_tip.checked { --edge: #00020e20; --ring: #0000; --ink: #ffffff; }
+.sg_start_maraton.checked { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line.checked { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra.checked { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+.btnchangeroom.checked:disabled { --edge: #02010028; --ring: #0000; --ink: #7b6aa6; }
+.btnconnectmember.checked:disabled { --edge: #0000; --ring: #0000; --ink: #3278c3; }
+.btnguild.checked:disabled { --edge: #0000; --ring: #0000; --ink: #3176c2; }
+.btnfriend.checked:disabled { --edge: #0000; --ring: #0000; --ink: #327bc0; }
+.comm_tap_online.checked:disabled, .comm_tap_offline.checked:disabled { --edge: #01000130; --ring: #0000; }
+.comm_tap_cut.checked:disabled { --edge: #00112228; --ring: #0000; }
+.btnnotopen3days.checked:disabled { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01.checked:disabled { --edge: #3e3d0028; --ring: #0000; }
+.btnuserinfo02.checked:disabled { --edge: #635e0038; --ring: #0000; }
+.btnuserinfo03.checked:disabled { --edge: #39380028; --ring: #0000; }
+.btnuserinfo04.checked:disabled { --edge: #3e3c0028; --ring: #0000; }
+.tap_keysetting.checked:disabled { --edge: #00002c18; --ring: #0000; --ink: #ffffff; }
+.tap_map.checked:disabled { --edge: #01003318; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor.checked:disabled { --edge: #01003118; --ring: #0000; --ink: #e8ecf3; }
+.tap_option.checked:disabled { --edge: #00002518; --ring: #0000; --ink: #ffffff; }
+.tap_tip.checked:disabled { --edge: #00081620; --ring: #0000; --ink: #ffffff; }
+.sg_start_maraton.checked:disabled { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line.checked:disabled { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra.checked:disabled { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+.btnchangeroom.checked:hover { --edge: #0d100048; --ring: #0000; --ink: #ffffff; }
+.btnconnectmember.checked:hover, .btnguild.checked:hover { --edge: #0000; --ring: #0000; --ink: #0a326a; }
+.btnfriend.checked:hover { --edge: #0000; --ring: #0000; --ink: #103c76; }
+.comm_tap_online.checked:hover, .comm_tap_offline.checked:hover { --edge: #01000130; --ring: #0000; }
+.comm_tap_cut.checked:hover { --edge: #00112228; --ring: #0000; }
+.btnnotopen3days.checked:hover { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01.checked:hover { --edge: #636000b8; --ring: #68660018; }
+.btnuserinfo02.checked:hover { --edge: #646100b8; --ring: #68660018; }
+.btnuserinfo03.checked:hover { --edge: #5d5b00b0; --ring: #65640028; }
+.btnuserinfo04.checked:hover { --edge: #636000b0; --ring: #68650028; --ink: #ffffff; }
+.tap_keysetting.checked:hover { --edge: #03002d20; --ring: #0000; --ink: #ffffff; }
+.tap_map.checked:hover { --edge: #04003218; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor.checked:hover { --edge: #04003118; --ring: #0000; --ink: #e1e6f0; }
+.tap_option.checked:hover { --edge: #03002518; --ring: #0000; --ink: #ffffff; }
+.tap_tip.checked:hover { --edge: #00020e20; --ring: #0000; --ink: #ffffff; }
+.sg_start_maraton.checked:hover { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line.checked:hover { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra.checked:hover { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+.btnchangeroom.checked:active { --edge: #0d100050; --ring: #0000; --ink: #ffffff; }
+.btnconnectmember.checked:active, .btnguild.checked:active { --edge: #0000; --ring: #0000; --ink: #0a326a; }
+.btnfriend.checked:active { --edge: #0000; --ring: #0000; --ink: #103c76; }
+.comm_tap_online.checked:active, .comm_tap_offline.checked:active { --edge: #01000230; --ring: #0000; }
+.comm_tap_cut.checked:active { --edge: #00112228; --ring: #0000; }
+.btnnotopen3days.checked:active { --edge: #0000; --ring: #0000; --ink: #444d0e; }
+.btnuserinfo01.checked:active { --edge: #636000b8; --ring: #68660018; }
+.btnuserinfo02.checked:active { --edge: #646100b8; --ring: #68660018; }
+.btnuserinfo03.checked:active { --edge: #5d5b00b0; --ring: #65640028; }
+.btnuserinfo04.checked:active { --edge: #636000b0; --ring: #68650028; --ink: #ffffff; }
+.tap_keysetting.checked:active { --edge: #03002d20; --ring: #0000; --ink: #ffffff; }
+.tap_map.checked:active { --edge: #04003318; --ring: #0000; --ink: #ffffff; }
+.tap_myinfor.checked:active { --edge: #04003118; --ring: #0000; --ink: #e1e6f0; }
+.tap_option.checked:active { --edge: #03002518; --ring: #0000; --ink: #ffffff; }
+.tap_tip.checked:active { --edge: #00020e20; --ring: #0000; --ink: #ffffff; }
+.sg_start_maraton.checked:active { --edge: #00003440; --ring: #0000; --ink: #5acca1; }
+.sg_start_40line.checked:active { --edge: #00003440; --ring: #0000; --ink: #58cca2; }
+.sg_start_woultra.checked:active { --edge: #00003d50; --ring: #0000; --ink: #58cca2; }
+#game :is(.btnenterblue, .btncreateroom, .btnshop, .btnsinglemode, .btnmyitem, .btnoption, .btnenterroom, .btngoout, .btnchangeroom, .btnsortroomnumber, .btnsortemptyroom, .btnsortitem, .btnsortgamemode, .btnrefresh, .btnhappycube, .btnentergreen, .btnenterbluelock, .btnentergreenlock, .btnhide, .btnchat, .btnconnectmember, .btnguild, .btnfriend, .comm_btn_add, .btnchroom2, .btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose, .btnconfirmblack, .btnviewdetail, .btnregisterr, .savechatdlg_ok, .savechatdlg_cancel, .savechatdlg_close, .btn_nick_nameok, .btn_nick_gamestart, .btnnotopen3days, .popupinvite_01, .popupinvite_02, .popupinvite_03, .popupinvite_04, .popupinvite_05, .btnuserinfo01, .btnuserinfo04, .tet_underbtn_invite, .tet_underbtn_map, .tet_underbtn_out, .tet_underbtn_spectator, .tet_underbtn_stop, .tet_underbtn_outreservation, .tet_underbtn_outreservation_delete, .btn_self, .tet_btn_personal, .tap_keysetting, .tap_map, .tap_myinfor, .tap_option, .tap_tip, .btnaccuse, .btn_nick_option, .btnapplyentrys, .btncomplete, .btncomplete2, .btnplaymore, .btnplaymore2, .menu_close, .\30 106_btnitemshow, .btn200, .btn400, .btn1, .event-btn2, .sg_start_maraton, .sg_start_40line, .sg_start_woultra, .sg_btn_start, .btn_ok, .btn_rechallenge) .word { color: var(--ink); }

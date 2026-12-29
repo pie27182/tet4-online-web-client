@@ -12,22 +12,22 @@
 .tet_underbtn_invite:hover:not(:active) span, .tet_underbtn_map:hover:not(:active) span, .tet_underbtn_out:hover:not(:active) span, .tet_underbtn_spectator:hover:not(:active) span, .tet_underbtn_stop:hover:not(:active) span, .tet_underbtn_outreservation:hover:not(:active) span, .tet_underbtn_outreservation_delete:hover:not(:active) span { translate: 0 -1px; }
 
 /* 게임시작, 혼자연습: the big buttons in a silver frame */
-.btn_start, .btn_self { box-shadow: inset 0 0 0 2px #9fa09f59; border-radius: 8px; }
-.btn_start::before, .btn_self::before { inset: 2px; border-radius: 6px; background: #13161f59; }
-.btn_start::after, .btn_self::after { left: 6px; top: 5px; width: 135px; height: 49.5px; border: 1.5px solid #000000; border-radius: 7px;
+.btn_start, .btn_self, .sg_btn_start { box-shadow: inset 0 0 0 2px #9fa09f59; border-radius: 8px; }
+.btn_start::before, .btn_self::before, .sg_btn_start::before { inset: 2px; border-radius: 6px; background: #13161f59; }
+.btn_start::after, .btn_self::after, .sg_btn_start::after { left: 6px; top: 5px; width: 135px; height: 49.5px; border: 1.5px solid #000000; border-radius: 7px;
   box-shadow: inset 0 0 0 1px #dededd; background: linear-gradient(#b4b4b8 1px, #bebeb9 4px, #bcbcc0 45.5px, #b9b9b2 49px); }
 .r1-face { left: 13px; top: 11px; width: 122px; height: 38px; border: 1px solid #5b7b85; border-radius: 5px; z-index: -1;
   background: linear-gradient(#299bc5 22px, #2da1c9 22px, #37b0d4 31px, #43c1e1 38px); }
 .r1-face::before { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 20px; border-radius: 4px; background: #ffffff33; }
-.btn_start:disabled .r1-face { border-color: #777; background: #a2a4a6; }
-.btn_start:hover .r1-face, .btn_self:hover .r1-face { background: linear-gradient(#41abd2 22px, #44add2 22px, #4eb3d3 31px, #5cbbd4 38px); }
-.btn_start:active span, .btn_self:active span { translate: 0 1px; }
+.btn_start:disabled .r1-face, .sg_btn_start:disabled .r1-face { border-color: #777; background: #a2a4a6; }
+.btn_start:hover .r1-face, .btn_self:hover .r1-face, .sg_btn_start:hover .r1-face { background: linear-gradient(#41abd2 22px, #44add2 22px, #4eb3d3 31px, #5cbbd4 38px); }
+.btn_start:active span, .btn_self:active span, .sg_btn_start:active span { translate: 0 1px; }
 .btn_self .r1-face { background: linear-gradient(#2b5dbc 22px, #2959bb 22px, #5383c6 37.5px); }
-.btn_start span.r1-go, .btn_self span.r1-go { color: #fcd265; }
-.btn_start span.r1-key { color: #d0d6cb; }
-.btn_start:disabled span, .btn_self:disabled span { color: #e8eaf9; }
-.btn_start::before, .btn_self::before { z-index: -3; }
-.btn_start::after, .btn_self::after { z-index: -2; }
+.btn_start span.r1-go, .btn_self span.r1-go, .sg_btn_start span.r1-go { color: #fcd265; }
+.btn_start span.r1-key, .sg_btn_start span.r1-key { color: #d0d6cb; }
+.btn_start:disabled span, .btn_self:disabled span, .sg_btn_start:disabled span { color: #e8eaf9; }
+.btn_start::before, .btn_self::before, .sg_btn_start::before { z-index: -3; }
+.btn_start::after, .btn_self::after, .sg_btn_start::after { z-index: -2; }
 .btn_self:disabled .r1-face { border-color: #777; background: #a2a4a6; }
 .btn_self:hover:not(:disabled) .r1-face { background: linear-gradient(#468fd2 22px, #4a92d3 22px, #8cc4d8 38px); }
 
@@ -54,7 +54,7 @@
 /* 창 단추: the pale window buttons */
 .btnaccuse { box-shadow: inset 1px 0 #00000126, inset -1px 0 #00000126; }
 .btnaccuse::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#00000126 1px, #c2cde464 1px 2px, #91a6d356 2px 3px, #879ecf53 3px 13px, #8ca6d653 17px, #8da7d853 20px, #00000126 20px); }
-.btnaccuse:hover::before { background: linear-gradient(#00000126 1px, #c5d1f06f 1px 2px, #9fb3e867 2px 3px, #97ade765 3px 13px, #99b1eb65 18px, #98b1e964 20px, #00000126 20px); }
+.btnaccuse:hover:not(:active)::before { background: linear-gradient(#00000126 1px, #c5d1f06f 1px 2px, #9fb3e867 2px 3px, #97ade765 3px 13px, #99b1eb65 18px, #98b1e964 20px, #00000126 20px); }
 .btnaccuse:disabled { opacity: .4; }
 .btnaccuse span { color: #7b9bdc; }
 .btnaccuse:hover span { color: #a2bdff; }
@@ -68,6 +68,7 @@
 .btnquehc:active span { translate: 0 1px; }
 /* 위의 작은 단추: icon and words on nothing, a box under the mouse */
 .tet_topbtn_alarm:hover::before, .tet_topbtn_capture:hover::before, .tet_topbtn_option:hover::before { inset: 0 1px 1px 0; border: 1px solid #7fd0ff55; background: radial-gradient(closest-side, #00000038, #0000000a); }
+.tet_topbtn_alarm:active::before, .tet_topbtn_capture:active::before, .tet_topbtn_option:active::before { border: 0; inset: 1px 1px 0 0; background: linear-gradient(#78c4f070, #6bafd764 5px, #5387a552 10px, #4c7c9837 14px, #578fae19); }
 .tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_option span { color: #4f9bf8; }
 .tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_option:hover span { color: #ffffff; }
 .tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_option:disabled span { color: #1d4484; }
@@ -90,7 +91,7 @@ span.r1-help { width: 12px; height: 13px; border-radius: 2px; background: #14285
 
 /* 초대하기: invite, glossy blue */
 .btn_invite { border-radius: 5px; background: linear-gradient(#152556cc 1px, #044e9acc 1px 2px, #4186cdd6 2px, #3f82c8d7 6px, #366ca9de 13px, #396090e0 16px, #0c4a91d7 16px, #0467bbcf 20px, #01a1e7cc 27px, #0089c1cc 28px 29px, #152556cc 29px); box-shadow: inset 1px 0 #152556cc, inset -1px 0 #152556cc, inset 2px 0 #044e9a99, inset -2px 0 #044e9a99; }
-.btn_invite:hover { background: linear-gradient(#152556cc 1px, #0b75c6cc 1px 2px, #47aaf6d6 2px, #43a2edd8 7px, #3b87cbde 13px, #3d79aee0 16px, #136db9d7 16px, #138fe5cf 20px, #29bcfccc 27px, #249ecfcc 28px 29px, #152556cc 29px); }
+.btn_invite:hover:not(:active) { background: linear-gradient(#152556cc 1px, #0b75c6cc 1px 2px, #47aaf6d6 2px, #43a2edd8 7px, #3b87cbde 13px, #3d79aee0 16px, #136db9d7 16px, #138fe5cf 20px, #29bcfccc 27px, #249ecfcc 28px 29px, #152556cc 29px); }
 .btn_invite:disabled { background: linear-gradient(#152556cc 1px, #093b8ecc 1px 2px, #0b49afcc 2px 28px, #093b8dcc 28px 29px, #152556cc 29px); }
 .btn_invite span { color: #ffffff; }
 .btn_invite:active span { translate: 0 1px; }

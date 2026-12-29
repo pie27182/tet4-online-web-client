@@ -71,8 +71,8 @@
 .sub_spectating { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='47'%3E%3Cg opacity='0.64'%3E%3Crect x='5' y='5' width='62' height='37' fill='%23000010'/%3E%3Cpath d='M2.5 0V47' fill='none' stroke='%23000054' stroke-width='5'/%3E%3Cpath d='M2.5 0V47' fill='none' stroke='%23cfcbb2' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M69.5 0V47' fill='none' stroke='%23000054' stroke-width='5'/%3E%3Cpath d='M69.5 0V47' fill='none' stroke='%23cfcbb2' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M0 2.5H72' fill='none' stroke='%23000054' stroke-width='5'/%3E%3Cpath d='M0 2.5H72' fill='none' stroke='%23cfcbb2' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M0 44.5H72' fill='none' stroke='%23000054' stroke-width='5'/%3E%3Cpath d='M0 44.5H72' fill='none' stroke='%23cfcbb2' stroke-width='3' stroke-dasharray='8 2'/%3E%3C/g%3E%3C/svg%3E"); }
 .sub_standby { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='47'%3E%3Cg opacity='0.5'%3E%3Crect x='5' y='5' width='62' height='37' fill='none'/%3E%3Cpath d='M2.5 0V47' fill='none' stroke='%2300134f' stroke-width='5'/%3E%3Cpath d='M2.5 0V47' fill='none' stroke='%23a9a9a3' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M69.5 0V47' fill='none' stroke='%2300134f' stroke-width='5'/%3E%3Cpath d='M69.5 0V47' fill='none' stroke='%23a9a9a3' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M0 2.5H72' fill='none' stroke='%2300134f' stroke-width='5'/%3E%3Cpath d='M0 2.5H72' fill='none' stroke='%23a9a9a3' stroke-width='3' stroke-dasharray='8 2'/%3E%3Cpath d='M0 44.5H72' fill='none' stroke='%2300134f' stroke-width='5'/%3E%3Cpath d='M0 44.5H72' fill='none' stroke='%23a9a9a3' stroke-width='3' stroke-dasharray='8 2'/%3E%3C/g%3E%3C/svg%3E"); }
 .sub_spectating, .sub_standby { border-radius: 6px; }
-.drawn .r3-sub { color: #80dcfea4; }
-.drawn .r3-sub.r3-wait { color: #ff8bb780; }
+.drawn .r3-sub { color: #57a7f0; }
+.drawn .r3-sub.r3-wait { color: #a4507c; }
 /* 레벨업: the gauge, its balloon and the lines under it */
 .drawn .r3-gage { color: #51c2fd; }
 .drawn .r3-gage.r3-god { color: #ffa0ff; }

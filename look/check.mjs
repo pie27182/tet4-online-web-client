@@ -11,7 +11,7 @@ export { WORDS };
 export function html(name, state, part, extra = "", own = WORDS[name] ?? []) {
     const { type, cell: [w, h] } = index[name], button = /Button|Radio|CheckBox/.test(type);
     const words = own.map(([all, x, y, kind = "", width, height, left = x, top = y]) => { const text = all.includes("|") ? all.split("|")[part ?? 0] ?? "" : all;
-        return `<span class="${kind}" data-words="${text}" style="left:${x}px;top:${y}px${width ? `;width:${width}px;height:${height}px;--x:${left}px;--y:${top}px` : ""}">${text}</span>`; }).join("");
+        return `<span class="word ${kind}" data-words="${text}" style="left:${x}px;top:${y}px${width ? `;width:${width}px;height:${height}px;--x:${left}px;--y:${top}px` : ""}">${text}</span>`; }).join("");
     const tag = button ? "button" : "div";
     return `<${tag} class="drawn ${name} ${button ? classesOf(state) : ""} ${extra}" ${button ? "" : `data-part="${part}"`} style="width:${w}px;height:${h}px;--width:${button ? w : 0}px;--picture:url(http://look.test/S/look/orig/${name}.png)">${words}</${tag}>`;
 }

@@ -1,11 +1,11 @@
-Galmuri9, Galmuri11, Galmuri11-Bold and Galmuri14; Tiny, which is Galmuri7 with
-fewer letters (look/font.py makes them):
-Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
+Mona S 12, Mona S 12 Bold and Mona S 10 (https://github.com/MonadABXY/mona-font):
+Copyright (c) 2025, Monad ABXY (https://monadabxy.com), with Reserved Font Name "Mona".
 
-This font software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+NeoDunggeunmo (https://github.com/neodgm/neodgm): from a font that Jungtae Kim put into the public domain
+in the 1990s; conversion and more characters by Dalgona.
 
+Both, unchanged, are licensed under the SIL Open Font License, Version 1.1, which follows
+and is also at https://openfontlicense.org
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

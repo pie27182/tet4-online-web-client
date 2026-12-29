@@ -8,11 +8,18 @@
 /* experience gauge: two bands */
 
 /* state of a room: waiting, playing (part 1 faded) */
+.iconstandby::before, .iconongame::before { left: 0; top: 0; width: 47px; height: 14px; border: 1px solid; border-radius: 3px; }
+.iconstandby::before { width: 45px; height: 12px; padding: 1px; border-color: #2a5787cc; background: linear-gradient(90deg, #efb715, #eab915 4px, #c5c91a 27px, #add21f 43px) content-box, linear-gradient(90deg, #f6d256, #cde35c) padding-box; }
+.iconongame::before { border-color: #22dec8cc; background: #154c81cc padding-box; }
+.iconongame[data-part="1"]::before { opacity: .5; }
 .iconstandby span { color: #2c2a66; }
 .iconongame span { color: #22dec8; }
 .iconongame[data-part="1"] span { color: #22dec880; }
 
 /* kind of a room and its points */
+.iconsuperroomz::before, .iconsuperroompoint::before { left: 0; top: 0; width: 47px; height: 14px; border: 1px solid #14417335; border-radius: 2px; background: #5caae559 padding-box; }
+.iconsuperroomz[data-part="1"]::before, .iconsuperroomz[data-part="2"]::before { width: 45px; height: 12px; padding: 1px; background: var(--a) content-box; }
+.iconsuperroomz[data-part="1"]::after, .iconsuperroomz[data-part="2"]::after { left: 1px; top: 1px; width: 45px; height: 12px; border: 1px solid var(--b); }
 .iconsuperroomz[data-part="1"] { --a: #18fffc66; --b: #6efffd66; }
 .iconsuperroomz[data-part="2"] { --a: #ff59b773; --b: #ff97cb73; }
 .iconsuperroomz span, .iconsuperroompoint span { display: none; color: #04204e; }

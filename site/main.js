@@ -23,7 +23,7 @@ const tell = (form, text) => form.querySelector("output").textContent = text;
 const files = Promise.all([loadPack("lobby"), loadMessages("messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
 
-document.querySelector("#entry-keys").onclick = openKeys;
+document.querySelector("#entry-keys").onclick = () => openKeys({ english: true });
 
 account.querySelector("[type=button]").onclick = () => {
     const { dataset, elements } = account, login = dataset.op !== "login";
