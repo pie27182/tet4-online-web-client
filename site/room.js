@@ -503,6 +503,7 @@ export class Room {
     makeOptions(tabs, changed = () => {}) {
         const { screen } = this, names = Object.keys(tabs), groups = Object.values(tabs);
         screen.radio(names, (tab) => {
+            sound("tab_clicked");          // CDrawTabWnd::onLUp_40ec60
             screen.showOnly(groups, tabs[tab]);
             screen.show("pop_keysetting", tab === "tab_keysetting");
             changed(tab);
@@ -683,6 +684,7 @@ export class Room {
     /** Only the host does. A map's number is its place after the kinds of random maps. */
     chooseMap(place) {
         if (!this.isHost || this.inGame || this.starting) return;
+        sound("mapset");                   // the map arrows and picker use the same cue
         const count = randomPlaces(this.modeLetter) + this.maps.length;
         this.mapPlace = (place + count) % count;
         this.screen.tile("map_wnd_title_noitem", this.mapPlace);
@@ -2135,6 +2137,7 @@ export class Room {
         this.stopPlay();
         this.frozen = false;
         this.report("Room_OrderTypeIWillDieTetris", figures);
+        playMusic(MUSIC.waiting);           // local top-out switches to waiting music (0x4e3b00)
         if (!this.practising) return;
         this.practising = false;
         this.say(PRACTICE_OVER);
@@ -2144,7 +2147,6 @@ export class Room {
         if (this.modeLetter === "S") { this.timer = null; this.showSurvivalTimer(false); }
         if (this.modeLetter === "R") this.race = null;
         this.wait();
-        playMusic(MUSIC.waiting);
     }
 
     stopPlay() {

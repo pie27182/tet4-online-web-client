@@ -3,7 +3,6 @@
 import { options } from "./options.js";
 import { loadPack } from "./screen.js";
 
-const FADE = 1500;                          // milliseconds until music is gone
 let context, pack, effects;
 const sounds = {};                          // decoded ones
 
@@ -20,6 +19,7 @@ const decode = async (file) => context.decodeAudioData(await file.arrayBuffer())
 
 /** One of the effects, `TE_SE_...`, or another sound by its whole name. */
 export async function play(name) {
+    if (!options.effects) return;
     const file = [`te_se_${name}`, name].map((one) => one.toLowerCase())
         .find((one) => one in (pack?.files ?? {}));
     if (!file) return;
@@ -35,7 +35,8 @@ let music, wanted, alarm, warning = false;
 export function playMusic(name) {
     if (name === wanted) return;
     wanted = name;
-    if (music) fade(music);
+    // Tet4 stops the current stream before starting the next one (0x4b8e40).
+    music?.pause();
     music = name && Object.assign(new Audio(`game/music/${name}`), { loop: true });
     setVolumes();
 }
@@ -59,15 +60,6 @@ function updateAlarm() {
     }
 }
 
-function fade(last) {
-    const step = last.volume * 50 / FADE, timer = setInterval(() => {
-        last.volume = Math.max(0, last.volume - step);
-        if (last.volume && !last.paused) return;
-        clearInterval(timer);
-        last.pause();
-    }, 50);
-}
-
 /** As the options say. */
 export function setVolumes() {
     if (effects) effects.gain.value = options.effects ? options.effectsVolume / 100 : 0;
@@ -75,5 +67,8 @@ export function setVolumes() {
     if (!music) return;
     music.volume = options.musicVolume / 100;
     if (options.music) music.play().catch(() => {});
-    else music.pause();
+    else {
+        music.pause();
+        music.currentTime = 0;
+    }
 }
