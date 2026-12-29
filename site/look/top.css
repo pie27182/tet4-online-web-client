@@ -224,51 +224,26 @@
 }
 
 /* Their words: raised letters in a thick edge */
-.btncreateroom span {
-    font-size: 15.5px; font-weight: 700; color: #fff687;
-    text-shadow: 1px 1.5px #5c8a00, -1.5px -2px #5c8a00, 2px -1px #5c8a00, -2px 1.5px #538100,
-        0 0 4px #5c8a00;
-    letter-spacing: -.75px; scale: .94 1;
+.btncreateroom span { color: #ecff81;
 }
-.btnshop span {
-    font-size: 15.5px; font-weight: 700; color: #fff69a;
-    text-shadow: 2px 1.5px #8e7a00, -2px -1px #977d00, 1px -2px #977a00, -1px 1.5px #8e7400,
-        0 0 4.5px #977a00;
-    letter-spacing: -.5px; scale: .97 1;
+.btnshop span { color: #fff69a;
 }
-.btnsinglemode span {
-    font-size: 16px; font-weight: 700; color: #fff0b4;
-    text-shadow: 2px 2px #9b6513, -1.5px -1px #9e6516, 1px -1px #a16513, -1px 1.5px #9b6516,
-        0 0 4.5px #7a5913;
-    letter-spacing: -1.25px; scale: .88 1;
+.btnsinglemode span { color: #fff69a;
 }
-.btnmyitem span {
-    font-size: 16px; font-weight: 800; color: #fff382;
-    text-shadow: 2px 1.5px #749200, -2px -1px #749200, 2px -1px #749200, -1px 2px #749200,
-        0 0 3px #5c6e00;
-    letter-spacing: -.75px; scale: .88 1;
+.btnmyitem span { color: #ecff81;
 }
-.btnoption span {
-    font-size: 14.5px; font-weight: 800; color: #b8fff0;
-    text-shadow: 2px 2px #067a8b, -1px -1.5px #007a8b, 2px -.5px #038c8b, -2px 1px #06778b,
-        0 0 3.5px #06596a;
-    letter-spacing: -.75px; scale: .91 1;
+.btnoption span { color: #cbf0ff;
 }
-.btnenterroom span {
-    font-size: 15.5px; font-weight: 600; color: #cdfff6;
-    text-shadow: 2px 2px #067485, -1px -2px #097a8b, 2px -1.5px #06778b, -2px 1.5px #09778b,
-        0 0 4px #062c2e;
-    letter-spacing: -1.25px; scale: .97 1;
+.btnenterroom span { color: #cbf0ff;
 }
 .btncreateroom:hover:not(:active) span, .btnshop:hover:not(:active) span,
 .btnsinglemode:hover:not(:active) span, .btnmyitem:hover:not(:active) span,
 .btnoption:hover:not(:active) span, .btnenterroom:hover:not(:active) span {
-    color: #fff;
+    color: #ffffff;
 }
 .btncreateroom:disabled span, .btnshop:disabled span, .btnsinglemode:disabled span,
 .btnmyitem:disabled span, .btnoption:disabled span, .btnenterroom:disabled span {
     color: #4f9bf8;
-    text-shadow: 1px 1px #3064cc, -1px -1px #3064cc, 1px -1px #3064cc, -1px 1px #3064cc;
 }
 .btncreateroom:active span, .btnshop:active span, .btnsinglemode:active span,
 .btnmyitem:active span, .btnoption:active span, .btnenterroom:active span {
@@ -293,13 +268,9 @@
 }
 .btngoout:disabled::before { background: #113a72 padding-box; }
 .btngoout:disabled::after { display: none; }
-.btngoout span {
-    font-size: 20px; font-weight: 600; color: #bfe8ff;
-    text-shadow: .5px 0 #00007c, -1px -1px #1d46a6, 0 -.5px #113191, -.5px 0 #113191,
-        0 0 3px #113191;
-    letter-spacing: -1.5px; scale: 1.03 1;
+.btngoout span { color: #b8d4ff;
 }
-.btngoout:disabled span { color: #1b548a; text-shadow: 0 0 2px #0c2c5c; }
+.btngoout:disabled span { color: #1d4484; }
 .btngoout:active span { translate: 0 1px; }
 
 /* 타임서비스 보기: see the time service */
@@ -321,13 +292,10 @@
     background: linear-gradient(#0f2a5de0 1px, #113a72 1px) padding-box;
 }
 .btnviewtimeservice:disabled::after { display: none; }
-.btnviewtimeservice span {
-    font-size: 13.5px; font-weight: 800; color: #51c2fd;
-    text-shadow: .5px 0 #0c1a4d, -.5px -.5px #3b81b3, 0 0 2px #122f56; letter-spacing: 0;
-    scale: .91 1;
+.btnviewtimeservice span { color: #51c2fd;
 }
 .btnviewtimeservice:hover:not(:active) span { color: #72cfff; }
-.btnviewtimeservice:disabled span { color: #1b548a; text-shadow: 1px 1px #0e2f60; }
+.btnviewtimeservice:disabled span { color: #1d4484; }
 .btnviewtimeservice:active span { translate: 0 1px; }
 
 /* 시즌2 업데이트 보기: see the season 2 update. All of it sees through. */
@@ -340,12 +308,10 @@
 }
 .btnseason2up:disabled { border-color: #01123821; }
 .btnseason2up:disabled::before { border-color: #c2d0ff27; background-color: #a8baff27; }
-.btnseason2up span {
-    font-size: 12.5px; font-weight: 700; color: #fcdd98; text-shadow: 0 0 #3e6175;
-    letter-spacing: 0; scale: .82 1;
+.btnseason2up span { color: #fff69a;
 }
 .btnseason2up .lbsee {
-    color: #fff; font-size: 12.5px; letter-spacing: .5px; font-weight: 400; scale: .79 1;
+    color: #ffffff;
 }
 .btnseason2up:disabled span { opacity: .3; }
 .btnseason2up:active span { translate: 0 1px; }
@@ -373,14 +339,12 @@
 .btnchangeroom .lbmore {
     width: 4px; height: 7px; background: #473e5f; clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-.btnchangeroom span {
-    font-size: 12px; font-weight: 700; color: #fff;
-    text-shadow: 1.5px 1px #534d74, -2px 0 #706084, 0 -1px #615a7e; letter-spacing: 0; scale: .82 1;
+.btnchangeroom span { color: #ffffff;
 }
 .btnchangeroom .lbon { display: none; }
 .btnchangeroom.checked .lbon { display: inline; }
 .btnchangeroom.checked .lboff { display: none; }
-.btnchangeroom:disabled span { color: #7b6aa6; text-shadow: 1px 1px #3a2f60; }
+.btnchangeroom:disabled span { color: #7b6aa6; }
 .btnchangeroom:active span { translate: 0 1px; }
 
 /* 방번호순, 빈방순, 아이템/노템, 게임모드, 새로고침: sort and refresh, one ground for all five */
@@ -409,17 +373,15 @@
 .drawn:disabled .lbsort { background: #1892eb; }
 .drawn:active .lbsort { background: #fff; }
 .btnsortroomnumber span, .btnsortemptyroom span, .btnsortitem span, .btnsortgamemode span,
-.btnrefresh span {
-    font-size: 12.5px; font-weight: 400; color: #e8eaf9; text-shadow: -.5px 0 #b5ccf1;
-    letter-spacing: -.75px; scale: .91 1;
+.btnrefresh span { color: #e8eaf9;
 }
 .btnsortroomnumber:disabled span, .btnsortemptyroom:disabled span, .btnsortitem:disabled span,
 .btnsortgamemode:disabled span, .btnrefresh:disabled span {
-    color: #4c88e2;
+    color: #4f9bf8;
 }
 .btnsortroomnumber:active span, .btnsortemptyroom:active span, .btnsortitem:active span,
 .btnsortgamemode:active span, .btnrefresh:active span {
-    color: #04204e; text-shadow: -.5px 0 #164a8c, 1px 1px #54a6ee; translate: 0 1px;
+    color: #04204e; translate: 0 1px;
 }
 .btnsortgamemode::before, .btnrefresh::before { border-color: #073876; }
 
@@ -451,7 +413,6 @@
         linear-gradient(#304f8b 1px, #304f8b00 1px) 0 5px / 100% 21px,
         repeating-linear-gradient(135deg, #fff0 0 3.2px, #ffffff05 3.2px 4.243px), #2d4881;
 }
-.btnhappycube span {
-    font-size: 12.5px; font-weight: 500; color: #7be2ef; letter-spacing: -.5px; scale: .88 1;
+.btnhappycube span { color: #72cfff;
 }
 .btnhappycube:disabled span { color: #4c78a4; }

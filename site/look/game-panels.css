@@ -73,10 +73,8 @@
 }
 
 /* The labels of the large field */
-.tet_fieldbackl span.tag { font: 400 15px/1 Caption; color: #0e2d66; scale: .9 1; }
-.tet_fieldbackl span.count {
-    font: 400 18px/1 Caption; color: #2a5090; text-shadow: 1px 1px #112250, 0 0 3px #0c1434;
-    scale: .9 1;
+.tet_fieldbackl span.tag { color: #04204e; }
+.tet_fieldbackl span.count { color: #1d4484;
 }
 
 /* A dot of the clock's colon */

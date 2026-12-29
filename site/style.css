@@ -1,6 +1,9 @@
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2); }
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2); font-weight: bold; }
 @font-face { font-family: GalmuriMono; src: url(fonts/GalmuriMono11.woff2); }
+@font-face { font-family: Tiny; src: url(fonts/Tiny.woff2); }
+@font-face { font-family: Small; src: url(fonts/Small.woff2); }
+@font-face { font-family: Big; src: url(fonts/Big.woff2); }
 @font-face { font-family: Caption; src: url(fonts/Caption.woff2); font-weight: 100 900; }
 
 :root {
@@ -31,7 +34,19 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
    below; then come the words, then what is inside. --state is for pieces of the original picture. */
 .drawn { isolation: isolate; --state: 0; }
 :where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
-:where(.drawn span) { position: absolute; font: 600 12px/1 Caption; white-space: pre; transform-origin: 0 0; }
+:where(.drawn span) { position: absolute; font: 12px/1 Galmuri; white-space: pre; }
+/* The words on it, in six letters (look/type.mjs). They are sharp in just these sizes. */
+#game .drawn :is(.huge, .big, .strong, .plain, .small, .tiny) { text-shadow: 0 1px 1px #0009; }
+#game .drawn .huge { font: 20px/1 Small; word-spacing: -4px; text-shadow: 0 1px 2px #000b; }
+#game .drawn .big {
+    font: 15px/1 Big; word-spacing: -2px;
+    text-shadow: 1px 0 currentColor, 0 1px 1px #000a, 1px 1px 1px #000a;
+}
+#game .drawn .strong { font-weight: bold; }
+#game .drawn .small { font: 10px/1 Small; }
+#game .drawn .tiny { font: 8px/1 Tiny; text-shadow: none; }
+#game .drawn .dark { text-shadow: none; }
+#game .drawn .big.dark { text-shadow: 1px 0 currentColor; }
 .drawn span:not(:empty) { pointer-events: auto; user-select: text; cursor: default; }
 .drawn:hover { --state: 2; }
 .drawn:active { --state: 3; }
@@ -64,12 +79,12 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 
 /* The tips in the room */
 #game .tips {
-    width: 214px; height: 80px; font: 400 12.5px/18px Caption; letter-spacing: -.6px; white-space: pre;
-    color: #f4eeda; text-shadow: 0 1px 1px #0008; user-select: text;
+    width: 214px; height: 80px; font: 12px/18px Galmuri; white-space: pre;
+    color: #f4eeda; text-shadow: 0 1px 1px #0009; user-select: text;
 }
 .tips .blue { color: #46cdf8; }
 .tips .pink { color: #f08fb8; }
-.tips .large { font-size: 15px; color: white; }
+.tips .large { font: 15px/18px Big; color: white; }
 
 /* The sign-in. The sides of the single-player screen frame the lobby's dialog. */
 [data-op=login] .register, [data-op=register] .login { display: none !important; }

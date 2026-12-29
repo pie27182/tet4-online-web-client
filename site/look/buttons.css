@@ -319,21 +319,18 @@
     clip-path:
         polygon(9px 3px, 10px 3px, 10px 6px, 9px 6px, 9px 7px, 8px 7px, 8px 8px, 7px 8px, 7px 9px, 6px 9px, 6px 10px, 5px 10px, 5px 9px, 4px 9px, 4px 8px, 3px 8px, 3px 5px, 4px 5px, 4px 6px, 5px 6px, 5px 7px, 6px 7px, 6px 6px, 7px 6px, 7px 5px, 8px 5px, 8px 4px, 9px 4px);
 }
-.btnnotopen3days span {
-    font-weight: 600; color: #444d0e; font-size: 12px; letter-spacing: 0; scale: .82 1;
+.btnnotopen3days span { color: #444d0e;
 }
 
 /* Words of the white family: one size and width for all */
-:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose) span {
-    font-size: 12.5px; font-weight: 700; letter-spacing: 0; scale: .91 1; color: #606060;
+:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose) span { color: #555555;
 }
 :hover:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btnviewmission, .btnpopupholdclose) span {
-    color: #1a7fc4;
+    color: #1478c0;
 }
 .popup_btn_nameok:hover span { color: #13808f; }
-.splash_dlgbtn:hover span { color: #4f7ff0; }
-.btnbuyemnm span { font-size: 12.5px; letter-spacing: -.5px; scale: .87 1; }
-.btngostore span { color: #ed5500; }
+.splash_dlgbtn:hover span { color: #4f9bf8; }
+.btngostore span { color: #ff4e00; }
 .btngostore:hover span { color: #c30; }
 :disabled:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose) span {
     color: #bbb;
@@ -341,39 +338,31 @@
 :active:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose, .btnconfirmblack, .btnviewdetail, .btnexile, .btnregisterr, .btnregisterw, .btn_nick_nameok) span {
     translate: 0 1px;
 }
-.btnrenew span { scale: .8 1; }
 .btnrenew .play { scale: 1 1; width: 6px; height: 9px; color: #999; background: none; }
 .btnrenew .play::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.btnconfirmblack span {
-    font-size: 12.5px; font-weight: 500; letter-spacing: -1.25px; scale: .94 1; color: #f3f0f0;
+.btnconfirmblack span { color: #e8eaf9;
 }
-.btnviewdetail span {
-    font-size: 15px; font-weight: 600; letter-spacing: 0; scale: .88 1; color: #fff;
-    text-shadow: 0 0 3px #060000bb;
+.btnviewdetail span { color: #ffffff;
 }
-.btnpopupholdclose:disabled span { color: #d2d2d2; }
+.btnpopupholdclose:disabled span { color: #d0d6cb; }
 .btnconfirmblack:disabled span { color: #777; }
-.btnviewdetail:disabled span { color: #999; }
+.btnviewdetail:disabled span { color: #898989; }
 .btnviewdetail:hover:not(:active) span { color: #fff566; }
-.btnexile span { color: #fff; }
+.btnexile span { color: #ffffff; }
 .btnexile:disabled span { color: #bbb; }
-.btnregisterr span, .btnregisterw span { color: #a75200; }
+.btnregisterr span, .btnregisterw span { color: #a06808; }
 .btnregisterr:disabled span, .btnregisterw:disabled span { color: #e0b882; }
-.btnbuys span, .btnviewfavor span { color: #555; }
-.btnbuys:disabled span, .btnviewfavor:disabled span { color: #c4c4c4; }
+.btnbuys span, .btnviewfavor span { color: #555555; }
+.btnbuys:disabled span, .btnviewfavor:disabled span { color: #bbb; }
 .common_closebtn span { color: #000; }
-.savechatdlg_ok span, .savechatdlg_cancel span, .savechatdlg_close span { color: #4a4a4a; }
+.savechatdlg_ok span, .savechatdlg_cancel span, .savechatdlg_close span { color: #555555; }
 .savechatdlg_ok:hover:not(:active) span, .savechatdlg_cancel:hover:not(:active) span,
 .savechatdlg_close:hover:not(:active) span {
-    color: #666;
+    color: #555555;
 }
-.btn_nick_nameok span { color: #002f70; text-shadow: 0 0 1px #fff; }
+.btn_nick_nameok span { color: #0a2985; }
 .btn_nick_nameok:hover span { color: #0ea5e0; }
-.btn_nick_nameok:disabled span { color: #b0b0b0; }
-.btn_nick_gamestart:disabled span { color: #eee; }
-:where(.drawn) span.button-pix { font: 12px/1 Galmuri; scale: .82 1; }
-.common_closebtn .pixb { font: bold 12px/1 Galmuri; }
-.btn_nick_gamestart span {
-    font-size: 17px; font-weight: 700; letter-spacing: 0; scale: .88 1; color: #fff;
-    text-shadow: 0 0 2px #0003;
+.btn_nick_nameok:disabled span { color: #bbb; }
+.btn_nick_gamestart:disabled span { color: #e8eaf9; }
+.btn_nick_gamestart span { color: #ffffff;
 }

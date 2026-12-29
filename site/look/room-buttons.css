@@ -6,9 +6,9 @@
 .tet_underbtn_invite:disabled::after, .tet_underbtn_map:disabled::after, .tet_underbtn_out:disabled::after, .tet_underbtn_spectator:disabled::after, .tet_underbtn_stop:disabled::after, .tet_underbtn_outreservation:disabled::after, .tet_underbtn_outreservation_delete:disabled::after { background: linear-gradient(#0864a6 1.5px, #1165b7 2.5px, #458bbe 12.5px, #0664a7 13px, #2f7eb6 24px) padding-box; }
 .tet_underbtn_invite:hover::after, .tet_underbtn_map:hover::after, .tet_underbtn_out:hover::after, .tet_underbtn_spectator:hover::after, .tet_underbtn_stop:hover::after, .tet_underbtn_outreservation:hover::after, .tet_underbtn_outreservation_delete:hover::after { background: linear-gradient(#5a40f8 2px, #574cf8 13.5px, #472ef7 13px, #4349f5 17px, #3769f0 23px) padding-box; }
 .tet_underbtn_invite:hover:not(:active)::after, .tet_underbtn_map:hover:not(:active)::after, .tet_underbtn_out:hover:not(:active)::after, .tet_underbtn_spectator:hover:not(:active)::after, .tet_underbtn_stop:hover:not(:active)::after, .tet_underbtn_outreservation:hover:not(:active)::after, .tet_underbtn_outreservation_delete:hover:not(:active)::after { translate: 0 -1px; }
-.tet_underbtn_invite span, .tet_underbtn_map span, .tet_underbtn_out span, .tet_underbtn_spectator span, .tet_underbtn_stop span, .tet_underbtn_outreservation span, .tet_underbtn_outreservation_delete span { font-size: 13px; color: #f0f6ff; text-shadow: 0 0px 4px #022c8bd8, 0 0 2px #02146788; letter-spacing: 0.25px; font-weight: 500; scale: 1.03 1; }
-.tet_underbtn_invite:disabled span, .tet_underbtn_map:disabled span, .tet_underbtn_out:disabled span, .tet_underbtn_spectator:disabled span, .tet_underbtn_stop:disabled span, .tet_underbtn_outreservation:disabled span, .tet_underbtn_outreservation_delete:disabled span { color: #7fb1d4; }
-.tet_underbtn_invite:hover span, .tet_underbtn_map:hover span, .tet_underbtn_out:hover span, .tet_underbtn_spectator:hover span, .tet_underbtn_stop:hover span, .tet_underbtn_outreservation:hover span, .tet_underbtn_outreservation_delete:hover span { color: #e8ff5a; }
+.tet_underbtn_invite span, .tet_underbtn_map span, .tet_underbtn_out span, .tet_underbtn_spectator span, .tet_underbtn_stop span, .tet_underbtn_outreservation span, .tet_underbtn_outreservation_delete span { color: #e8eaf9; }
+.tet_underbtn_invite:disabled span, .tet_underbtn_map:disabled span, .tet_underbtn_out:disabled span, .tet_underbtn_spectator:disabled span, .tet_underbtn_stop:disabled span, .tet_underbtn_outreservation:disabled span, .tet_underbtn_outreservation_delete:disabled span { color: #7b9bdc; }
+.tet_underbtn_invite:hover span, .tet_underbtn_map:hover span, .tet_underbtn_out:hover span, .tet_underbtn_spectator:hover span, .tet_underbtn_stop:hover span, .tet_underbtn_outreservation:hover span, .tet_underbtn_outreservation_delete:hover span { color: #dfff48; }
 .tet_underbtn_invite:hover:not(:active) span, .tet_underbtn_map:hover:not(:active) span, .tet_underbtn_out:hover:not(:active) span, .tet_underbtn_spectator:hover:not(:active) span, .tet_underbtn_stop:hover:not(:active) span, .tet_underbtn_outreservation:hover:not(:active) span, .tet_underbtn_outreservation_delete:hover:not(:active) span { translate: 0 -1px; }
 
 /* 게임시작, 혼자연습: the big buttons in a silver frame */
@@ -23,30 +23,28 @@
 .btn_start:hover .r1-face, .btn_self:hover .r1-face { background: linear-gradient(#41abd2 22px, #44add2 22px, #4eb3d3 31px, #5cbbd4 38px); }
 .btn_start:active span, .btn_self:active span { translate: 0 1px; }
 .btn_self .r1-face { background: linear-gradient(#2b5dbc 22px, #2959bb 22px, #5383c6 37.5px); }
-.btn_start span.r1-go, .btn_self span.r1-go { font-weight: 700; font-size: 22.5px; color: #fcd265; text-shadow: 0 0 6px #1a5f9a, 1px 1px 3px #1d5f70, -1px 0 1px #1d5f70; letter-spacing: -0.25px; scale: 0.97 1; }
-.btn_start span.r1-key { font-size: 13px; font-weight: 600; color: #c6e9d4; text-shadow: 0 0 6px #00388b; letter-spacing: 0.5px; scale: 1.03 1; }
-.btn_start:disabled span, .btn_self:disabled span { color: #e4e4e4; }
+.btn_start span.r1-go, .btn_self span.r1-go { color: #fcd265; }
+.btn_start span.r1-key { color: #d0d6cb; }
+.btn_start:disabled span, .btn_self:disabled span { color: #e8eaf9; }
 .btn_start::before, .btn_self::before { z-index: -3; }
 .btn_start::after, .btn_self::after { z-index: -2; }
-.tet_underbtn_outreservation_delete span { letter-spacing: -1.5px; scale: .99 1; }
-.tet_underbtn_outreservation span { letter-spacing: -.5px; scale: 1.01 1; }
 .btn_self:disabled .r1-face { border-color: #777; background: #a2a4a6; }
 .btn_self:hover:not(:disabled) .r1-face { background: linear-gradient(#468fd2 22px, #4a92d3 22px, #8cc4d8 38px); }
 
 /* 팀 고르기: team letters, a sunk box under the mouse */
 .tet_btn_personal:hover, .tet_btn_a:hover, .tet_btn_b:hover, .tet_btn_c:hover { background: #04265e33; box-shadow: inset 0 0 0 1px #d8f4f48c, inset 0 0 4px #031c4650; }
 .tet_btn_personal:active, .tet_btn_a:active, .tet_btn_b:active, .tet_btn_c:active { box-shadow: inset 0 0 0 1px #ffffff30, inset 0 0 4px #031c4650; }
-.tet_btn_personal span, .tet_btn_a span, .tet_btn_b span, .tet_btn_c span { font-weight: 800; font-size: 21.5px; color: #4be4ff; text-shadow: 0px 0px 0px #272c4fcc, 0px 0 2px #152c4c96, 0 -0.5px 2px #152c4c81; letter-spacing: -1px; scale: 1.03 1; }
+.tet_btn_personal span, .tet_btn_a span, .tet_btn_b span, .tet_btn_c span { color: #4be4ff; }
 .tet_btn_a span { color: #82b42a; }
 .tet_btn_b span { color: #e6c83e; }
 .tet_btn_c span { color: #b45ae6; }
-.tet_btn_personal:disabled span { color: #4fa8c4; }
+.tet_btn_personal:disabled span { color: #389fcc; }
 .tet_btn_a:disabled span { color: #6d8c4a; }
 .tet_btn_b:disabled span { color: #b4a35c; }
-.tet_btn_c:disabled span { color: #8f68b4; }
-.tet_btn_personal:hover span { color: #52efff; }
+.tet_btn_c:disabled span { color: #7b6aa6; }
+.tet_btn_personal:hover span { color: #4be4ff; }
 .tet_btn_a:hover span { color: #a0e030; }
-.tet_btn_b:hover span { color: #ffe048; }
+.tet_btn_b:hover span { color: #fff336; }
 .tet_btn_c:hover span { color: #ff52ff; }
 
 /* 창의 탭: the blue tabs of a window, the upper half glossy */
@@ -55,34 +53,33 @@
 .tap_keysetting:disabled, .tap_map:disabled, .tap_myinfor:disabled, .tap_option:disabled, .tap_tip:disabled { background: linear-gradient(#0000 1px, #132f75 1px 2px, #4363a3 2px 3px, #3459a2 3px 13px, #224895 13px, #234a99 29px, #294f9b 29px 30px, #173980 30px 31px, #2b5098 31px); }
 .tap_keysetting:hover:not(:active), .tap_map:hover:not(:active), .tap_myinfor:hover:not(:active), .tap_option:hover:not(:active), .tap_tip:hover:not(:active) { background: linear-gradient(#102c74 1px, #5478b8 1px 2px, #3b65b4 2px 12px, #2955a9 12px, #2a58ae 29px, #3e68b2 29px 30px, #173980 30px 31px, #2b5098 31px); }
 .tap_keysetting.checked, .tap_map.checked, .tap_myinfor.checked, .tap_option.checked, .tap_tip.checked, .tap_keysetting.checked:hover:not(:active), .tap_map.checked:hover:not(:active), .tap_myinfor.checked:hover:not(:active), .tap_option.checked:hover:not(:active), .tap_tip.checked:hover:not(:active) { background: linear-gradient(#000c0000 1px, #143175 0px 2px, #3c5b9c 1px 3px, #31549b 2px 13px, #204590 12px, #204594 25px, #204695 27px); }
-.tap_keysetting span, .tap_map span, .tap_myinfor span, .tap_option span, .tap_tip span { font-size: 14.5px; color: #fff; text-shadow: 0 0px 0px #254290, 0 0 5.5px #13186670; letter-spacing: -0.75px; font-weight: 400; scale: 0.97 1; }
-.tap_keysetting:disabled span, .tap_map:disabled span, .tap_myinfor:disabled span, .tap_option:disabled span, .tap_tip:disabled span { color: #1f4690; text-shadow: none; }
+.tap_keysetting span, .tap_map span, .tap_myinfor span, .tap_option span, .tap_tip span { color: #ffffff; }
+.tap_keysetting:disabled span, .tap_map:disabled span, .tap_myinfor:disabled span, .tap_option:disabled span, .tap_tip:disabled span { color: #1d4484; }
 .tap_keysetting:hover:not(:active) span, .tap_map:hover:not(:active) span, .tap_myinfor:hover:not(:active) span, .tap_option:hover:not(:active) span, .tap_tip:hover:not(:active) span { translate: 0 -1px; }
-.tet_btn_a span, .tet_btn_b span, .tet_btn_c span { font-size: 25px; }
 .tap_keysetting.checked:hover span, .tap_map.checked:hover span, .tap_myinfor.checked:hover span, .tap_option.checked:hover span, .tap_tip.checked:hover span { translate: none; }
 .tap_keysetting.checked:disabled, .tap_map.checked:disabled, .tap_myinfor.checked:disabled, .tap_option.checked:disabled, .tap_tip.checked:disabled { background: linear-gradient(#0000 1px, #143175 1px 2px, #3c5b9b 2px 3px, #31549b 3px 13px, #1f428d 13px, #204491 28px, #204592 28px); }
-.tap_keysetting.checked:disabled span, .tap_map.checked:disabled span, .tap_myinfor.checked:disabled span, .tap_option.checked:disabled span, .tap_tip.checked:disabled span { color: #fff; text-shadow: 0 0 5px #13186670; }
+.tap_keysetting.checked:disabled span, .tap_map.checked:disabled span, .tap_myinfor.checked:disabled span, .tap_option.checked:disabled span, .tap_tip.checked:disabled span { color: #ffffff; }
 
 /* 창 단추: the pale window buttons */
 .btnclose, .btnmaximize, .btnminimize, .mainframewindowbtn, .btnaccuse, .btnsoundoff, .btnsoundon { box-shadow: inset 1px 0 #00000126, inset -1px 0 #00000126; }
 .btnclose::before, .btnmaximize::before, .btnminimize::before, .mainframewindowbtn::before, .btnaccuse::before, .btnsoundoff::before, .btnsoundon::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#00000126 1px, #c2cde464 1px 2px, #91a6d356 2px 3px, #879ecf53 3px 13px, #8ca6d653 17px, #8da7d853 20px, #00000126 20px); }
 .btnclose:hover::before, .btnmaximize:hover::before, .btnminimize:hover::before, .mainframewindowbtn:hover::before, .btnaccuse:hover::before, .btnsoundoff:hover::before, .btnsoundon:hover::before { background: linear-gradient(#00000126 1px, #c5d1f06f 1px 2px, #9fb3e867 2px 3px, #97ade765 3px 13px, #99b1eb65 18px, #98b1e964 20px, #00000126 20px); }
 .btnclose:disabled, .btnmaximize:disabled, .btnminimize:disabled, .mainframewindowbtn:disabled, .btnaccuse:disabled, .btnsoundoff:disabled, .btnsoundon:disabled { opacity: .4; }
-.btnclose span, .btnmaximize span, .btnminimize span, .mainframewindowbtn span, .btnaccuse span, .btnsoundoff span, .btnsoundon span { font: bold 12px/1 Galmuri; color: #8aa9ec; text-shadow: 0 0 3px #1b2c5c88; }
-.btnclose:hover span, .btnmaximize:hover span, .btnminimize:hover span, .mainframewindowbtn:hover span, .btnaccuse:hover span, .btnsoundoff:hover span, .btnsoundon:hover span { color: #9fbcf8; }
+.btnclose span, .btnmaximize span, .btnminimize span, .mainframewindowbtn span, .btnaccuse span, .btnsoundoff span, .btnsoundon span { color: #7b9bdc; }
+.btnclose:hover span, .btnmaximize:hover span, .btnminimize:hover span, .mainframewindowbtn:hover span, .btnaccuse:hover span, .btnsoundoff:hover span, .btnsoundon:hover span { color: #a2bdff; }
 .btnclose:active span, .btnmaximize:active span, .btnminimize:active span, .mainframewindowbtn:active span, .btnaccuse:active span, .btnsoundoff:active span, .btnsoundon:active span { translate: 0 1px; }
 /* TP, 해피큐브: the dark ones */
 .btnquehc, .btnquetp { box-shadow: inset 1px 0 #01123855, inset -1px 0 #01123855; }
 .btnquehc::before, .btnquetp::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#01123855 1px, #367c933b 1px 2px, #213d392a 2px 3px, #1f332c29 3px 13px, #304f4529 17px, #3a655d2a 19px, #4795a83b 19px 20px, #01123855 20px); }
 .btnquehc:hover::before, .btnquetp:hover::before { background: linear-gradient(#01123864 1px, #1a455759 1px 2px, #060c0d54 2px 3px, #04070654 3px 13px, #080d0b54 18px, #1d4b5c59 19px 20px, #01123864 20px); }
-.btnquehc span, .btnquetp span { font: 12px/1 Galmuri; color: #7b9bdc; }
-.btnquehc:disabled span, .btnquetp:disabled span { color: #6a7ea8; }
+.btnquehc span, .btnquetp span { color: #7b9bdc; }
+.btnquehc:disabled span, .btnquetp:disabled span { color: #6a90ac; }
 .btnquehc:active span, .btnquetp:active span { translate: 0 1px; }
 /* 위의 작은 단추: icon and words on nothing, a box under the mouse */
 .tet_topbtn__:hover::before, .tet_topbtn_alarm:hover::before, .tet_topbtn_capture:hover::before, .tet_topbtn_max:hover::before, .tet_topbtn_mix:hover::before, .tet_topbtn_option:hover::before { inset: 0 1px 1px 0; border: 1px solid #7fd0ff55; background: radial-gradient(closest-side, #00000038, #0000000a); }
-.tet_topbtn__ span, .tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_max span, .tet_topbtn_mix span, .tet_topbtn_option span { font: bold 12px/1 Galmuri; color: #3c95e8; text-shadow: 0 1px 4px #00000066; }
-.tet_topbtn__:hover span, .tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_max:hover span, .tet_topbtn_mix:hover span, .tet_topbtn_option:hover span { color: #fff; }
-.tet_topbtn__:disabled span, .tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_max:disabled span, .tet_topbtn_mix:disabled span, .tet_topbtn_option:disabled span { color: #24508c; }
+.tet_topbtn__ span, .tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_max span, .tet_topbtn_mix span, .tet_topbtn_option span { color: #4f9bf8; }
+.tet_topbtn__:hover span, .tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_max:hover span, .tet_topbtn_mix:hover span, .tet_topbtn_option:hover span { color: #ffffff; }
+.tet_topbtn__:disabled span, .tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_max:disabled span, .tet_topbtn_mix:disabled span, .tet_topbtn_option:disabled span { color: #1d4484; }
 .tet_topbtn__:active span, .tet_topbtn_alarm:active span, .tet_topbtn_capture:active span, .tet_topbtn_max:active span, .tet_topbtn_mix:active span, .tet_topbtn_option:active span { translate: 1px 1px; }
 /* 신호: signs drawn in the colour of their words */
 span.r1-cross { width: 11px; height: 11px; background: currentColor; clip-path: polygon(0 18%, 18% 0, 50% 31%, 82% 0, 100% 18%, 69% 50%, 100% 82%, 82% 100%, 50% 69%, 18% 100%, 0 82%, 31% 50%); }
@@ -95,7 +92,7 @@ span.r1-two::after { left: 0; top: 4px; }
 span.r1-doc { width: 11px; height: 12px; background: currentColor; clip-path: path("M2 0H11V10H12V12H0V10H1V1ZM3 2V4H5V2ZM3 5V7H5V5ZM3 8V9H5V8Z"); }
 span.r1-cam { width: 13px; height: 10px; background: currentColor; clip-path: path(evenodd, "M0 2H3L4 0H9L10 2H13V10H0ZM6.5 3A3 3 0 1 0 6.6 3ZM6.5 5A1 1 0 1 1 6.4 5Z"); }
 span.r1-tool { width: 9px; height: 11px; background: currentColor; clip-path: path("M0 0H3V3H6V0H9V4L6 6V11H3V6L0 4Z"); }
-span.r1-help { width: 12px; height: 13px; border-radius: 2px; background: #14285c; font: bold 12px/13px Galmuri; text-align: center; color: #7b9bdc; }
+span.r1-help { width: 12px; height: 13px; border-radius: 2px; background: #14285c; text-align: center; color: #7b9bdc; }
 span.r1-off, span.r1-on { width: 16px; height: 12px; }
 span.r1-off::before, span.r1-on::before { content: ""; position: absolute; left: 0; top: 0; width: 7px; height: 12px; background: currentColor; clip-path: polygon(0 30%, 40% 30%, 100% 0, 100% 100%, 40% 70%, 0 70%); }
 span.r1-off::after { content: ""; position: absolute; left: 8px; top: 2px; width: 4px; height: 4px; border: 2px solid; border-radius: 50%; background: linear-gradient(135deg, #0000 40%, currentColor 40% 60%, #0000 60%); }
@@ -136,7 +133,7 @@ span.r1-on::after { content: ""; position: absolute; left: 4px; top: 1px; width:
 .btn_invite { border-radius: 5px; background: linear-gradient(#152556cc 1px, #044e9acc 1px 2px, #4186cdd6 2px, #3f82c8d7 6px, #366ca9de 13px, #396090e0 16px, #0c4a91d7 16px, #0467bbcf 20px, #01a1e7cc 27px, #0089c1cc 28px 29px, #152556cc 29px); box-shadow: inset 1px 0 #152556cc, inset -1px 0 #152556cc, inset 2px 0 #044e9a99, inset -2px 0 #044e9a99; }
 .btn_invite:hover { background: linear-gradient(#152556cc 1px, #0b75c6cc 1px 2px, #47aaf6d6 2px, #43a2edd8 7px, #3b87cbde 13px, #3d79aee0 16px, #136db9d7 16px, #138fe5cf 20px, #29bcfccc 27px, #249ecfcc 28px 29px, #152556cc 29px); }
 .btn_invite:disabled { background: linear-gradient(#152556cc 1px, #093b8ecc 1px 2px, #0b49afcc 2px 28px, #093b8dcc 28px 29px, #152556cc 29px); }
-.btn_invite span { font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 1px #13315c, 0 0 2px #13315c99; }
+.btn_invite span { color: #ffffff; }
 .btn_invite:active span { translate: 0 1px; }
 
 /* 닉네임바꾸기: change the nickname, yellow under the mouse */
@@ -144,8 +141,8 @@ span.r1-on::after { content: ""; position: absolute; left: 4px; top: 1px; width:
 .btn_nick_option:disabled { background: linear-gradient(#002a58 1px, #1d3372 1px 2px, #172963 2px, #192c65 9px, #182b64 10px, #233c8a 19px, #294798 19px 20px, #002a58 20px); }
 .btn_nick_option:hover { background: linear-gradient(#002a58 1px, #e2e446 1px 2px, #a4ab73 3px, #b8ba73 9px, #768000 10px, #a4a902 13px, #d4d306 18px, #dee036 19px 20px, #002a58 20px); }
 .btn_nick_option:active { background: linear-gradient(#002a58 1px, #e2e443 1px 2px, #586601 2px, #747e00 8px, #7d8500 11px, #c4c503 16px, #dee036 19px 20px, #002a58 20px); }
-.btn_nick_option span { font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 1px #00336699, 0 0 2px #00336666; }
-.btn_nick_option:disabled span { color: #3f5cae; text-shadow: none; }
+.btn_nick_option span { color: #ffffff; }
+.btn_nick_option:disabled span { color: #2464a5; }
 .btn_nick_option span.r1-swap { width: 7px; height: 7px; border: 3px solid; border-color: #a4c50b #0000 #0000 #a4c50b; border-radius: 50%; }
 .btn_nick_option span.r1-swap::after { content: ""; position: absolute; left: 0; top: -1px; width: 7px; height: 7px; border: 3px solid; border-color: #0000 #3bb3df #3bb3df #0000; border-radius: 50%; }
 .btn_nick_option:disabled span.r1-swap, .btn_nick_option:disabled span.r1-swap::after { opacity: .35; }
@@ -155,9 +152,5 @@ span.r1-on::after { content: ""; position: absolute; left: 4px; top: 1px; width:
 .btnguildhome span::after { content: ""; position: absolute; left: 1px; top: 0; width: 14px; height: 11px; background: linear-gradient(to right, #ffd878, #ff9a10 40%, #a86a20); clip-path: polygon(0 5%, 45% 25%, 100% 20%, 55% 65%, 30% 70%, 0 100%); }
 .btnguildhome:hover span::after { background: linear-gradient(to right, #fff078, #ffc400 40%, #b89820); }
 .btnguildhome:disabled span::after { background: #8890a0; }
-.btnquehc span:not(.r1-help) { scale: .86 1; }
-.btnquetp span:not(.r1-help) { font-weight: bold; }
-.btn_invite span { scale: .9 1; }
-.btn_invite:disabled span { color: #4a78c8; text-shadow: none; }
+.btn_invite:disabled span { color: #4a78c8; }
 .btnquehc:disabled::before, .btnquetp:disabled::before { opacity: .35; }
-.btn_nick_option span:not(.r1-swap) { scale: .91 1; }

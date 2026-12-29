@@ -33,8 +33,7 @@
     box-sizing: border-box; width: 20px; height: 321px; border: 1px solid #295cc5;
     background: #1a50b0; box-shadow: inset 0 0 0 1px #1a4aa8, inset 0 0 0 2px #1a4ead;
 }
-.connectlistbg .col, .connectlistbg_guild .col {
-    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .88 1; color: #cbf0ff;
+.connectlistbg .col, .connectlistbg_guild .col { color: #cbf0ff;
 }
 
 /* A groove between two column titles */
@@ -54,8 +53,7 @@
     background: linear-gradient(#419eef, #419eef) 0 2px/1px 19px no-repeat,
         linear-gradient(#67b2f2 1px, #2791ec 1px 2px, #2888ef 2px 4px, #278fed 18px, #268ee8 19px);
 }
-.comm_connectlistbg01 .col {
-    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .88 1; color: #0a2985;
+.comm_connectlistbg01 .col { color: #0a2985;
 }
 .comm_connectlistbg01 .rail {
     height: 305px; border-width: 0 1px;
@@ -105,12 +103,11 @@
     box-shadow: inset 0 1px #ffffff29, inset -1px 1px #ffffff24;
 }
 .connectlistbutton_01 .col, .connectlistbutton_02 .col, .connectlistbutton_03 .col,
-.connectlistbutton_04 .col {
-    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .88 1; color: #cbf0ff;
+.connectlistbutton_04 .col { color: #cbf0ff;
 }
 .connectlistbutton_01:hover:not(:active) .col, .connectlistbutton_02:hover:not(:active) .col,
 .connectlistbutton_03:hover:not(:active) .col, .connectlistbutton_04:hover:not(:active) .col {
-    color: #e7f9ff;
+    color: #e8eaf9;
 }
 
 /* The glow under the mouse */
@@ -146,12 +143,11 @@
     left: 0; top: 1px; width: 1px; height: 21px; background: #0f428b; box-shadow: 1px 2px #419eef;
 }
 .comm_connectlistbt01 .col, .comm_connectlistbt02 .col, .comm_connectlistbt03 .col,
-.comm_connectlistbt04 .col {
-    font: 12px/1 Galmuri; letter-spacing: -1px; scale: .88 1; color: #0a2985;
+.comm_connectlistbt04 .col { color: #0a2985;
 }
 .comm_connectlistbt01:hover:not(:active) .col, .comm_connectlistbt02:hover:not(:active) .col,
 .comm_connectlistbt03:hover:not(:active) .col, .comm_connectlistbt04:hover:not(:active) .col {
-    color: #f0feff;
+    color: #ffffff;
 }
 .comm_connectlistbt01:hover:not(:active)::after, .comm_connectlistbt02:hover:not(:active)::after,
 .comm_connectlistbt03:hover:not(:active)::after, .comm_connectlistbt04:hover:not(:active)::after {
@@ -190,11 +186,10 @@
 .btnhide:disabled, .btnchat:disabled {
     background: linear-gradient(#226ee8 1px, #225ee5 1px 19px, #226ee8 19px) padding-box;
 }
-.btnhide span, .btnchat span {
-    font: 500 11.5px/1 Caption; color: #b5d5ff; letter-spacing: -.75px; scale: .91 1;
+.btnhide span, .btnchat span { color: #b8d4ff;
 }
 .btnhide:active span, .btnchat:active span { translate: 0 1px; }
-.btnhide:disabled span, .btnchat:disabled span { color: #4a87e6; }
+.btnhide:disabled span, .btnchat:disabled span { color: #4f9bf8; }
 
 /* 호칭, 엠블럼, 미션: my title, emblem, mission */
 .btnmyinfoname, .btnmyinfoemblem, .btnmyinfomission {
@@ -212,15 +207,14 @@
 .btnmyinfomission:disabled::before {
     background: linear-gradient(#1d6795ca 9px, #004e82ca 9px, #06578cca);
 }
-.btnmyinfoname span, .btnmyinfoemblem span, .btnmyinfomission span {
-    font: 12px/1 Galmuri; color: #fff; letter-spacing: -1px; scale: .83 1;
+.btnmyinfoname span, .btnmyinfoemblem span, .btnmyinfomission span { color: #ffffff;
 }
 .btnmyinfoname:disabled span, .btnmyinfoemblem:disabled span, .btnmyinfomission:disabled span {
     color: #6a90ac;
 }
 
 /* 내정보 더보기: more about me, a line of pixel letters, a bar and an arrow */
-.btnmoreinfo span { font: 12px/1 Galmuri; color: #c5d700; letter-spacing: -1px; scale: .84 1; }
+.btnmoreinfo span { color: #c5d700; }
 .btnmoreinfo .bar, .btnmoreinfo .arrow { scale: none; }
 .btnmoreinfo:hover:not(:active) span { color: #dfff48; }
 .btnmoreinfo:disabled span { color: #c5d70066; }
@@ -288,19 +282,17 @@
 .btnfriend.checked:hover:not(:active)::before {
     background: linear-gradient(#3793e0 1.5px, #469de7 11.5px, #489ee8 12.5px, #56a9ef 22.5px);
 }
-.btnconnectmember span, .btnguild span, .btnfriend span {
-    font: 500 12.5px/1 Caption; color: #ecf3fc; text-shadow: 0 0 .5px #1b34c174;
-    letter-spacing: -.75px; scale: .91 1;
+.btnconnectmember span, .btnguild span, .btnfriend span { color: #e8eaf9;
 }
 .btnconnectmember:disabled span, .btnguild:disabled span, .btnfriend:disabled span {
-    color: #6b96ea; text-shadow: none;
+    color: #7b9bdc;
 }
 .btnconnectmember.checked span, .btnguild.checked span, .btnfriend.checked span {
-    color: #0c326a; text-shadow: none; font-weight: 600;
+    color: #0a2985;
 }
 .btnconnectmember.checked:disabled span, .btnguild.checked:disabled span,
 .btnfriend.checked:disabled span {
-    color: #3076c2;
+    color: #1478c0;
 }
 
 /* Their arrows: to the right, down when chosen */
@@ -368,23 +360,20 @@
     box-shadow: inset 0 1px #ffffff47, inset 1px 0 #ffffff24, inset -1px 0 #ffffff24;
     background: linear-gradient(#3793e0 1.5px, #55a8ee 18.5px);
 }
-.comm_tap_online span, .comm_tap_offline span, .comm_tap_cut span {
-    font: 12px/1 Galmuri; color: #c2e69b; text-shadow: 0 0 2px #0a2a70; letter-spacing: -1px;
-    scale: .86 1;
+.comm_tap_online span, .comm_tap_offline span, .comm_tap_cut span { color: #c2e69b;
 }
-.comm_tap_cut span { scale: .91 1; }
 .comm_tap_online:hover:not(:active) span, .comm_tap_offline:hover:not(:active) span,
 .comm_tap_cut:hover:not(:active) span {
     translate: 0 -1px;
 }
 .comm_tap_online:active span { translate: 0 1px; }
 .comm_tap_online:disabled span, .comm_tap_offline:disabled span, .comm_tap_cut:disabled span {
-    color: #2456c6; text-shadow: none;
+    color: #2456c6;
 }
 .comm_tap_online.checked span, .comm_tap_offline.checked span, .comm_tap_cut.checked span,
 .comm_tap_online.checked:hover:not(:active) span, .comm_tap_offline.checked:hover:not(:active) span,
 .comm_tap_cut.checked:hover:not(:active) span {
-    color: #fff; translate: none;
+    color: #ffffff; translate: none;
 }
 
 /* 도움말, 귓말설정, 친구추가: the buttons on the foot of the friends' list; a sunken blue box under the
@@ -405,42 +394,31 @@
     background:
         linear-gradient(#336df0 1px, #2650ae 1px 2px, #2652b3 2px 3px, #2654bd 3px 4px, #2656c2 4px 6px, #1d4fc2 6px, #2054cd 8.5px, #255fe3 11.5px, #2967f4 14px, #2966ef 14px);
 }
-.comm_underbtn_help span, .comm_underbtn_whisper span, .comm_underbtn_add span {
-    font: 12px/1 Galmuri; color: #c0bdff; text-shadow: 0 0 2px #0c2c84; letter-spacing: -1px;
-    scale: .87 1;
+.comm_underbtn_help span, .comm_underbtn_whisper span, .comm_underbtn_add span { color: #b8d4ff;
 }
-.comm_underbtn_help span { scale: .84 1; }
 .comm_underbtn_help:hover:not(:active) span, .comm_underbtn_whisper:hover:not(:active) span,
 .comm_underbtn_add:hover:not(:active) span {
-    color: #fff;
+    color: #ffffff;
 }
 .comm_underbtn_help:disabled span, .comm_underbtn_whisper:disabled span,
 .comm_underbtn_add:disabled span {
-    color: #2150c0; text-shadow: none;
+    color: #2456c6;
 }
 
 /* 채팅서버 점검: the chat server is down; words only */
-.comm_sorry span {
-    font: 12px/1 Galmuri; color: #feffba; letter-spacing: -1px; word-spacing: 1px; scale: .92 1;
+.comm_sorry span { color: #f9ffba;
 }
-.comm_sorry .bold { font-weight: bold; letter-spacing: 0; scale: .97 1; }
-.comm_sorry .blue { color: #6dbcff; }
+.comm_sorry .blue { color: #72cfff; }
 
 /* 친구 없음: how to add a friend and how to whisper */
-.comm_nofriend span { font: 12px/1 Galmuri; color: #a2bdff; letter-spacing: -1px; scale: .86 1; }
+.comm_nofriend span { color: #a2bdff; }
 .comm_nofriend .yellow { color: #ecff81; }
-.comm_nofriend .wide { letter-spacing: 0; scale: .89 1; }
-.comm_nofriend .strong { color: #ecff81; font-weight: bold; }
-.comm_nofriend .big {
-    font: 800 16px/1 Caption; color: #c4ff5d; text-shadow: 0 0 2px #0f348d, 1px 1px 1px #0f348d;
-    letter-spacing: -1px; scale: .9 1;
+.comm_nofriend .strong { color: #ecff81; }
+.comm_nofriend .big { color: #c4ff5d;
 }
-.comm_nofriend .more {
-    font: 600 12px/1 Caption; color: #b8f05a; text-shadow: 0 0 2px #0f348d, 1px 1px 1px #0f348d;
-    letter-spacing: 0; scale: .93 1;
+.comm_nofriend .more { color: #c4ff5d;
 }
-.comm_nofriend .head {
-    font: 700 12.5px/1 Caption; color: #0f348d; letter-spacing: -.5px; scale: .9 1;
+.comm_nofriend .head { color: #0a2985;
 }
 .comm_nofriend .star {
     width: 11px; height: 11px; background: #2791ec;

@@ -8,13 +8,9 @@
 .btnentergreen::after, .btnenterbluelock::after, .btnentergreenlock::after {
     inset: 2.5px 3px 19px; border-radius: 4.5px;
 }
-.btnentergreen span, .btnentergreenlock span {
-    font-size: 20.5px; font-weight: 700; color: #f9ffba;
-    text-shadow: 0 0 2px #234a05, 0 0 3px #3d590e; letter-spacing: .25px;
+.btnentergreen span, .btnentergreenlock span { color: #f9ffba;
 }
-.btnenterbluelock span {
-    font-size: 20.5px; font-weight: 700; color: #bfe8ff;
-    text-shadow: 0 0 2px #0f3a85, 0 0 3px #033767; letter-spacing: .25px;
+.btnenterbluelock span { color: #b8d4ff;
 }
 .btnentergreen:active span, .btnenterbluelock:active span, .btnentergreenlock:active span {
     translate: 0 1px;
@@ -66,7 +62,7 @@
     display: none;
 }
 .btnentergreen:disabled span, .btnenterbluelock:disabled span, .btnentergreenlock:disabled span {
-    color: #389fcc; text-shadow: none;
+    color: #389fcc;
 }
 .btnentergreen .play { color: #ffb5ab; }
 .btnentergreen:disabled .play { color: #a2f30c54; background: none; }
