@@ -525,13 +525,12 @@ export class Room {
         own.onclick = () => { this.keys.releaseAll(); openKeys(); };
         screen.get("group_keysetting").append(own);
         screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
-        for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
         screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
         for (const [name, option] of Object.entries(SLIDERS)) {
             const { bar } = screen.items[name];
-            bar.move(options[option]);
             bar.changed = (value) => this.choose({ [option]: value });
         }
+        this.syncOptions();
     }
 
     makeButtons() {
@@ -578,12 +577,17 @@ export class Room {
         };
     }
 
+    syncOptions() {
+        for (const [name, option] of Object.entries(BOXES)) this.screen.checked(name, options[option]);
+        for (const [name, option] of Object.entries(SLIDERS)) this.screen.items[name].bar.move(options[option]);
+    }
+
     choose(changes) {
         choose(changes);
         setVolumes();
-        this.screen.checked("checkbox_ghost", options.ghost);
-        if ("ghost" in changes) this.say(options.ghost ? GHOST_ON : GHOST_OFF);
+        this.syncOptions();
         this.drawPiece();
+        if ("ghost" in changes) this.say(options.ghost ? GHOST_ON : GHOST_OFF);
     }
 
     drawButtons() {
@@ -627,6 +631,7 @@ export class Room {
 
     press(event) {
         const { target, code, ctrlKey } = event;
+        if (event.defaultPrevented || target.closest("dialog")) return;
         if (ctrlKey && code === "KeyS") {
             this.askToStart();
             return event.preventDefault();

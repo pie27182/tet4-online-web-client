@@ -214,6 +214,7 @@ export class Single extends Room {
 
     press(event) {
         const { code, target } = event;
+        if (event.defaultPrevented || target.closest("dialog")) return;
         const enter = code === "Enter" || code === "NumpadEnter";
         if (this.play) {
             if (this.keys.press(event)) event.preventDefault();

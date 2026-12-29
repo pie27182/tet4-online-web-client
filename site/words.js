@@ -155,6 +155,13 @@ export const WORDS = {
     btn_nick_nameok: [["사용가능확인", 9, 10, "button-pix dark small"]],
     btn_nick_gamestart: [["게 임 시 작", 30, 16, "strong"]],
     btnnotopen3days: [["3일 동안 이 창을 열지 않음", 17, 3, "dark small"]],
+    shop_tabbtn_ticketitem: [["이용권", 0, 0, "shop-tab-label"]],
+    shop_tabbtn_skillitem: [["기능아이템", 0, 0, "shop-tab-label"]],
+    shop_tabbtn_emblem: [["호칭/엠블럼", 0, 0, "shop-tab-label"]],
+    myitem_tabbtn_myitemlist: [["사용 아이템", 0, 0, "shop-tab-label"]],
+    myitem_tabbtn_autopayitemlist: [["자동결제", 0, 0, "shop-tab-label"]],
+    myitem_tabbtn_giftlist: [["선물함", 0, 0, "shop-tab-label"]],
+    myitem_tabbtn_couponlist: [["쿠폰함", 0, 0, "shop-tab-label"]],
     btnradio: [["", 0, 0, "piece", 14, 14]],
     // The green windows: look/windows.css
     popupcreatroom: [["방만들기", 16, 10, "window-title strong"], ["", 19, 42, "piece", 281, 47],
