@@ -37,11 +37,30 @@ test("the first hold and a drop advance the preview, swapping does not", () => {
     assert.equal(play.piece.type, seen[0][0]);
     assert.equal(play.hold(), false);
     play.drop();
+    play.update(200);
     assert.equal(play.piece.type, seen[1][0]);
     assert.equal(play.hold(), true);
     assert.equal(seen.length, 3);
     assert.equal(seen[2].length, NEXT);
     assert.deepEqual(seen[2], play.queue);
+});
+
+test("the next piece waits 200 ms after a lock and ignores keys meanwhile", () => {
+    const moves = [];
+    const play = new Play(new Field(), {
+        moved() { moves.push(play.piece?.type); }, held() {}, landed() {},
+    });
+    play.begin();
+    const locked = play.piece;
+    play.drop();
+    assert.equal(play.piece, null);
+    assert.equal(play.act("left"), false);
+    play.update(199);
+    assert.equal(play.piece, null);
+    play.update(1);
+    assert.ok(play.piece);
+    assert.notEqual(play.piece, locked);
+    assert.ok(moves.includes(play.piece.type));
 });
 
 test("a held soft drop follows the next piece and shares its gravity clock", () => {
@@ -59,6 +78,7 @@ test("a held soft drop follows the next piece and shares its gravity clock", () 
     assert.equal(play.piece.top, row + 2);
 
     play.drop();
+    play.update(200);
     row = play.piece.top;
     fall(8);
     assert.equal(play.piece.top, row + 1);
@@ -73,6 +93,23 @@ test("a held soft drop follows the next piece and shares its gravity clock", () 
     assert.equal(play.piece.top, row + 2);
 });
 
+test("one gravity update drops one row and forgets the rest of the time", () => {
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
+    const keys = new Keys((action) => play.act(action), { speeds: { sdf: 33 } });
+    keys.press({ code: "ArrowDown" });
+    play.begin();
+    const fall = (ms) => play.update(ms, keys.softDrop());
+    let row = play.piece.top;
+    fall(8);                                // the held key acts on the first update
+    assert.equal(play.piece.top, row + 1);
+    fall(70);                               // one row, then the remaining 4 ms are lost
+    assert.equal(play.piece.top, row + 2);
+    fall(32);
+    assert.equal(play.piece.top, row + 2);
+    fall(1);
+    assert.equal(play.piece.top, row + 3);
+});
+
 test("instant soft drop reaches the floor and still waits for the lock delay", () => {
     const play = new Play(new Field(), { moved() {}, landed() {} });
     play.begin();
@@ -83,6 +120,11 @@ test("instant soft drop reaches the floor and still waits for the lock delay", (
     play.update(499, 0);
     assert.equal(play.piece, piece);
     play.update(1, 0);
+    assert.equal(play.piece, null);
+    play.update(199, 0);
+    assert.equal(play.piece, null);
+    play.update(1, 0);
+    assert.ok(play.piece);
     assert.notEqual(play.piece, piece);
 });
 

@@ -5,7 +5,7 @@
 
 import { Piece, fallTime, kindOf } from "./rules.js";
 
-const [LOCK_TIME, MOST_DELAYS] = [500, 15];     // Tet4 0x4c0750
+const [LOCK_TIME, MOST_DELAYS, SPAWN_DELAY] = [500, 15, 200];     // Tet4 0x4c0750
 export const NEXT = 6;
 
 export class Play {
@@ -18,6 +18,7 @@ export class Play {
         this.bag = [];
         this.queue = Array.from({ length: NEXT }, () => this.draw());
         this.held = null;
+        this.spawn = 0;                         // milliseconds until the next piece comes
         this.combo = 0;                         // pieces that cleared lines, one after another
         this.chain = 0;                         // four lines or a turned T, the same
         this.tally = { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 };
@@ -42,6 +43,7 @@ export class Play {
 
     enter(type) {
         const piece = this.piece = new Piece(type);
+        this.spawn = 0;
         this.fallen = 0;
         this.fresh = true;
         piece.lowest = -Infinity;
@@ -55,7 +57,17 @@ export class Play {
 
     update(time, softDrop = Infinity) {
         const { piece } = this;
-        if (!piece) return;
+        if (!piece) {
+            // The next piece comes 0.2 seconds after the last one locked (0x4c0750).
+            if (this.spawn > 0) {
+                this.spawn -= time;
+                if (this.spawn <= 0) {
+                    this.spawn = 0;
+                    this.next();
+                }
+            }
+            return;
+        }
         const fresh = this.fresh;
         this.fresh = false;
         if (this.isDown()) {
@@ -76,7 +88,7 @@ export class Play {
         // The launcher applies a held down key on the new piece's first update (0x6594ce).
         this.fallen = fresh && softDrop < Infinity ? step : this.fallen + time;
         if (this.fallen < step) return;
-        this.fallen = step ? this.fallen % step : 0;
+        this.fallen = 0;                    // Tet4 discards the rest after one row
         if (step) this.down();
         else {
             piece.top = this.field.landing(piece);
@@ -181,7 +193,7 @@ export class Play {
         tally.combo = Math.max(tally.combo, this.combo - 1);
         this.events.landed(piece, { rows, lines: full, spin, combo: this.combo,
                                     kind: kindOf(lines, spin, again) });
-        if (!this.over) this.next();
+        if (!this.over) this.spawn = SPAWN_DELAY;
     }
 
     /** Garbage from below; the piece is pushed up if it is in its way. */
