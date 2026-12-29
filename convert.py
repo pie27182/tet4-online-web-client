@@ -46,8 +46,11 @@ SKIPPED = {
     *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
     "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
+    "tet4/tet4channel/images/etc/test_ad.gif",                          # old lobby ad
     "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
+WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
+           "shop_bg.png", "myitem_bg.png"}
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -370,6 +373,8 @@ def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
         return data, *image.size
     opaque = image.format == "BMP" or image.mode == "RGB"
     image = image.convert("RGBA")
+    if Path(path).name in WINDOWS and image.size == (1024, 768):
+        image.paste(image.crop((136, 6, 264, 36)), (8, 6))           # old service mark in the title bar
     if path.endswith("single/sg_back.png"):         # its title is painted on; the page writes it
         left, _, right, _ = box = 300, 8, 676, 32
         sides = Image.new("RGBA", (2, 24))
