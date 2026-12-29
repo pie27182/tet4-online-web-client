@@ -109,8 +109,10 @@ export class Screen {
 
     /** Is a radio button or a check box checked? With `on`: from now on. */
     checked(name, on) {
-        const { classList } = this.get(name);
-        return on === undefined ? classList.contains("checked") : classList.toggle("checked", on);
+        const element = this.get(name);
+        if (on === undefined) return element.classList.contains("checked");
+        element.setAttribute("aria-pressed", String(on));
+        return element.classList.toggle("checked", on);
     }
 
     /** Makes check boxes of these objects. */

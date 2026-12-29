@@ -20,3 +20,19 @@
 /* The dialog of the profile stands over the lobby and over the shop. */
 #game .shop-overlay .Radio,
 #game .shop-overlay .Button { cursor: pointer; }
+
+#game .shop-overlay .Radio:has(.shop-tab-label) {
+    border: 1px solid #2f589a; border-radius: 4px 4px 0 0;
+    background: #315994; color: #f0f5ff;
+}
+#game .shop-overlay .Radio:has(.shop-tab-label):hover { background: #426fa9; }
+#game .shop-overlay .Radio:has(.shop-tab-label).checked {
+    background: #a9def4; border-color: #75b4de; color: #163f73;
+}
+#game .shop-overlay .Radio .shop-tab-label {
+    display: grid; inset: 0; place-items: center; font: bold 10px/1 Small;
+    pointer-events: none; text-shadow: none;
+}
+
+
+#game .shop-overlay [data-name="ts_shop_tooltip_panel"] * { pointer-events: none; }

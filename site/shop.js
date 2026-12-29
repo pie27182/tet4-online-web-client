@@ -25,9 +25,10 @@ const CLUB_PANELS = [
     "withdraw_reserve_panel", "withdraw_reserveresult_panel", "withdraw_cancel_panel",
     "withdraw_cancelresult_panel",
 ];
-const SHOP_ROW_COLS = 6;
+const SHOP_ROW_COLS = 5;
 const SHOP_ROW_SIZE = [115, 154];
 const MY_ROW_HEIGHT = 50;
+const [TOOLTIP_WAIT, TOOLTIP_TIME, TOOLTIP_OFFSET] = [700, 7000, 15];  // CTooltipTimer::Logic
 
 export class Shop {
     constructor(pack, lobby) {
@@ -38,7 +39,7 @@ export class Shop {
         this.lobby.shopMeta = this.meta;
         this.coupons = [];
         this.state = {
-            open: false, mode: "shop", tab: 0, page: 0, selected: null, hover: null,
+            open: false, mode: "shop", tab: 0, page: 0, selected: null,
             myTab: 0, payPage: 0, scroll: { using: 0, gift: 0, coupon: 0 },
             group: null, product: null, productIndex: 0, quantity: 1, gift: false,
             canResponse: null, receiver: "", message: "", receiverCheck: null, checkMember: "",
@@ -66,6 +67,7 @@ export class Shop {
         this.setupPurchase();
         this.setupClub();
         this.setupButtons();
+        this.lobby.addPreferences(this.screen, 553);
         this.refreshHeader();
     }
 
@@ -167,13 +169,15 @@ export class Shop {
             row.show("ts_shop_itemelem_over", false);
             row.show("ts_shop_itemelem_select", false);
             row.show("ts_shop_itemelem_missionicon", false);
-            row.element.onmouseenter = () => {
-                if (!row.group) return;
+            const trackPointer = ({ clientX, clientY }) => this.tooltipPointer = [clientX, clientY];
+            row.element.onpointermove = trackPointer;
+            row.element.onpointerenter = (event) => {
+                if (event.pointerType === "touch" || !row.group) return;
+                trackPointer(event);
                 row.show("ts_shop_itemelem_over", true);
-                this.showTooltip(row.group);
+                this.tooltipTimer = setTimeout(() => this.showTooltip(row.group), TOOLTIP_WAIT);
             };
-            row.element.onmouseleave = () => {
-                if (!row.group) return;
+            row.element.onpointerleave = () => {
                 row.show("ts_shop_itemelem_over", false);
                 this.hideTooltip();
             };
@@ -406,6 +410,7 @@ export class Shop {
     close() {
         this.state.open = false;
         this.screen.element.hidden = true;
+        this.hideTooltip();
         this.hidePurchase();
         this.hideClub();
         if (this.timer) clearInterval(this.timer);
@@ -424,6 +429,7 @@ export class Shop {
 
     switchMode(mode) {
         this.state.mode = mode;
+        this.hideTooltip();
         const shop = mode === "shop";
         this.screen.show("tetshop_itemshop_panel", shop);
         this.screen.show("tetshop_myitem_panel", !shop);
@@ -633,6 +639,13 @@ export class Shop {
     }
 
     showTooltip(group) {
+        const panel = this.screen.get("ts_shop_tooltip_panel");
+        const bounds = this.screen.element.getBoundingClientRect();
+        const scale = bounds.width / this.screen.element.offsetWidth;
+        const parent = panel.parentElement.getBoundingClientRect();
+        const [x, y] = this.tooltipPointer;
+        panel.style.left = `${(x - parent.left) / scale}px`;
+        panel.style.top = `${(y - parent.top) / scale + TOOLTIP_OFFSET}px`;
         this.screen.show("ts_shop_tooltip_panel", true);
         this.screen.text("ts_shop_tooltip_txt_name", group.name);
         const info = this.screen.items.ts_shop_tooltip_txt_info.window;
@@ -640,9 +653,11 @@ export class Shop {
         const lines = parseMarkup(this.descriptionFor(group));
         for (const line of lines) info.addLine(line);
         if (!lines.length) info.add(group.tooltip || "");
+        this.tooltipTimer = setTimeout(() => this.hideTooltip(), TOOLTIP_TIME);
     }
 
     hideTooltip() {
+        clearTimeout(this.tooltipTimer);
         this.screen.show("ts_shop_tooltip_panel", false);
     }
 

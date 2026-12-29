@@ -531,6 +531,7 @@ export class Lobby {
         this.room = room;
         if (!await room.enter(reply)) return;
         this.screen.element.hidden = true;
+        this.addPreferences(room.screen, 646, room);
         this.screen.element.after(room.screen.element);
     }
 
@@ -829,15 +830,7 @@ export class Lobby {
             });
         }
         for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - 2 * TOP_WIDTH}px`;
-        this.topButton("설정", 0, () => openSettings(setVolumes));
-        this.topButton("English", 1, () => {
-            choose({ english: !options.english });
-            relabel(screen.element);
-            this.social?.relabel();
-            setLanguage();
-            if (this.shop?.state?.open) this.shop.refreshAll();
-        });
-        setLanguage();
+        this.addPreferences(screen, SOUND_LEFT - 2 * TOP_WIDTH);
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -875,16 +868,35 @@ export class Lobby {
         });
     }
 
-    /** One that the original does not have, left of the sound's. */
-    topButton(words, place, action) {
+    addPreferences(screen, left, room = null) {
+        this.topButton(screen, left, "English", () => {
+            choose({ english: !options.english });
+            setLanguage();
+            relabel(document.querySelector("#game"));
+            this.social?.relabel();
+            if (this.shop?.state.open) this.shop.refreshAll();
+            if (room?.tips) room.tips.show(room.tips.shown);
+        });
+        this.topButton(screen, left + TOP_WIDTH, "설정", () => {
+            room?.keys.releaseAll();
+            openSettings(() => {
+                setVolumes();
+                room?.syncOptions();
+                room?.drawPiece();
+            });
+        });
+        setLanguage();
+    }
+
+    topButton(screen, left, words, action) {
         const button = document.createElement("button"), span = document.createElement("span");
         button.className = "drawn btnaccuse top-button";
-        button.style.left = `${SOUND_LEFT - TOP_WIDTH * (place + 1)}px`;
+        button.style.left = `${left}px`;
         span.className = "strong";
         write(span, words);
         button.append(span);
         button.onclick = action;
-        this.screen.element.append(button);
+        screen.element.append(button);
     }
 
     /** What an operator says. */
