@@ -5,6 +5,7 @@ import { canvasOf, drawBlock } from "./blocks.js";
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
 import { openKeys } from "./keys-window.js";
+import { write } from "./language.js";
 import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
@@ -361,7 +362,7 @@ export class Room {
         });
         const own = document.createElement("button");
         own.className = "window-button own-keys";
-        own.textContent = "내 키 설정";
+        write(own, "내 키 설정");
         own.onclick = () => { this.keys.releaseAll(); openKeys(); };
         screen.get("group_keysetting").append(own);
         screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
@@ -1080,6 +1081,6 @@ function plate(screen, group) {
         element: (key) => items[key].element,
         show: (key, shown) => items[key].element.hidden = !shown,
         tile: (key, index) => screen.tile(items[key].name, index),
-        text: (key, text) => items[key].element.textContent = text,
+        text: (key, text) => write(items[key].element, text),
     };
 }

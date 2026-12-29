@@ -1,6 +1,8 @@
 // The dialogs over the lobby. Each is a group of its screen's objects, and a promise of what the
 // player chose in it.
 
+import { options } from "./options.js";
+
 export class Dialogs {
     constructor(screen) {
         this.screen = screen;
@@ -66,7 +68,7 @@ export class Dialogs {
         const title = screen.get("ch_RoomCreate_Dlg_Title");
         const password = screen.get("ch_RoomCreate_Dlg_Password");
         const secret = "ch_RoomCreate_Dlg_PassCheckBut", friends = "ch_RoomCreate_Dlg_InviteFriendBut";
-        const titles = screen.pack.texts[RANDOM_TITLES].split("|").filter(Boolean);
+        const titles = options.english ? TITLES : screen.pack.texts[RANDOM_TITLES].split("|").filter(Boolean);
         const kind = day.super ? 2 : day.plus ? 1 : 0;
         title.value = titles[Math.floor(Math.random() * titles.length)];
         password.value = "";
@@ -149,6 +151,7 @@ export class Dialogs {
     }
 }
 
+const TITLES = ["Let's play!", "Everyone is welcome", "One more game", "Good luck, have fun"];
 const RANDOM_TITLES = 170;                  // the text with their list
 const SIZE = "ch_RoomCreate_Radio_Player";
 const MODES = { ch_RoomCreate_Radio_Item: "Y", ch_RoomCreate_Radio_NoItem: "N",

@@ -3,6 +3,7 @@
 //
 // A picture that has no entry in words.js is shown as it is. look/README.md says how to draw one.
 
+import { layOut } from "./language.js";
 import { WORDS } from "./words.js";
 
 /** The name under which a picture is drawn, if it is: that of its file, or FOLDER-FILE if two have one name. */
@@ -17,16 +18,22 @@ export function draw(pack, picture, element) {
     element.classList.add("drawn", name);
     // Of some pictures a piece is shown as it is: a logo, a figure. The others have no bytes.
     if (to > from) element.style.setProperty("--picture", `url(${pack.address(picture)})`);
-    element.prepend(...WORDS[name].map(([words, x, y, kind = ""]) => {
+    element.relabel = () => label(element, name);
+    element.relabel();
+}
+
+function label(element, name) {
+    for (const span of element.querySelectorAll(":scope > .word")) span.remove();
+    element.prepend(...layOut(name, WORDS[name], parseInt(element.style.width) || 0).map(([words, x, y, kind = ""]) => {
         const span = document.createElement("span");
-        span.className = kind;
+        span.className = `word ${kind}`;
         span.style.left = `${x}px`;
         span.style.top = `${y}px`;
         span.textContent = words;
         if (words.includes("|")) span.parts = words.split("|");
         return span;
     }));
-    if (element.firstElementChild?.parts) show(element, 0);
+    show(element, Number(element.dataset.part ?? 0));
 }
 
 /** The words for one part of a picture, such as a digit; data-words is for a second layer in CSS. */

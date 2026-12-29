@@ -117,3 +117,4 @@ Draw what holds text or is on the screen all the time. Medals, figures, logos, i
 
 - The shop and Single Mode, when they are written.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.
+- English words: `site/english.js`. `site/language.js` finds their places by itself; if one does not fit, choose a shorter word.

@@ -1,4 +1,5 @@
 // The room builds these eight rows at run time, outside the layout in Tet4UI.xml.
+import { t } from "./language.js";
 import { Screen } from "./screen.js";
 
 const COMMON = [30028, 30029, 30031, 30032];     // no map, then the three random choices
@@ -46,8 +47,8 @@ export class MapList extends Screen {
         const { maps, lobby, mapPlace } = this.room, { texts } = lobby.pack;
         this.rows.forEach((button, at) => {
             const place = this.first + at, map = maps[place - COMMON.length];
-            const label = map?.kind ? `[${texts[KINDS[map.kind]]}]` : "   *   ";
-            button.firstChild.textContent = label + "   " + (map?.name ?? texts[COMMON[place]]);
+            const label = map?.kind ? `[${t(texts[KINDS[map.kind]])}]` : "   *   ";
+            button.firstChild.textContent = label + "   " + t(map?.name ?? texts[COMMON[place]]);
             button.classList.toggle("checked", place === mapPlace);
             button.setAttribute("aria-pressed", String(place === mapPlace));
         });
