@@ -1,9 +1,6 @@
-Galmuri9, Galmuri11, Galmuri11-Bold and Galmuri14; Tiny, Small and Big, which are Galmuri7, 9 and 14 with
+Galmuri9, Galmuri11, Galmuri11-Bold and Galmuri14; Tiny, which is Galmuri7 with
 fewer letters (look/font.py makes them):
 Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
-
-Caption, which is Noto Sans KR with fewer letters (look/font.py makes it):
-(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 This font software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

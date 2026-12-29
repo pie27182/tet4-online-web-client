@@ -49,11 +49,6 @@
 }
 
 /* The two boxes behind the options: blue, and plain grey */
-.btnpopbox {
-    box-sizing: border-box; border: 2px solid #32639a; border-radius: 2px;
-    background: linear-gradient(#4173ab, #4e7cad 32px, #5e89b0 68px, #608ab0);
-}
-.btnpopbox[data-part="1"] { border: 0; background: #959595; }
 
 /* 팀전, 개인전, 노맵모드, 맵모드: dots of the original above a written word */
 .iconpopteam::after, .iconpopnoteam::after, .iconpopnomap::after, .iconpopmap::after {
@@ -106,19 +101,8 @@
 }
 
 /* The raised T in the upper right corner */
-.roomout_back01 .tee, .roomout_back02 .tee {
-    width: 54px; height: 37px;
-    background: linear-gradient(#0000002e, #0000002e) 0 0 / 1px 20px,
-        linear-gradient(#0000002e, #0000002e) 0 19px / 19px 1px,
-        linear-gradient(#0000002e, #0000002e) 18px 19px / 1px 18px,
-        linear-gradient(#0000002e, #0000002e) 37px 19px / 1px 18px,
-        linear-gradient(#0000002e, #0000002e) 37px 19px / 17px 1px, #ffffff1c;
-    background-repeat: no-repeat;
-    clip-path: polygon(0 0, 100% 0, 100% 20px, 38px 20px, 38px 100%, 18px 100%, 18px 20px, 0 20px);
-}
 
 /* Time left to vote: a flat green bar */
-.roomout_timegauge { background: #91ce39; }
 
 /* 내공대박 mode and room notices: see-through grey frame, light panel with a curved gloss */
 .popup_superroomnotice::before, .popup_superroomendingnotice::before,
@@ -153,12 +137,6 @@
 }
 .popup_superroomnotice .small, .popup_superroomendingnotice .small,
 .popup_superroomendingnotice2 .small { color: #777;
-}
-.popup_superroomnotice .star, .popup_superroomendingnotice .star,
-.popup_superroomendingnotice2 .star {
-    width: 13px; height: 13px; background: #3a4a80; filter: drop-shadow(0 0 2px #fff);
-    clip-path:
-        polygon(50% 0, 63% 36%, 100% 37%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 37%, 37% 36%);
 }
 
 /* Lines of the second ending notice whose letters stand further apart */
@@ -215,30 +193,5 @@
 .popup_shutdown .red { color: #ba0000; }
 
 /* The warning sign: a red ring with a "!" */
-.popup_shutdown .warn {
-    box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%;
-    background: linear-gradient(#cd4545, #ba0000) padding-box, #fff; box-shadow: 0 0 1px 1px #fff;
-}
-.popup_shutdown .warn::before, .popup_shutdown .warn::after { content: ""; position: absolute; }
-.popup_shutdown .warn::before {
-    inset: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #c42424;
-}
-.popup_shutdown .warn::after {
-    left: 8.5px; top: 4px; width: 7px; height: 16px; background: linear-gradient(#cd4545, #ba0000);
-    clip-path: path("M1 2Q1 0 3.5 0Q6 0 6 2L5 10H2ZM1.5 12H5.5V16H1.5Z");
-}
 
 /* 게임 로딩: dark blue glass with curved light, dots and yellow letters */
-.gameloading::before {
-    box-sizing: border-box; left: 2px; top: 1px; width: 196px; height: 65px;
-    border: 2px solid #021024d0; border-radius: 8px;
-    background:
-        radial-gradient(circle 92px at -59px -16px, #0000 99%, #ffffff0d 100%) 150px 28px / 42px 100% no-repeat,
-        linear-gradient(#0000 37px, #192537e8 37px, #152235e8 44px, #021024e6 47px),
-        radial-gradient(circle 93px at 113px 79px, #0000 99%, #ffffff0d 100%),
-        linear-gradient(#1d293be9 32px, #192537e8 37px, #0000 37px);
-    box-shadow: inset 0 0 4px 1px #021024b0, 2px 3px 6px #00000080;
-}
-.gameloading span { color: #fff566; }
-.gameloading .led { width: 7px; height: 7px; border-radius: 50%; background: #65603f; }
-.gameloading .lit { width: 7px; height: 7px; border-radius: 50%; background: #a99421; }

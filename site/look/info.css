@@ -18,21 +18,10 @@
     background: linear-gradient(#3e527f 24px, #586990 24px 92px, #3e527f 92px 93px, #0000 93px),
         repeating-linear-gradient(#6a85b5 0 42px, #586990 42px 43px, #617baa 43px 85px, #586990 85px 86px) 0 93px;
 }
-.frmroominfo .box, .frmroominfo .tail { scale: none; }
+.frmroominfo .box { scale: none; }
 .frmroominfo .box { z-index: 1; border: 1px solid #3f5372; }
 .frmroominfo .speed { width: 129px; height: 23px; background: #48597a; }
 .frmroominfo .map { width: 40px; height: 56px; background: #0b1728; }
-.frmroominfo .tail {
-    width: 12px; height: 16px; filter: drop-shadow(0 0 2px #042961aa);
-    clip-path: inset(-4px 0 -4px -4px);
-}
-.frmroominfo .tail::before, .frmroominfo .tail::after {
-    content: ""; position: absolute; inset: 0; background: #b3e0fc;
-    clip-path: polygon(0 50%, 100% 0, 100% 100%);
-}
-.frmroominfo .tail::after {
-    background: #d3f4fe; clip-path: polygon(0 50%, 100% 0, 100% 2px, 3px 50%, 100% 14px, 100% 100%);
-}
 .frmroominfo span { color: #2464a5;
 }
 .frmroominfo .gray { color: #d0d6cb;
@@ -53,7 +42,7 @@
 
 /* Small windows: navy rim, a header with a lighter upper half, a grey sheet with a see-through
    light ring, a shadow to the lower right */
-.comm_pop01::before, .comm_pop02::before, .comm_pop04::before {
+.comm_pop01::before, .comm_pop04::before {
     left: 0; top: 0; width: 76px; height: 81px; border: 1px solid #01194ad9; border-radius: 2px;
     background:
         linear-gradient(#bbcdf1fb 1px, #6c8dd7f6 1px 11px, #5178d0f4 11px 18px, #28659b 18px 19px, #fff 19px) 0 0 / 100% 20px no-repeat padding-box,
@@ -61,14 +50,7 @@
         linear-gradient(#eaeaead9, #eaeaead9) 0 20px / 100% 61px no-repeat padding-box;
     box-shadow: 0 1px #0000002d, 1px 2px #00000016;
 }
-.comm_pop02::before, .comm_pop04::before { border-color: #01194ae6; }
-.comm_pop02::before {
-    width: 106px;
-    background:
-        linear-gradient(#c2d2f2fb 1px, #7d99d8f6 1px 11px, #6586d1f5 11px 18px, #28659b 18px 19px, #fff 19px) 0 0 / 100% 20px no-repeat padding-box,
-        linear-gradient(#edecec, #edecec) 1px 20px / 104px 60px no-repeat padding-box,
-        linear-gradient(#eaeaeae6, #eaeaeae6) 0 20px / 100% 61px no-repeat padding-box;
-}
+.comm_pop04::before { border-color: #01194ae6; }
 .comm_pop04::before {
     width: 109px;
     background:
@@ -81,34 +63,12 @@
 .comm_pop01 .head, .comm_pop04 .head { color: #ffffff; }
 
 /* The large window, with a green header and a deeper shadow */
-.comm_popm::before {
-    left: 1px; top: 0; width: 198px; height: 123px; border: 1px solid #01194ad9;
-    border-top-color: #01194a; border-radius: 1px;
-    background:
-        linear-gradient(#c9df97 1px, #8fbc33 1px 11px, #7bb00f 11px 21px, #95c033 21px 22px, #01194a 22px) 0 0 / 100% 23px no-repeat padding-box,
-        linear-gradient(#edecec, #edecec) 1px 23px / 196px 99px no-repeat padding-box,
-        linear-gradient(#f2f2f1d9, #f2f2f1d9) 0 23px / 100% 100px no-repeat padding-box;
-    box-shadow: 1px 3px 6px #000000a7;
-}
 
 /* The box for a name */
-.comm_pop_id { box-shadow: inset 0 0 0 1px #7ea82a; border-radius: 1px; background: #fff; }
 
 /* The narrow bar that opens the side panel */
-.midbar {
-    background: #11365f;
-    box-shadow: inset 1px 0 #072248, inset -1px 0 #072248, inset 0 1px #0a2a56,
-        inset 0 -1px #07162e;
-}
-.midbar::after {
-    left: 7px; top: 184px; width: 7.5px; height: 12px; background: #0d5987;
-    clip-path: polygon(0 0, 100% 50%, 0 98%);
-}
 
 /* The orange filling of a progress bar */
-.progressivebar {
-    background: linear-gradient(#ffb88e 4px, #ff7656 4px); box-shadow: inset 0 0 0 1px #ff6845;
-}
 
 /* 친구끼리방: a see-through speech bubble with a pointer above and a round gleam */
 .speech_invite::before {
@@ -123,309 +83,22 @@
     left: 123px; top: 2px; width: 10.5px; height: 8.5px; background: #01d8ff7e;
     clip-path: polygon(49% 0, 99% 101%, 0 100%);
 }
-.speech_invite .tip {
-    width: 11px; height: 8px; background: #ffffffb3;
-    clip-path: polygon(50% 0, 96% 96%, 10px 106%, 51% 1px, .5px 100%, 0 100%);
-}
 .speech_invite span { color: #f9ffba;
 }
 
 /* A block of the map: lit from above, darker at the sides; a line of rows for each colour */
-.frmroominfo_mino_ { box-shadow: inset 1px 0 #00000023, inset -1px 0 #0000003b; }
-.frmroominfo_mino_[data-part="0"] {
-    background: linear-gradient(#000 1px, #000 1px 2px, #000 2px 3px, #000 3px);
-}
-.frmroominfo_mino_[data-part="1"] {
-    background: linear-gradient(#f4503b 1px, #ee231d 1px 2px, #da1a1e 2px 3px, #ae1616 3px);
-}
-.frmroominfo_mino_[data-part="2"] {
-    background: linear-gradient(#ffa12e 1px, #fe720a 1px 2px, #fa5405 2px 3px, #c22c00 3px);
-}
-.frmroominfo_mino_[data-part="3"] {
-    background: linear-gradient(#fff858 1px, #fee220 1px 2px, #f7c413 2px 3px, #c88200 3px);
-}
-.frmroominfo_mino_[data-part="4"] {
-    background: linear-gradient(#5fc412 1px, #2cba12 1px 2px, #1aa70c 2px 3px, #067400 3px);
-}
-.frmroominfo_mino_[data-part="5"] {
-    background: linear-gradient(#30dee4 1px, #0ebee8 1px 2px, #06a2d8 2px 3px, #006ca2 3px);
-}
-.frmroominfo_mino_[data-part="6"] {
-    background: linear-gradient(#3e6fff 1px, #2a56ff 1px 2px, #1f50fa 2px 3px, #0c36ca 3px);
-}
-.frmroominfo_mino_[data-part="7"] {
-    background: linear-gradient(#bd22ff 1px, #9c1afe 1px 2px, #8614f8 2px 3px, #5704be 3px);
-}
-.frmroominfo_mino_[data-part="8"] {
-    background: linear-gradient(#b8a788 1px, #b29e7c 1px 2px, #aa9670 2px 3px, #84724f 3px);
-}
-.frmroominfo_mino_[data-part="9"] {
-    background: linear-gradient(#bcc17c 1px, #b6bb6f 1px 2px, #afb464 2px 3px, #8c9143 3px);
-}
-.frmroominfo_mino_[data-part="10"] {
-    background: linear-gradient(#b89389 1px, #b2887c 1px 2px, #aa7e72 2px 3px, #855c50 3px);
-}
-.frmroominfo_mino_[data-part="11"] {
-    background: linear-gradient(#84a65b 1px, #80a157 1px 2px, #74944c 2px 3px, #5c7037 3px);
-}
-.frmroominfo_mino_[data-part="12"] {
-    background: linear-gradient(#60b0b0 1px, #5bacac 1px 2px, #50a0a0 2px 3px, #3e7e7f 3px);
-}
-.frmroominfo_mino_[data-part="13"] {
-    background: linear-gradient(#ffe2ae 1px, #fed07e 1px 2px, #ffca76 2px 3px, #d29c54 3px);
-}
-.frmroominfo_mino_[data-part="14"] {
-    background: linear-gradient(#9292a4 1px, #6a6c7c 1px 2px, #666878 2px 3px, #585c68 3px);
-}
-.frmroominfo_mino_[data-part="15"] {
-    background: linear-gradient(#9eafb8 1px, #879aa4 1px 2px, #8a9ca5 2px 3px, #60747e 3px);
-}
-.frmroominfo_mino_[data-part="16"] {
-    background: linear-gradient(#c07782 1px, #ee949d 1px 2px, #f3a0a6 2px 3px, #942032 3px);
-}
-.frmroominfo_mino_[data-part="17"] {
-    background: linear-gradient(#c07380 1px, #e6727f 1px 2px, #df7a82 2px 3px, #942e3c 3px);
-}
-.frmroominfo_mino_[data-part="18"] {
-    background: linear-gradient(#c48a91 1px, #d67c84 1px 2px, #dc7a81 2px 3px, #a0424c 3px);
-}
-.frmroominfo_mino_[data-part="19"] {
-    background: linear-gradient(#c0707d 1px, #f68f9a 1px 2px, #f29a9a 2px 3px, #993742 3px);
-}
-.frmroominfo_mino_[data-part="20"] {
-    background: linear-gradient(#c69ea3 1px, #eebebc 1px 2px, #d17f81 2px 3px, #97424c 3px);
-}
-.frmroominfo_mino_[data-part="21"] {
-    background: linear-gradient(#c27c87 1px, #dc5c6c 1px 2px, #ca4656 2px 3px, #8e1e2f 3px);
-}
-.frmroominfo_mino_[data-part="22"] {
-    background: linear-gradient(#c26e7d 1px, #ea6c7c 1px 2px, #d63e4c 2px 3px, #9e3e46 3px);
-}
-.frmroominfo_mino_[data-part="23"] {
-    background: linear-gradient(#c9a0a5 1px, #da666c 1px 2px, #d85e63 2px 3px, #995054 3px);
-}
-.frmroominfo_mino_[data-part="24"] {
-    background: linear-gradient(#b86e7b 1px, #d37075 1px 2px, #d66e72 2px 3px, #843a3a 3px);
-}
-.frmroominfo_mino_[data-part="25"] {
-    background: linear-gradient(#c7a2a8 1px, #d4908e 1px 2px, #c97574 2px 3px, #945154 3px);
-}
-.frmroominfo_mino_[data-part="26"] {
-    background: linear-gradient(#5ca4bd 1px, #4db7d6 1px 2px, #70bcd8 2px 3px, #004c78 3px);
-}
-.frmroominfo_mino_[data-part="27"] {
-    background: linear-gradient(#6baabe 1px, #56bad8 1px 2px, #66b8d0 2px 3px, #286c88 3px);
-}
-.frmroominfo_mino_[data-part="28"] {
-    background: linear-gradient(#6da3b6 1px, #469bc0 1px 2px, #8ebed0 2px 3px, #33647e 3px);
-}
-.frmroominfo_mino_[data-part="29"] {
-    background: linear-gradient(#92b2c0 1px, #9cd2e7 1px 2px, #62bfdc 2px 3px, #125a80 3px);
-}
-.frmroominfo_mino_[data-part="30"] {
-    background: linear-gradient(#82adbd 1px, #9ed7ea 1px 2px, #76c4d8 2px 3px, #2c7088 3px);
-}
-.frmroominfo_mino_[data-part="31"] {
-    background: linear-gradient(#90b2c0 1px, #82c0d5 1px 2px, #8ad8e4 2px 3px, #428094 3px);
-}
-.frmroominfo_mino_[data-part="32"] {
-    background: linear-gradient(#73a3b2 1px, #569cba 1px 2px, #2c85b0 2px 3px, #386982 3px);
-}
-.frmroominfo_mino_[data-part="33"] {
-    background: linear-gradient(#5da0b8 1px, #66b6d4 1px 2px, #8db7c8 2px 3px, #205472 3px);
-}
-.frmroominfo_mino_[data-part="34"] {
-    background: linear-gradient(#86a7b4 1px, #accede 1px 2px, #7ebad6 2px 3px, #1c587a 3px);
-}
-.frmroominfo_mino_[data-part="35"] {
-    background: linear-gradient(#8caeb7 1px, #92c8df 1px 2px, #7bb8d4 2px 3px, #3d6e84 3px);
-}
-.frmroominfo_mino_[data-part="36"] {
-    background: linear-gradient(#aab67e 1px, #c0d091 1px 2px, #b0c068 2px 3px, #5c7034 3px);
-}
-.frmroominfo_mino_[data-part="37"] {
-    background: linear-gradient(#a8b86e 1px, #bace7e 1px 2px, #aabc69 2px 3px, #4f662c 3px);
-}
-.frmroominfo_mino_[data-part="38"] {
-    background: linear-gradient(#b0bc87 1px, #aabc7a 1px 2px, #9bb259 2px 3px, #617438 3px);
-}
-.frmroominfo_mino_[data-part="39"] {
-    background: linear-gradient(#ca5e60 1px, #f18686 1px 2px, #f69898 2px 3px, #b74048 3px);
-}
-.frmroominfo_mino_[data-part="40"] {
-    background: linear-gradient(#c6585a 1px, #df6868 1px 2px, #ef9e9e 2px 3px, #b84a50 3px);
-}
-.frmroominfo_mino_[data-part="41"] {
-    background: linear-gradient(#c05254 1px, #be4444 1px 2px, #cc6060 2px 3px, #aa1b22 3px);
-}
-.frmroominfo_mino_[data-part="42"] {
-    background: linear-gradient(#b85051 1px, #8a3a3a 1px 2px, #b67a7a 2px 3px, #9a0c12 3px);
-}
-.frmroominfo_mino_[data-part="43"] {
-    background: linear-gradient(#b25052 1px, #8e4e4e 1px 2px, #966869 2px 3px, #9a181e 3px);
-}
-.frmroominfo_mino_[data-part="44"] {
-    background: linear-gradient(#a84f52 1px, #7d4e4e 1px 2px, #9c7a7a 2px 3px, #8f161c 3px);
-}
-.frmroominfo_mino_[data-part="45"] {
-    background: linear-gradient(#9e5254 1px, #664a4a 1px 2px, #533c3b 2px 3px, #7b0c12 3px);
-}
-.frmroominfo_mino_[data-part="46"] {
-    background: linear-gradient(#804e51 1px, #5e5353 1px 2px, #877f7f 2px 3px, #6c181e 3px);
-}
-.frmroominfo_mino_[data-part="47"] {
-    background: linear-gradient(#b1b1b1 1px, #a0a0a0 1px 2px, #939494 2px 3px, #727272 3px);
-}
-.frmroominfo_mino_[data-part="48"] {
-    background: linear-gradient(#969696 1px, #848484 1px 2px, #777 2px 3px, #565656 3px);
-}
-.frmroominfo_mino_[data-part="49"] {
-    background: linear-gradient(#838383 1px, #707070 1px 2px, #636363 2px 3px, #444 3px);
-}
-.frmroominfo_mino_[data-part="50"] {
-    background: linear-gradient(#6c6c6c 1px, #5e5e5e 1px 2px, #545454 2px 3px, #3b3b3b 3px);
-}
-.frmroominfo_mino_[data-part="51"] {
-    background: linear-gradient(#5b5b5b 1px, #505050 1px 2px, #484848 2px 3px, #343434 3px);
-}
-.frmroominfo_mino_[data-part="52"] {
-    background: linear-gradient(#4b4b4b 1px, #414141 1px 2px, #3a3a3a 2px 3px, #282828 3px);
-}
-.frmroominfo_mino_[data-part="53"] {
-    background: linear-gradient(#424242 1px, #383838 1px 2px, #303030 2px 3px, #212121 3px);
-}
-.frmroominfo_mino_[data-part="54"] {
-    background: linear-gradient(#383838 1px, #303030 1px 2px, #2b2b2a 2px 3px, #1e1e1e 3px);
-}
-.frmroominfo_mino_[data-part="55"] {
-    background: linear-gradient(#7370a6 1px, #6e6ca2 1px 2px, #646096 2px 3px, #4e4677 3px);
-}
-.frmroominfo_mino_[data-part="56"] {
-    background: linear-gradient(#808295 1px, #7a7e90 1px 2px, #707284 2px 3px, #5b5862 3px);
-}
-.frmroominfo_mino_[data-part="57"] {
-    background: linear-gradient(#6e8aa4 1px, #6886a0 1px 2px, #5e7c94 2px 3px, #496176 3px);
-}
-.frmroominfo_mino_[data-part="58"] {
-    background: linear-gradient(#45b6ec 1px, #cdb876 1px 2px, #bdac7a 2px 3px, #144488 3px);
-}
-.frmroominfo_mino_[data-part="59"] {
-    background: linear-gradient(#5dbeee 1px, #ddaa5a 1px 2px, #d2a264 2px 3px, #2b5694 3px);
-}
-.frmroominfo_mino_[data-part="60"] {
-    background: linear-gradient(#aeb0ae 1px, #757676 1px 2px, #888a88 2px 3px, #7f807e 3px);
-}
-.frmroominfo_mino_[data-part="61"] {
-    background: linear-gradient(#f473be 1px, #ee4eab 1px 2px, #e94aa6 2px 3px, #be3282 3px);
-}
-.frmroominfo_mino_[data-part="62"] {
-    background: linear-gradient(#c3765a 1px, #b75636 1px 2px, #b05230 2px 3px, #863a1e 3px);
-}
-.frmroominfo_mino_[data-part="63"] {
-    background: linear-gradient(#504ae3 1px, #483cd6 1px 2px, #4639cc 2px 3px, #34289d 3px);
-}
-.frmroominfo_mino_[data-part="64"] {
-    background: linear-gradient(#869800 1px, #647610 1px 2px, #60740a 2px 3px, #445400 3px);
-}
-.frmroominfo_mino_[data-part="65"] {
-    background: linear-gradient(#f3f2f3 1px, #dadada 1px 2px, #d5d5d6 2px 3px, #a6a6a6 3px);
-}
-.frmroominfo_mino_[data-part="66"] {
-    background: linear-gradient(#767676 1px, #3e3e3e 1px 2px, #4a4a4a 2px 3px, #4c4c4c 3px);
-}
-.frmroominfo_mino_[data-part="67"] {
-    background: linear-gradient(#4a4a4a 1px, #3e3e3e 1px 2px, #404040 2px 3px, #3a3a3a 3px);
-}
-.frmroominfo_mino_[data-part="68"] {
-    background: linear-gradient(#282626 1px, #682125 1px 2px, #662326 2px 3px, #1a1b1b 3px);
-}
 
 /* 입장: enter, small outlined letters and a triangle, no ground */
 .btnentersmall span { color: #ffffff;
 }
-.btnentersmall .tri {
-    scale: none; width: 7px; height: 11px; background: #44568c;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
 .btnentersmall:disabled span { color: #b8d4ff; }
-.btnentersmall:disabled .tri { background: #44568c99; }
 .btnentersmall:hover:not(:active) span { color: #7afefc; }
 
 /* Close the room panel: a raised square, lit from the upper left */
-.btnselectroomclose {
-    background: linear-gradient(#ced6da, #ced6da) 0 0 / 1px 1px no-repeat,
-        linear-gradient(#c7cfd3, #c7cfd3) 100% 0 / 1px 1px no-repeat,
-        linear-gradient(#9cc1d8, #9cc1d8) 0 100% / 1px 1px no-repeat,
-        linear-gradient(#95bad1, #95bad1) 100% 100% / 1px 1px no-repeat,
-        linear-gradient(135deg, #889cb6, #6d819b);
-}
-.btnselectroomclose::before { inset: 1px; background: linear-gradient(135deg, #aabed8, #859ab3); }
-.btnselectroomclose::after {
-    inset: 2px; background: linear-gradient(135deg, #9cb0ca, #879bb5 50%);
-}
-.btnselectroomclose .x {
-    width: 8px; height: 8px; background: #d4e0ee;
-    clip-path:
-        polygon(0 0, 2px 0, 4px 2px, 6px 0, 8px 0, 8px 1.5px, 5.5px 4px, 8px 6.5px, 8px 8px, 6px 8px, 4px 6px, 2px 8px, 0 8px, 0 6.5px, 2.5px 4px, 0 1.5px);
-}
-.btnselectroomclose:disabled {
-    background: linear-gradient(#e4ecf0, #e4ecf0) 0 0 / 1px 1px no-repeat,
-        linear-gradient(#e1e9ed, #e1e9ed) 100% 0 / 1px 1px no-repeat,
-        linear-gradient(#b2d7ee, #b2d7ee) 0 100% / 1px 1px no-repeat,
-        linear-gradient(#afd4eb, #afd4eb) 100% 100% / 1px 1px no-repeat,
-        linear-gradient(135deg, #a3b7d1, #95a9c3);
-}
-.btnselectroomclose:disabled::before { background: linear-gradient(135deg, #b2c6e0, #a1b5cf); }
-.btnselectroomclose:disabled::after { background: linear-gradient(135deg, #b2c6e0, #a1b5cf 50%); }
-.btnselectroomclose:disabled .x { background: #c2d2e7; }
-.btnselectroomclose:hover:not(:active), .btnselectroomclose:active {
-    background: linear-gradient(#b0dcf3, #b1dbf4) 0 0 / 1px 1px no-repeat,
-        linear-gradient(#aed3e6, #aed6e6) 103% 0 / 1px 1px no-repeat,
-        linear-gradient(#8dc6e6, #87c7e5) 0 101% / 1px 1.5px no-repeat,
-        linear-gradient(#87c2d8, #87c1d8) 100% 99% / 1px 1px no-repeat,
-        linear-gradient(134deg, #59ade8, #5196ae);
-}
-.btnselectroomclose:hover:not(:active)::before, .btnselectroomclose:active::before {
-    background: linear-gradient(129deg, #a4cfee, #55aae4);
-}
-.btnselectroomclose:hover:not(:active)::after, .btnselectroomclose:active::after {
-    background: linear-gradient(134deg, #84baec, #58abe0 47%);
-}
-.btnselectroomclose:hover:not(:active) .x, .btnselectroomclose:active .x { background: #dee6f2; }
 
 /* A line of the buddy's context menu */
-.comm_popbtn {
-    border: 1px solid; border-color: #e4e9ece6 #97b3d5e6 #d3d7dae6 #e4e9ece6;
-    background: #dee1e7e6 padding-box;
-}
-.comm_popbtn:hover:not(:active), .comm_popbtn:active {
-    border-color: #beddf5f5 #129de4e6 #3191c9; background-color: #129de4e6;
-}
 
 /* Close a small window: a flat blue or green square with a light lower and right edge */
-.comm_pop_btnx, .comm_pop_btnxgre {
-    border: solid #a9c6ed; border-width: 0 1px 1px 0; background: #5f83c7 padding-box;
-}
-.comm_pop_btnxgre { border-color: #c9df97; background-color: #5ca425; }
-.comm_pop_btnx:disabled { border-color: #84aee624; background-color: #1b4eaf24; }
-.comm_pop_btnxgre:disabled { border-color: #95d03f24; background-color: #37820824; }
-.comm_pop_btnx:hover:not(:active) {
-    border-color: #81a7e2 #81a7e2 #7aa1df; background-color: #1da3d2;
-}
-.comm_pop_btnxgre:hover:not(:active) { background-color: #92a80a; }
-.comm_pop_btnx:active { border-color: #81a7e2 #81a7e2 #7aa1df; background-color: #096192; }
-.comm_pop_btnxgre:active { background-color: #3b6403; }
-.comm_pop_btnx .cross, .comm_pop_btnxgre .cross {
-    width: 7px; height: 6px; color: #ebf9ff; filter: drop-shadow(0 0 1.5px #0005);
-}
-.comm_pop_btnxgre .cross { color: #fdfdd5; }
-.comm_pop_btnx .cross::before, .comm_pop_btnxgre .cross::before {
-    content: ""; position: absolute; inset: 0; background: currentColor;
-    clip-path:
-        polygon(0 0, 2px 0, 3.5px 1.5px, 5px 0, 7px 0, 4.8px 3px, 7px 6px, 5px 6px, 3.5px 4.5px, 2px 6px, 0 6px, 2.2px 3px);
-}
-.comm_pop_btnx:disabled .cross { color: #ebf9ff30; }
-.comm_pop_btnxgre:disabled .cross { color: #fdfdd530; }
 
 /* [확인하기], [내위치알리기]: words as links, no ground */
 .comm_pop_btnok span, .comm_pop_btnmylocationnotice span { color: #701a00;
@@ -438,23 +111,6 @@
 .comm_pop_btnmylocationnotice:active span { color: #a06808; }
 
 /* A radio button of pixels: a shadow above and to the left of a white disc, a dot when checked */
-.comm_radio {
-    background: linear-gradient(#fff, #fff) 4px 2px / 4px 8px no-repeat,
-        linear-gradient(#fff, #fff) 3px 3px / 6px 6px no-repeat,
-        linear-gradient(#fff, #fff) 2px 4px / 8px 4px no-repeat,
-        linear-gradient(#edecec, #edecec) 0 0 / 12px 12px no-repeat;
-}
-.comm_radio::before, .comm_radio::after { left: 0; top: 0; width: 12px; height: 12px; }
-.comm_radio::before {
-    background: #7a7a7a;
-    clip-path: path("M4 0h4v1h2v1H8V1H4v1H2V1h2zM1 2h1v2H1zM0 4h1v4H0zM1 8h1v2H1z");
-}
-.comm_radio::after {
-    background: #545454; clip-path: path("M4 1h4v1h2v1H8V2H4v1H3v1H2v4h1v1H2V8H1V4h1V2h2z");
-}
-.comm_radio.checked::after {
-    clip-path: path("M4 1h4v1h2v1H8V2H4v1H3v1H2v4h1v1H2V8H1V4h1V2h2zM5 4h2v1h1v2H7v1H5V7H4V5h1z");
-}
 
 /* 확인, 등록, 추가, 거절, 취소: green buttons of a small window, a light upper half over a darker lower
    one */
@@ -526,16 +182,12 @@
     background: linear-gradient(#3078bb, #3375b9 13.5px, #3772b8 25px, #2f66a9 25px) padding-box;
     box-shadow: 0 -1px #409ade;
 }
-.btnchroom2 .bar, .btnchroom2 .ring, .btnchroom2 .tri { scale: none; }
+.btnchroom2 .bar { scale: none; }
 .btnchroom2 .bar {
     z-index: 1; width: 59px; height: 8px; border: 1px solid #3f8ac5; background: #26599f;
     box-shadow: 0 0 3px #4c95cb;
 }
-.btnchroom2 .ring { width: 6px; height: 6px; border: 3px solid #81e9ff; border-radius: 50%; }
 .btnchroom2 span { color: #6caec4;
-}
-.btnchroom2 .tri {
-    width: 6.5px; height: 11px; background: #225192; clip-path: polygon(0 0, 101% 54%, 0 100%);
 }
 .btnchroom2:disabled::before {
     background-image:
@@ -546,13 +198,7 @@
     background-image: linear-gradient(#1d335967, #47669366); box-shadow: 0 0 #4a99d589;
 }
 .btnchroom2:disabled .bar { border-color: #4a819a66; background: #1f356655; box-shadow: none; }
-.btnchroom2:disabled .ring {
-    width: 13px; height: 13px; border: 0; border-radius: 0; background: #ff896e;
-    clip-path:
-        polygon(0 3px, 3px 0, 6.5px 3.5px, 10px 0, 13px 3px, 9.5px 6.5px, 13px 10px, 10px 13px, 6.5px 9.5px, 3px 13px, 0 10px, 3.5px 6.5px);
-}
 .btnchroom2:disabled span { color: transparent; }
-.btnchroom2:disabled .tri { display: none; }
 .btnchroom2:hover:not(:active)::before, .btnchroom2:active::before {
     border-color: #041231cc;
     background-image:
@@ -569,7 +215,6 @@
 .btnchroom2:hover:not(:active) span, .btnchroom2:active span {
     color: #cbf0ff;
 }
-.btnchroom2:hover:not(:active) .tri, .btnchroom2:active .tri { background: #183979; }
 .btnchroom2:active::after {
     border-color: #3669a1 #366aab #61a2d5;
     background-image: linear-gradient(#3e75af, #3e78be 24px, #356cb2 25px);
@@ -578,76 +223,3 @@
 
 /* 채널: an arena to choose, woven in a fine check of 2px squares, with a sunk round play sign;
    free, amateur, pro and top differ in colour */
-.chbtnfree {
-    --weave: conic-gradient(#4a50511a 25%, #9096ad1a 0 50%, #4a50511a 0 75%, #9096ad1a 0); --y: 2px;
-    --rim: #3b3f49; --face: #79808b, #747a86 3px, #6d737f 10px, #636975 20px, #636a75;
-    --lit: #818893, #7b818d 3px, #757b87 10px, #6c717c 20px, #6c727c; --off: #4c525f;
-    --down: #3e4450; --on: #3e4450; --dim: #3c4148; --faint: #3f454f; --sign: #ccc;
-}
-.chbtnamateur {
-    --weave: conic-gradient(#2651a61a 25%, #2cadff1a 0 50%, #2651a61a 0 75%, #2cadff1a 0); --y: 2px;
-    --rim: #0d4994; --face: #378be4, #3086e6 3px, #297fe0 10px, #1f75d6 20px, #2075d5;
-    --lit: #3e93e7, #368de8 3px, #3087e3 10px, #267dd9 20px, #277dd8; --off: #115fc4;
-    --down: #1255b6; --on: #0f4bac; --dim: #214978; --faint: #174f9a; --sign: #10e8e8;
-}
-.chbtnpro {
-    --weave: conic-gradient(#4542831a 25%, #7b74fb1a 0 50%, #4542831a 0 75%, #7b74fb1a 0); --y: 1px;
-    --rim: #37327c; --face: #6c69c9, #645fc2 3px, #605bbf 10px, #5651b5 20px, #5652b4;
-    --lit: #7170ca, #6965c5 3px, #6461c1 10px, #5a58b7 20px, #5a58b6; --off: #4a41ab;
-    --down: #3c379b; --on: #393498; --dim: #3b3b72; --faint: #413d8f; --sign: #c3a2ff;
-}
-.chbtntop {
-    --weave: conic-gradient(#5c3b461a 25%, #d0457c1a 0 50%, #5c3b461a 0 75%, #d0457c1a 0); --y: 1px;
-    --rim: #581b36; --face: #a1516f, #9a4465 3px, #964061 10px, #8c3657 20px, #8b3858;
-    --lit: #aa5a76, #a34d6c 3px, #9f4968 10px, #963f5e 20px, #94405f; --off: #722243;
-    --down: #661c32; --on: #661c32; --dim: #562c3f; --faint: #642440; --sign: #f97665;
-}
-.chbtnfree, .chbtnamateur, .chbtnpro, .chbtntop {
-    background: var(--weave) 1px var(--y) / 4px 4px, var(--rim);
-}
-.chbtnfree::before, .chbtnamateur::before, .chbtnpro::before, .chbtntop::before {
-    left: 1px; top: 0; width: 223px; height: 30px;
-    background: var(--weave) 0 var(--y) / 4px 4px, linear-gradient(var(--face));
-    box-shadow: inset 1px 0 #ffffff12, inset -1px 0 #ffffff12, inset 0 -1px #ffffff08;
-}
-.chbtnfree::after, .chbtnamateur::after, .chbtnpro::after, .chbtntop::after {
-    left: 199px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #0000002e;
-    box-shadow: inset 1px 1px 1px #0000002a, 1px 1px #ffffff1c;
-}
-.chbtnfree .tri, .chbtnamateur .tri, .chbtnpro .tri, .chbtntop .tri {
-    z-index: 1; width: 6px; height: 9px; background: var(--dim);
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.chbtnfree:hover:not(:active)::before, .chbtnamateur:hover:not(:active)::before,
-.chbtnpro:hover:not(:active)::before, .chbtntop:hover:not(:active)::before {
-    background-image: var(--weave), linear-gradient(var(--lit));
-}
-.chbtnfree:hover:not(:active) .tri, .chbtnamateur:hover:not(:active) .tri,
-.chbtnpro:hover:not(:active) .tri, .chbtntop:hover:not(:active) .tri {
-    background: var(--sign);
-}
-.chbtnfree:active::before, .chbtnamateur:active::before, .chbtnpro:active::before,
-.chbtntop:active::before {
-    background-image: var(--weave), linear-gradient(var(--down), var(--down)); box-shadow: none;
-}
-.chbtnfree.checked:not(:disabled)::before, .chbtnamateur.checked:not(:disabled)::before,
-.chbtnpro.checked:not(:disabled)::before, .chbtntop.checked:not(:disabled)::before {
-    background-image: var(--weave), linear-gradient(var(--on), var(--on)); box-shadow: none;
-}
-.chbtnfree:active .tri, .chbtnamateur:active .tri, .chbtnpro:active .tri, .chbtntop:active .tri,
-.chbtnfree.checked .tri, .chbtnamateur.checked .tri, .chbtnpro.checked .tri,
-.chbtntop.checked .tri {
-    background: var(--sign);
-}
-.chbtnfree:disabled::before, .chbtnamateur:disabled::before, .chbtnpro:disabled::before,
-.chbtntop:disabled::before {
-    background-image: var(--weave), linear-gradient(var(--off), var(--off)); box-shadow: none;
-}
-.chbtnfree:disabled::after, .chbtnamateur:disabled::after, .chbtnpro:disabled::after,
-.chbtntop:disabled::after {
-    background: #00000016; box-shadow: none;
-}
-.chbtnfree:disabled .tri, .chbtnamateur:disabled .tri, .chbtnpro:disabled .tri,
-.chbtntop:disabled .tri {
-    background: var(--faint);
-}

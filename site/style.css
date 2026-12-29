@@ -1,11 +1,8 @@
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2); }
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2); font-weight: bold; }
-@font-face { font-family: Galmuri9; src: url(fonts/Galmuri9.woff2); }      /* as Small and Big, but whole: */
-@font-face { font-family: Galmuri14; src: url(fonts/Galmuri14.woff2); }    /* loaded for names with rare letters */
+@font-face { font-family: Big; src: url(fonts/Galmuri14.woff2); }
+@font-face { font-family: Small; src: url(fonts/Galmuri9.woff2); }
 @font-face { font-family: Tiny; src: url(fonts/Tiny.woff2); }
-@font-face { font-family: Small; src: url(fonts/Small.woff2); }
-@font-face { font-family: Big; src: url(fonts/Big.woff2); }
-@font-face { font-family: Caption; src: url(fonts/Caption.woff2); font-weight: 100 900; }
 
 :root { background: #000; }
 
@@ -17,7 +14,6 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 :where(#game) :where(div, button, input, canvas) { position: absolute; }
 :where(#game) :where(button, input) { border: 0; padding: 0; background: none; outline: none; }
 :where(#game) :where(div) { background-repeat: no-repeat; }
-#game [data-name="ch_channel_ad_img"] { display: none; }
 #game .Text { overflow: hidden; white-space: pre-wrap; word-break: break-all; }
 #game .line { white-space: pre; }
 #game:lang(en) :is(.Text, .lines div) { word-break: normal; overflow-wrap: anywhere; }
@@ -30,9 +26,9 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 .drawn { isolation: isolate; --state: 0; }
 :where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
 :where(.drawn span) { position: absolute; font: 12px/1 Galmuri; white-space: pre; }
-/* The words on it, in six letters (look/type.mjs). They are sharp in just these sizes. */
-#game .drawn :is(.huge, .big, .strong, .plain, .small, .tiny) { text-shadow: 0 1px 1px #0009; }
-#game .drawn .huge { font: 20px/1 Small; word-spacing: -4px; text-shadow: 0 1px 2px #000b; }
+/* The words on it: one pixel font, sharp in just these sizes. 12 pixels is the rule, 15 are for large
+   buttons, 10 for words without room, and 8 only where lines are closer together. */
+#game .drawn :is(.big, .strong, .plain, .small, .tiny) { text-shadow: 0 1px 1px #0009; }
 #game .drawn .big {
     font: 15px/1 Big; word-spacing: -2px;
     text-shadow: 1px 0 currentColor, 0 1px 1px #000a, 1px 1px 1px #000a;
@@ -47,6 +43,10 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 .drawn:active { --state: 3; }
 .drawn:disabled { --state: 1; pointer-events: none; }
 
+.drawn .piece { background: var(--picture) calc(var(--width, 0px) * -1 * (var(--checked, 0) + var(--state)) - var(--x)) calc(-1 * var(--y)); }
+div.drawn { --width: 0px; }
+.drawn .piece.across { --width: 44px; --state: var(--part, 0); }     /* its parts are side by side */
+
 /* Buttons: their pictures are side by side, normal, disabled, under the mouse and pressed; those
    of a checked one come after them. */
 .press::before {
@@ -58,7 +58,7 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 .press:hover { --state: 2; }
 .press:hover:active { --state: 3; }
 .press:disabled { --state: 1; }
-.press.checked { --checked: 4; }
+.press.checked, .drawn.checked { --checked: 4; }
 #game .map-choice { text-align: left; font: 12px/15px Galmuri; color: white; }
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */

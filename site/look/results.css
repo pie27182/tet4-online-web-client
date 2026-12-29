@@ -33,9 +33,6 @@
 .result_shutdown::before { left: 0; top: 0; width: 377px; height: 45px; box-sizing: border-box; border: 3px solid #3d5462; border-radius: 8px;
   background: linear-gradient(#ffffff 19px, #f5f5f5 19px, #e8e8e8 20px, #e1e1e1 21px, #dcdcdc 23px, #cfcfcf 29px, #bdbdbd 36px);
   box-shadow: 0 3px 4px #00000088, 1px 2px 3px #00000055; }
-.r3-warn { width: 20px; height: 20px; border: 2px solid #a81818; border-radius: 50%; }
-.r3-warn::before, .r3-warn::after { content: ""; position: absolute; left: 8px; top: 4px; width: 4px; height: 8px; background: #a81818; border-radius: 2px; }
-.r3-warn::after { top: 14px; height: 4px; }
 .drawn .r3-shut { color: #555555; }
 .drawn .r3-shut.r3-red { color: #a81818; }
 /* 무효: the game does not count */
@@ -45,7 +42,6 @@
   background: linear-gradient(#e6e534, #dddd14 2px, #d5d904 3px, #c8cd04 9px, #b3bf04 15px, #9bb005 23px, #97ad05 30px);
   box-shadow: inset 0 0 0 1px #b4c535, inset 0 0 0 2px #a1b515, 0 3px 6px #000000aa; }
 .level_notice_popup::after { left: 11px; top: 32px; width: 290px; height: 135px; border-radius: 4px; background: #efefef; }
-.r3-figure { width: 72px; height: 58px; background: var(--picture) -26px -54px; }
 .r3-line { width: 117px; height: 1px; background: #b0b0b0; }
 .drawn .r3-note { color: #555555; }
 .drawn .r3-note.r3-red { color: #ba0000; }
@@ -78,52 +74,23 @@
 .drawn .r3-sub { color: #80dcfea4; }
 .drawn .r3-sub.r3-wait { color: #ff8bb780; }
 /* 레벨업: the gauge, its balloon and the lines under it */
-.levelup_gage_bar { background: linear-gradient(#ffffff00 3px, #00000018 3px), linear-gradient(90deg, #1b517c, #155c8b 18px, #0771ac 43px, #037ab8 52px, #008bc8 70px, #039fc3 101px, #11a9aa 130px, #2bb57b 167px, #4ec13d 210px, #7bcc01 266px, #b2cc00 358px, #eec800 464px, #e6c900 483px, #ffc600);
-  clip-path: polygon(0 0, 544px 0, 548px 3px, 548px 4px, 544px 7px, 0 7px); }
-.levelup_gage_bar::before { left: 0; top: 0; width: 548px; height: 3px; z-index: 0; background: linear-gradient(90deg, #246ca5, #1c7ab1 18px, #0996c7 43px, #00b1da 70px, #04c0d7 101px, #18c7c8 130px, #41d4b0 167px, #89e36b 210px, #daf102 266px, #f9fb00 358px, #ffff00 464px, #fff8e0); }
-.levelup_gage_balloon::before, .levelup_gage_balloon::after { left: 0; top: 0; width: 40px; height: 19px; background: #3cbce8;
-  clip-path: polygon(1px 0, 39px 0, 39px 13px, 24px 13px, 18px 19px, 18px 13px, 0 13px, 0 1px); }
-.levelup_gage_balloon::before { left: 1px; top: 1px; background: #00000074; }
 .drawn .r3-gage { color: #51c2fd; }
 .drawn .r3-gage.r3-god { color: #ffa0ff; }
 .drawn .r3-up { color: #d8a0ff; }
 .drawn .r3-up.r3-white { color: #ffffff; }
 /* PC방+, BOSS+ */
 .drawn .r3-plus { color: transparent; background: linear-gradient(#48b8f0 35%, #e8ffff 90%); -webkit-background-clip: text; background-clip: text; }
-.drawn .r3-plus.r3-boss { background-image: linear-gradient(#f828a8 35%, #ffd878 85%); }
 /* 팀 색: the colour of a team and its letter */
-.endingpop_teamcolor { background: #ceff6f47; }
-.endingpop_teamcolor[data-part="1"] { background: #ffc0004d; }
-.endingpop_teamcolor[data-part="2"] { background: #df92ff4d; }
-.drawn .r3-team { width: 9px; height: 10px; text-align: center; color: #b0e078; background: #203818; box-shadow: 1px 1px #ffffff30; }
-.drawn .r3-team.r3-b { color: #fcd265; background: #403008; }
-.drawn .r3-team.r3-c { color: #d8a0ff; background: #301c48; }
 /* 내 현재 순위: my place */
 .r_gaugeback { background: repeating-linear-gradient(135deg, #ffffff06 0 2px, #0000 2px 5px), linear-gradient(#1a58b2, #2061c6 3px, #205cc7); }
 .r_gaugeback::before { left: 117px; top: 9px; width: 95px; height: 47px; box-sizing: border-box; border: 2px solid #1b56be;
   background: repeating-linear-gradient(135deg, #0e377a 0 2px, #0b3076 2px 4px); box-shadow: inset 0 0 0 1px #102c59, 0 0 0 1px #2363cd; }
 .drawn .r3-rank { color: #1d4484; }
 /* GOAL */
-.r_goal_view { background: #2e5c9e; }
-.r_goal_view::before { left: 2px; top: 2px; width: 98px; height: 35px; border: 1px solid #1b3567; box-sizing: border-box; background: #17172a; box-shadow: 0 0 0 1px #4169a0, inset 0 0 2px 1px #101020; }
-.drawn .r3-goal { color: #c8a80c; }
 /* MATCH */
-.sha_matchback { box-sizing: border-box; border: 1px solid #2e6dd7; background: #184db7; box-shadow: inset 0 0 0 1px #10448e, inset 0 0 0 2px #1749ae, inset 0 0 0 4px #184db7; }
-.sha_matchback::before { left: 4px; top: 4px; width: 214px; height: 9px; border: 1px solid #295abc; background: #103174; box-shadow: inset 0 0 0 1px #0f2f6f; }
-.sha_matchback::after { left: 96px; top: 21px; width: 77px; height: 34px; border-radius: 4px; background: #0a1f49; box-shadow: 0 0 0 1px #2758bb; }
-.drawn .r3-match { color: #0a2985; }
 /* SKIP */
-.sha_skipback { background: repeating-linear-gradient(135deg, #ffffff05 0 2px, #0000 2px 5px), linear-gradient(#2e61ac 98px, #2d63b1 133px, #2a5eb0 152px, #2961b5); }
-.sha_skipback::before { left: 2px; top: 2px; width: 98px; height: 31px; box-sizing: border-box; border: 1px solid #668cc9;
-  background: linear-gradient(165deg, #3b74cb 45%, #3164bc 45%); }
-.sha_skipback::after { left: 7px; top: 38px; width: 88px; height: 54px; box-sizing: border-box; border: 1px solid #3567a9; background: #102542; box-shadow: 0 0 0 4px #275ca2, 0 0 0 5px #1f4280; }
-.drawn .r3-skip { color: #04204e; }
 /* the gauges */
-.sha_timegage { box-sizing: border-box; border: 1px solid #e559b6aa; background: linear-gradient(90deg, #9e0e66, #b4157d 81px, #d41f9d 171px, #d821a2); }
-.r_gauge { background: linear-gradient(90deg, #ffffff66 1px, #0000 1px 5px, #ffffff44 5px), repeating-linear-gradient(45deg, #ffd800 0 3px, #f0c202 3px 6px); }
 /* the track of my place, with a star */
-.r_mylist_view::before { left: 6px; top: 8px; width: 8px; height: 294px; box-sizing: border-box; border: 1px solid #00000099; background: #07246299 padding-box; box-shadow: 0 0 0 1px #ffffbe22, 0 0 0 2px #ffffbe0b; }
-.r_mylist_view::after { left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #173976; box-shadow: 0 0 0 1px #06205899, 0 0 0 2px #ffffbe22; }
 .drawn span.r3-star5 { width: 10px; height: 10px; background: #5c8cd8; clip-path: polygon(50% 0, 63% 34%, 100% 36%, 70% 60%, 82% 98%, 50% 76%, 18% 98%, 30% 60%, 0 36%, 37% 34%); }
 /* 그만하기: end the game */
 .sha_btn_gameend { background: #255ba8; box-shadow: inset 0 0 0 1px #3d6eb5, inset 0 0 0 2px #244f96; }

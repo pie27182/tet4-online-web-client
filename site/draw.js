@@ -24,11 +24,15 @@ export function draw(pack, picture, element) {
 
 function label(element, name) {
     for (const span of element.querySelectorAll(":scope > .word")) span.remove();
-    element.prepend(...layOut(name, WORDS[name], parseInt(element.style.width) || 0).map(([words, x, y, kind = ""]) => {
+    element.prepend(...layOut(name, WORDS[name], parseInt(element.style.width) || 0).map(([words, x, y, kind = "", ...piece]) => {
         const span = document.createElement("span");
         span.className = `word ${kind}`;
         span.style.left = `${x}px`;
         span.style.top = `${y}px`;
+        if (piece.length) {                     // of the original's picture, moving with the button's state
+            const [width, height, left = x, top = y] = piece;
+            span.style.cssText += `width: ${width}px; height: ${height}px; --x: ${left}px; --y: ${top}px`;
+        }
         span.textContent = words;
         if (words.includes("|")) span.parts = words.split("|");
         return span;

@@ -2,14 +2,6 @@
 
 /* The triangle beside words: the element is its shadow, a pixel larger, ::before the sign in
    the text's colour */
-.play {
-    width: 10px; height: 15px; background: #003c7822;
-    clip-path: polygon(.2px 0, 100% 50%, .2px 100%);
-}
-.play::before {
-    content: ""; position: absolute; inset: 0; background: currentColor;
-    clip-path: polygon(1.25px 1.95px, 8.35px 50%, 1.25px 13.05px);
-}
 
 /* Join a room */
 .btnenterblue { border-radius: 7px; background: #17385c59; }
@@ -25,7 +17,6 @@
 }
 .btnenterblue span { color: #b8d4ff;
 }
-.btnenterblue .play { color: #a8ff00; }
 .btnenterblue:hover:not(:active)::before {
     background: linear-gradient(#2090ca 19px, #28a8ea 30.5px, #2cb2fa 36.5px);
 }
@@ -39,16 +30,9 @@
 }
 .btnenterblue:disabled::after { display: none; }
 .btnenterblue:disabled span { color: #389fcc; }
-.btnenterblue:disabled .play { color: #a8ff0060; background: none; }
 
 /* The lobby's backdrop is lobby.svg; the logos are the original's own */
 .channelmainwndbg_1024 { background: url(lobby.svg); }
-.channelmainwndbg_1024 .tetris {
-    width: 160px; height: 106px; background: var(--picture) -41px -50px;
-}
-.channelmainwndbg_1024 .authentic {
-    width: 46px; height: 36px; background: var(--picture) -650px -48px;
-}
 .channelmainwndbg_1024 .rights {
     width: 262px; text-align: right; color: #7b9bdc;
 }

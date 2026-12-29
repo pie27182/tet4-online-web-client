@@ -1,19 +1,6 @@
 /* A player's information, and the missions */
 
 /* 이용자 정보: the window about a player, a green frame around a light ground */
-.popupuserinfo {
-    box-sizing: border-box; border: 1px solid #577111; border-radius: 7px;
-    background: linear-gradient(#3f00571c, #3f00571c) 404px 10px / 112px 20px no-repeat,
-        linear-gradient(#e6e534 .5px, #dddd14 1.5px, #d6d604 3.5px, #bec604 11.5px, #bac404 12.5px, #9bb005 22.5px, #97ad05 32.5px);
-    box-shadow: inset 0 0 0 1px #ffffff30, inset 0 0 0 2px #ffffff1a;
-}
-.popupuserinfo::before {
-    left: 4px; top: 39px; width: 520px; height: 395px; border-radius: 5px;
-    background: linear-gradient(#fff568 4px, #fff 0);
-}
-.popupuserinfo::after {
-    left: 4px; top: 44px; width: 520px; height: 390px; border-radius: 5px; background: #efefef;
-}
 
 /* The four tabs of the window: one ground; the chosen one is yellow and stands out */
 .btnuserinfo01, .btnuserinfo02, .btnuserinfo03, .btnuserinfo04 {
@@ -119,8 +106,7 @@
 .userinfobg03 .main, .userinfobg04 .main { color: #ffffff; }
 
 /* Shapes: the note, filter arrows, dots of the note, lines, empty boxes and frames */
-.userinfobg02 .note, .userinfobg03 .note, .userinfobg04 .note, .userinfobg02 .tri,
-.userinfobg03 .tri, .userinfobg04 .tri, .userinfobg03 .dot, .userinfobg04 .dot, .userinfobg02 .sep,
+.userinfobg02 .note, .userinfobg03 .note, .userinfobg04 .note, .userinfobg03 .dot, .userinfobg04 .dot, .userinfobg02 .sep,
 .userinfobg03 .rule, .userinfobg04 .rule, .userinfobg03 .box, .userinfobg04 .box,
 .userinfobg03 .frame, .userinfobg04 .strip, .userinfobg04 .bar {
     scale: none;
@@ -128,9 +114,6 @@
 .userinfobg02 .note { width: 216px; height: 31px; border-radius: 3px; background: #fe9836; }
 .userinfobg03 .note, .userinfobg04 .note {
     width: 245px; height: 58px; border-radius: 3px; background: #fe9836;
-}
-.userinfobg02 .tri, .userinfobg03 .tri, .userinfobg04 .tri {
-    width: 5px; height: 8px; background: #e2933f; clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .userinfobg03 .dot, .userinfobg04 .dot { width: 2px; height: 2px; background: #ff0; }
 .userinfobg02 .sep { width: 1px; height: 8px; background: #c4c0b8; }
@@ -148,36 +131,11 @@
 .userinfobg04 .bar { width: 181px; height: 26px; border: 1px solid #cfc9c5; background: #dddad4; }
 
 /* 미션 list: a white row, a grey one, and the orange frame of the row under the mouse */
-.listbox011, .listbox011_over {
-    box-sizing: border-box; border: 2px solid #d7d7d7;
-    background: linear-gradient(#fff, #f3f3f3 29.5px, #ebebeb 48px);
-}
-.listbox011[data-part="1"] { border-color: #ebebeb; background: #d3d3d3; }
-.listbox011_over {
-    border-color: #fb7e2e; background: linear-gradient(#fff, #fbfbfb 17.5px, #f2f2f2 48px);
-}
 
 /* 엠블럼 and 호칭 list: a card or a row with a bluish place; parts 4-7 are chosen (orange frame), 1
    and 5 see-through */
-.listbox021, .listbox022, .listbox031, .listbox032 {
+.listbox022, .listbox032 {
     box-sizing: border-box; border: 2px solid #d7d7d7; border-radius: 3px;
-}
-.listbox021 {
-    background: linear-gradient(#d3d7e1, #d2d6df) 3px 75px / 100px 19px no-repeat,
-        linear-gradient(#fff, #f5f5f5 50.5px, #ececec 94px);
-}
-.listbox031 {
-    background: linear-gradient(#dce0e9, #d2d6df) 66px 3px / 140px 19px no-repeat,
-        linear-gradient(#fff, #ececec 23.5px);
-}
-.listbox021[data-part="4"], .listbox021[data-part="5"], .listbox021[data-part="6"],
-.listbox021[data-part="7"], .listbox031[data-part="4"], .listbox031[data-part="5"],
-.listbox031[data-part="6"], .listbox031[data-part="7"] {
-    border-color: #fe7336;
-}
-.listbox021[data-part="1"], .listbox021[data-part="5"], .listbox031[data-part="1"],
-.listbox031[data-part="5"] {
-    opacity: .5;
 }
 
 /* An empty place in these lists */
@@ -189,24 +147,10 @@
 }
 
 /* Tooltip of an emblem: white with an orange frame */
-.emblemslice::before {
-    left: 0; top: 0; width: 158px; height: 87px; border: 2px solid #ff7b27; border-radius: 3px;
-    background: #fff; box-shadow: 1px 1px 2px #0006;
-}
 
 /* Tooltip of a mission: pale yellow note with a soft shadow */
-.listbox011_tooltip_panel::before {
-    left: 0; top: 0; width: 185px; height: 82px; border: 1px solid #f27424fe; border-radius: 3.5px;
-    background: #ffffbff2; box-shadow: 1px 1px 2.5px #000000b2;
-}
 
 /* 난이도: a little star of a mission's difficulty, orange or grey */
-.iconlevelstar2 {
-    background: #fe9836;
-    clip-path:
-        polygon(5.5px 0, 6.6px 3px, 11px 4px, 11px 4.5px, 8.8px 6.3px, 8.6px 8px, 9px 9.8px, 8px 10.2px, 5.5px 8.6px, 3px 10.2px, 2px 9.8px, 2.4px 8px, 2.2px 6.3px, 0 4.5px, 0 4px, 4.4px 3px);
-}
-.iconlevelstar2[data-part="1"] { background: #707070; }
 
 /* 달성: a raised red star on a finished mission */
 .iconachieve { filter: drop-shadow(0 0 1px #e12a31e4); }
@@ -220,184 +164,15 @@
 .iconachieve span { color: #fff69a; }
 
 /* The tick on a chosen emblem or title */
-.checkboxl { filter: drop-shadow(0 0 1.5px #0000001f); }
-.checkboxl::before {
-    inset: 0;
-    background:
-        linear-gradient(#e6570d 9.5px, #f69139 16.5px, #f9b956 23px, #fdd36a 28px, #ffef7d 33px);
-    clip-path:
-        path("M5.2 9.4C7.2 9.3 8.6 10 9.7 11.5L17.8 23Q18.7 24.3 19.8 23L36.6 4.8Q38.4 4 37.8 6L23.5 31.5Q21 34.2 18.4 34Q16.8 34 15.2 32.2L2.2 16.5Q0.8 14.5 1.4 12.4Q2.6 9.5 5.2 9.4Z");
-}
-.checkboxl::after {
-    inset: 0; background: linear-gradient(#fbdeb2 10.5px, #fbce8d 26px, #ffea70 32.5px);
-    clip-path:
-        path("M2.4 13.5Q3.2 11 5.2 11Q7.2 11 8.4 13L12.7 22.5L16.7 32Q10.2 26 4.2 18Q2.2 15.5 2.4 13.5Z");
-}
 
 /* Scroll bars of the lists: 4 states across; rows: button up, track (empty), thumb, button down */
-.infoscroll, .roomexit-infoscroll { box-sizing: border-box; }
-.infoscroll[data-part="0"], .infoscroll[data-part="0"]:disabled,
-.infoscroll[data-part="0"]:hover:not(:active), .infoscroll[data-part="0"]:active,
-.infoscroll[data-part="2"], .infoscroll[data-part="2"]:disabled,
-.infoscroll[data-part="2"]:hover:not(:active), .infoscroll[data-part="2"]:active,
-.infoscroll[data-part="3"], .infoscroll[data-part="3"]:disabled,
-.infoscroll[data-part="3"]:hover:not(:active), .infoscroll[data-part="3"]:active,
-.roomexit-infoscroll[data-part="0"], .roomexit-infoscroll[data-part="0"]:disabled,
-.roomexit-infoscroll[data-part="0"]:hover:not(:active), .roomexit-infoscroll[data-part="0"]:active,
-.roomexit-infoscroll[data-part="2"], .roomexit-infoscroll[data-part="2"]:disabled,
-.roomexit-infoscroll[data-part="2"]:hover:not(:active), .roomexit-infoscroll[data-part="2"]:active,
-.roomexit-infoscroll[data-part="3"], .roomexit-infoscroll[data-part="3"]:disabled,
-.roomexit-infoscroll[data-part="3"]:hover:not(:active), .roomexit-infoscroll[data-part="3"]:active {
-    border: 1px solid #828282; background: #f5f5f5;
-}
-.infoscroll[data-part="0"]:hover:not(:active), .infoscroll[data-part="0"]:active,
-.infoscroll[data-part="2"]:hover:not(:active), .infoscroll[data-part="2"]:active,
-.infoscroll[data-part="3"]:hover:not(:active), .infoscroll[data-part="3"]:active {
-    border-color: #676767;
-}
-.roomexit-infoscroll[data-part="0"], .roomexit-infoscroll[data-part="2"],
-.roomexit-infoscroll[data-part="3"] {
-    border-color: #a7a7a7;
-}
-.roomexit-infoscroll[data-part="0"]:hover:not(:active), .roomexit-infoscroll[data-part="0"]:active,
-.roomexit-infoscroll[data-part="2"]:hover:not(:active), .roomexit-infoscroll[data-part="2"]:active,
-.roomexit-infoscroll[data-part="3"]:hover:not(:active), .roomexit-infoscroll[data-part="3"]:active {
-    border-color: #949494;
-}
-.infoscroll[data-part="0"]:disabled, .infoscroll[data-part="2"]:disabled,
-.infoscroll[data-part="3"]:disabled, .roomexit-infoscroll[data-part="0"]:disabled,
-.roomexit-infoscroll[data-part="2"]:disabled, .roomexit-infoscroll[data-part="3"]:disabled {
-    opacity: .4;
-}
-.infoscroll[data-part="0"]::before, .infoscroll[data-part="0"]:disabled::before,
-.infoscroll[data-part="0"]:hover:not(:active)::before, .infoscroll[data-part="0"]:active::before,
-.infoscroll[data-part="3"]::before, .infoscroll[data-part="3"]:disabled::before,
-.infoscroll[data-part="3"]:hover:not(:active)::before, .infoscroll[data-part="3"]:active::before,
-.roomexit-infoscroll[data-part="0"]::before, .roomexit-infoscroll[data-part="0"]:disabled::before,
-.roomexit-infoscroll[data-part="0"]:hover:not(:active)::before,
-.roomexit-infoscroll[data-part="0"]:active::before, .roomexit-infoscroll[data-part="3"]::before,
-.roomexit-infoscroll[data-part="3"]:disabled::before,
-.roomexit-infoscroll[data-part="3"]:hover:not(:active)::before,
-.roomexit-infoscroll[data-part="3"]:active::before {
-    left: 4px; top: 5px; width: 7px; height: 4px; background: #6f6f6f;
-    clip-path:
-        polygon(3px 0, 4px 0, 4px 1px, 5px 1px, 5px 2px, 6px 2px, 6px 3px, 7px 3px, 7px 4px, 0 4px, 0 3px, 1px 3px, 1px 2px, 2px 2px, 2px 1px, 3px 1px);
-}
-.infoscroll[data-part="3"]::before, .infoscroll[data-part="3"]:disabled::before,
-.infoscroll[data-part="3"]:hover:not(:active)::before, .infoscroll[data-part="3"]:active::before,
-.roomexit-infoscroll[data-part="3"]::before, .roomexit-infoscroll[data-part="3"]:disabled::before,
-.roomexit-infoscroll[data-part="3"]:hover:not(:active)::before,
-.roomexit-infoscroll[data-part="3"]:active::before {
-    top: 6px;
-    clip-path:
-        polygon(0 0, 7px 0, 7px 1px, 6px 1px, 6px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 3px, 2px 3px, 2px 2px, 1px 2px, 1px 1px, 0 1px);
-}
-.infoscroll[data-part="0"]:hover:not(:active)::before, .infoscroll[data-part="0"]:active::before,
-.infoscroll[data-part="3"]:hover:not(:active)::before, .infoscroll[data-part="3"]:active::before {
-    background: #585858;
-}
 
 /* 미션 달성: the window of fulfilled missions: the green frame, a folded ribbon across its head,
    the list */
-.missionsuccessbg::before {
-    left: 28px; top: 0; width: 528px; height: 328px; border: 1px solid #577111; border-radius: 7px;
-    background:
-        linear-gradient(#e6e534 .5px, #dddd14 1.5px, #d6d604 3.5px, #bec604 11.5px, #bac404 12.5px, #9bb005 22.5px, #97ad05 32.5px);
-    box-shadow: inset 0 0 0 1px #ffffff30, inset 0 0 0 2px #ffffff1a;
-}
-.missionsuccessbg::after {
-    left: 33px; top: 55px; width: 520px; height: 270px; border-radius: 5px; background: #efefef;
-}
-.missionsuccessbg span { color: #2e0000;
-}
-.missionsuccessbg .orange {
-    color: #ec6e00;
-}
-.missionsuccessbg .gray { color: #bbb; }
-.missionsuccessbg .col { color: #777;
-}
-.missionsuccessbg .tail, .missionsuccessbg .ribbon, .missionsuccessbg .list, .missionsuccessbg .sep,
-.missionsuccessbg .success {
-    scale: none;
-}
 
 /* The ribbon: each layer is a cut of the whole picture's size */
-.missionsuccessbg .tail, .missionsuccessbg .ribbon { width: 592px; height: 90px; }
-.missionsuccessbg .tail { filter: drop-shadow(0 2px 3px #000000a0); }
-.missionsuccessbg .ribbon { filter: drop-shadow(0 2px 2.5px #00000085); }
-.missionsuccessbg .tail i, .missionsuccessbg .ribbon i { position: absolute; inset: 0; }
-.missionsuccessbg .tail .rim {
-    background: #122703;
-    clip-path:
-        polygon(546px 60px, 590px 36.5px, 589px 38px, 566.8px 59px, 589.5px 81.5px, 546px 81.5px);
-}
-.missionsuccessbg .tail .rim.top {
-    clip-path: polygon(546px 36.5px, 589.5px 36.5px, 567px 59px, 546px 59px);
-}
-.missionsuccessbg .tail .face {
-    background: radial-gradient(34px 30px at 566px 66px, #a07dcc, #9370bd 50%, #7a5c9c);
-    clip-path:
-        polygon(547.5px 38.5px, 585.5px 38.5px, 564.5px 59px, 586.5px 79.8px, 547.5px 79.8px);
-}
-.missionsuccessbg .tail .fold {
-    background: linear-gradient(#482c6b 72px, #66409a 76px);
-    clip-path: polygon(547.5px 66px, 561px 66px, 547.5px 79.8px); font-size: 8px;
-    letter-spacing: 1px; font-weight: 300;
-}
-.missionsuccessbg .ribbon .rim {
-    background: #112503;
-    clip-path: polygon(2px 16px, 561px 16px, 561px 67px, 3.2px 67px, 27px 41.7px);
-}
-.missionsuccessbg .ribbon .panel {
-    background:
-        linear-gradient(#c3b3cb 17.5px, #cdbdd7 19.5px, #d1c7c3 20.5px, #e6deda 23.5px, #d7d2cb 24.5px, #fcfcfb 25.5px, #f4f4f4 29px 54px, #fcfcfa 57.5px, #cbc5ba 58.5px, #e3d9d5 59.5px, #cbc0bd 62.5px, #c5b3cf 63.5px, #baa7c3 65.5px);
-    clip-path: polygon(4.5px 17px, 559.5px 17px, 559.5px 66px, 5px 66px, 28.8px 41.7px);
-}
-.missionsuccessbg .ribbon .light {
-    background: #b9a5d9;
-    clip-path: polygon(4.5px 17px, 229px 17px, 253.5px 41.7px, 229px 66px, 5px 66px, 28.8px 41.7px);
-    filter: drop-shadow(1px 0 2px #00000050);
-}
-.missionsuccessbg .ribbon .middle {
-    background: #685c9a;
-    clip-path: polygon(4.5px 17px, 218px 17px, 242.5px 41.7px, 218px 66px, 5px 66px, 28.8px 41.7px);
-}
-.missionsuccessbg .ribbon .violet {
-    background: #442e7d;
-    clip-path:
-        polygon(4.5px 17px, 207.5px 17px, 231.5px 41.7px, 207.5px 66px, 5px 66px, 28.8px 41.7px);
-}
-.missionsuccessbg .ribbon .dark {
-    background: linear-gradient(#383d4b 40px, #3e4555 55px, #3d4454 61px, #383f4e 62.5px);
-    clip-path:
-        polygon(4.5px 17px, 196.5px 17px, 221px 41.7px, 196.5px 66px, 5px 66px, 28.8px 41.7px);
-}
-.missionsuccessbg .ribbon .gloss {
-    background: linear-gradient(#ffffff2a 21px, #ffffff1c 36px);
-    clip-path: polygon(4.5px 20px, 232px 20px, 251px 39px, 249px 45.5px, 7px 23.5px);
-}
-.missionsuccessbg .ribbon .edge {
-    background: #73706d;
-    clip-path: polygon(4.5px 17px, 11.5px 17px, 35.8px 41.7px, 12px 66px, 5px 66px, 28.8px 41.7px);
-}
-.missionsuccessbg .ribbon .stripe {
-    background:
-        linear-gradient(transparent 17px, #9d86cc66 17px 20px, transparent 20px 63px, #8a70c466 63px 66px, transparent 66px);
-    clip-path: polygon(4.5px 17px, 253px 17px, 253px 66px, 5px 66px, 28.8px 41.7px); font-size: 9px;
-    letter-spacing: 1px; font-weight: 300;
-}
 
 /* "Success!! 미션" is painted: that piece of the original */
-.missionsuccessbg .success { width: 162px; height: 40px; background: var(--picture) -40px -22px; }
 
 /* The list: an orange line, the heads of its columns, the ground of the rows and the scroll
    track */
-.missionsuccessbg .list {
-    width: 499px; height: 142px;
-    background: linear-gradient(#fe9836 1px, #e5e1da 1px, #e1ddd6 8px, #d6d1c9 24px, #b3b2b0 24px);
-}
-.missionsuccessbg .list::after {
-    content: ""; position: absolute; left: 483px; top: 24px; width: 16px; height: 118px;
-    background: #c2c1c0;
-}
-.missionsuccessbg .sep { width: 1px; height: 9px; background: #c4c0b8; }

@@ -70,4 +70,4 @@ settle.
 | `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |
 | `site/sound.js`, `options.js`, `ticks.js` | sounds and music; what the player chose; the clock of a game |
 
-How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri and Noto Sans KR](site/fonts/LICENSE.txt).
+How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri](site/fonts/LICENSE.txt).

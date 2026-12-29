@@ -37,9 +37,12 @@ export function relabel(root) {
 //      their beginning, in the next smaller letters if there is no room.
 
 const LETTERS = {
-    huge: "20px Small", big: "15px Big", strong: "bold 12px Galmuri", plain: "12px Galmuri", small: "10px Small", tiny: "8px Tiny",
+    big: "15px Big", strong: "bold 12px Galmuri", plain: "12px Galmuri", small: "10px Small", tiny: "8px Tiny",
 };
-const SIZES = Object.keys(LETTERS), GAP = 9, ROW = 4;
+/** What a word may become if it is too long. */
+const STEPS = { big: ["big", "strong", "small"], strong: ["strong", "small"],
+                plain: ["plain", "small"], small: ["small", "tiny"], tiny: ["tiny"] };
+const GAP = 9, ROW = 4;
 const context = document.createElement("canvas").getContext("2d");
 
 export const loadLetters = () => Promise.all(Object.values(LETTERS).map((font) => document.fonts.load(font, "Aa가")));
@@ -60,14 +63,14 @@ const partOf = (kind) => kind.match(/-p\d\b/)?.[0];          // it is there for 
 
 export function layOut(name, words, width) {
     if (!options.english || !words.some(([text]) => t(text) !== text || text.includes("|"))) return words;
-    const placed = words.map(([text, x, y, kind = ""]) => {
-        const size = SIZES.find((name) => kind.split(" ").includes(name)) ?? "plain";
-        return { text, x, y, kind, size, english: translated(text), end: x + widthOf(text, size) };
+    const placed = words.map(([text, x, y, kind = "", ...piece]) => {
+        const size = Object.keys(STEPS).find((name) => kind.split(" ").includes(name)) ?? "plain";
+        return { text, x, y, kind, piece, size, english: translated(text), end: x + widthOf(text, size) };
     });
     const wide = /-wide\b/;
     return placed.map((word) => {
         const { text, x, y, kind, size, english, end } = word;
-        if (english === text || wide.test(kind)) return [english, x, y, kind];
+        if (english === text || wide.test(kind)) return [english, x, y, kind, ...word.piece];
         const others = placed.filter((other) => other !== word && partOf(other.kind) === partOf(kind));
         const near = others.filter((other) => Math.abs(other.y - y) <= ROW);
         const row = near.filter((other) => other.text && (other.end <= x + 2 || other.x >= end - 2));
@@ -80,16 +83,18 @@ export function layOut(name, words, width) {
         const to = flows ? Infinity : after ? after.x - 3 : width - 3;
         const follows = before && x - before.end < GAP;         // one sentence in several colours
         const middle = (x + end) / 2, centred = !follows && !icon && !column && (width < 130 || Math.abs(middle - width / 2) < 8);
-        let at = SIZES.indexOf(ALIKE.find(([names]) => names.test(name))?.[1] ?? size), left, needs;
+        const steps = STEPS[size], alike = ALIKE.find(([names]) => names.test(name))?.[1];
+        let at = Math.max(steps.indexOf(alike), 0), left, needs;
         for (;; at++) {
-            needs = widthOf(english, SIZES[at]);
+            needs = widthOf(english, steps[at]);
             left = follows ? from : centred ? Math.round(middle - needs / 2) : x;
             if (left < from && !follows) left = Math.min(from, x);
-            if (left + needs <= to || at === SIZES.length - 1) break;
+            if (left + needs <= to || at === steps.length - 1) break;
         }
         word.placedEnd = left + needs;
-        return [english, left, y + Math.round((SIZE_OF[size] - SIZE_OF[SIZES[at]]) / 2), kind.replace(size, SIZES[at])];
+        return [english, left, y + Math.round((SIZE_OF[size] - SIZE_OF[steps[at]]) / 2),
+                kind.replace(size, steps[at])];
     });
 }
 
-const SIZE_OF = { huge: 20, big: 15, strong: 12, plain: 12, small: 10, tiny: 8 };
+const SIZE_OF = { big: 15, strong: 12, plain: 12, small: 10, tiny: 8 };

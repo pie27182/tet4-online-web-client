@@ -14,7 +14,7 @@
 }
 
 /* The foot under a list */
-.connectlistbg::after, .connectlistbg_guild::after, .comm_connectlistbg01::after, .chatbg::before {
+.connectlistbg::after, .connectlistbg_guild::after, .comm_connectlistbg01::after {
     top: 345px; left: 0; width: 240px; height: 23px; border: 1px solid #0f428b;
     border-radius: 0 0 7px 7px;
     background: linear-gradient(#5786f2 1px, #3770f0 1px 10px, #2966ef 10px);
@@ -66,25 +66,8 @@
 }
 
 /* The foot of the friends' list: a jpg, its noise left out */
-.comm_connectlistbg_bottom {
-    background:
-        linear-gradient(#103f9b 1px, #5787eb 1px 2px, #3a6ee8 2px, #3771f6 4.5px, #3474f0 7px, #3571e9 8.5px, #3772f0 9.5px, #2963f3 12px, #2966f2 13.5px, #2667e9 15.5px, #2865f3 17.5px, #2568ed 20.5px, #2767ef 21.5px, #2e65e3 23.5px, #0a4297 24px);
-}
-.comm_connectlistbg_bottom::before {
-    inset: 0;
-    background:
-        linear-gradient(to right, #0741aee8 1px, #0000 1px 240px, #4479dcc0 240px 241px, #0a4298e0 241px);
-}
 
 /* The chat below the lobby */
-.chatbg {
-    background:
-        linear-gradient(to right, #0f428b 1px, #0000 1px 241px, #0f428b 241px) 0 2px/100% 20px no-repeat,
-        linear-gradient(#2552c0 2px, #235ee4 2px 30px, #2861e1 30px);
-}
-.chatbg::before { top: 2px; }
-.chatbg .chatline { height: 147px; border-color: #0d418d; }
-.chatbg .rail { height: 112px; }
 
 /* Column titles that sort the list */
 .connectlistbutton_01, .connectlistbutton_02, .connectlistbutton_03, .connectlistbutton_04 {
@@ -159,10 +142,6 @@
 .comm_connectlistbt04:hover:not(:active)::after { left: 4px; width: 35px; }
 
 /* A row of the list */
-.btnconnectlist { background: linear-gradient(#2552c0 19px, #2169b6 19px); }
-.btnconnectlist:hover:not(:active), .btnconnectlist:active {
-    background: linear-gradient(#1c4799 19px, #2169b6 19px);
-}
 
 /* 숨기기, 채팅: hide, chat */
 .btnhide, .btnchat {
@@ -215,55 +194,16 @@
 
 /* 내정보 더보기: more about me, a line of pixel letters, a bar and an arrow */
 .btnmoreinfo span { color: #c5d700; }
-.btnmoreinfo .bar, .btnmoreinfo .arrow { scale: none; }
+.btnmoreinfo .bar { scale: none; }
 .btnmoreinfo:hover:not(:active) span { color: #dfff48; }
 .btnmoreinfo:disabled span { color: #c5d70066; }
 .btnmoreinfo .bar { width: 1px; height: 10px; background: currentColor; }
-.btnmoreinfo .arrow {
-    width: 4px; height: 5px; background: #1cad10;
-    clip-path:
-        polygon(0 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 4px 2px, 4px 3px, 3px 3px, 3px 4px, 2px 4px, 2px 5px, 0 5px);
-}
-.btnmoreinfo .arrow::before {
-    content: ""; position: absolute; left: 1px; top: 1px; width: 1px; height: 1px;
-    background: #94ff72; box-shadow: 0 1px #0cdd0b, 1px 1px #0cdd0b, 0 2px #0cdd0b;
-}
-.btnmoreinfo:hover:not(:active) .arrow { background: #1be20e; }
-.btnmoreinfo:hover:not(:active) .arrow::before {
-    background: #cdffa3; box-shadow: 0 1px #0bf80a, 1px 1px #0bf80a, 0 2px #0bf80a;
-}
-.btnmoreinfo:disabled .arrow { opacity: .4; }
 
 /* My experience bar */
-.gagebarmyinfo {
-    background:
-        linear-gradient(to right, #2b81b6, #00bcdd 11%, #05d1e3 19%, #38dcd0 30%, #6ae3b2 37%, #a4e85c 44%, #c8ec13 50%, #d3ee00 54%, #eef200 74%, #fbf400 90%, #fff500) 0 0/100% 2px no-repeat,
-        linear-gradient(to right, #1b517c, #007dbc 11%, #009bc8 18%, #0ca5b4 24%, #22b18b 31%, #5dc525 45%, #80cc00 54%, #d3cb00 81%, #f7c700 95%, #fec600);
-}
 
 /* A yellow cross: where a friend is; soft shadow around, light ends */
-.comm_locationicon {
-    background:
-        linear-gradient(to right, #00000024 2px, #0003 2px 3px, #00000024 3px) 3px 0/5px 11px no-repeat,
-        linear-gradient(#00000024 2px, #0003 2px 3px, #00000024 3px) 0 3px/11px 5px no-repeat;
-    clip-path:
-        polygon(4px 0, 7px 0, 7px 1px, 8px 1px, 8px 3px, 10px 3px, 10px 4px, 11px 4px, 11px 7px, 10px 7px, 10px 8px, 8px 8px, 8px 10px, 7px 10px, 7px 11px, 4px 11px, 4px 10px, 3px 10px, 3px 8px, 1px 8px, 1px 7px, 0 7px, 0 4px, 1px 4px, 1px 3px, 3px 3px, 3px 1px, 4px 1px);
-}
-.comm_locationicon::before {
-    left: 4px; top: 1px; width: 3px; height: 9px;
-    --end: linear-gradient(to right, #f7eb7c 1px, #f0dc47 1px 2px, #f7eb7c 2px);
-    background: var(--end) 0 0/3px 1px no-repeat, var(--end) 0 8px/3px 1px no-repeat,
-        linear-gradient(to right, #f0dc47 1px, #e7c700 1px 2px, #f0dc47 2px);
-}
 
 /* The arm across, fading into the upright one */
-.comm_locationicon::after {
-    left: 1px; top: 4px; width: 9px; height: 3px;
-    background:
-        linear-gradient(to right, #f7eb7c 1px, #f0dc47 1px 2px, #eed735 2px 3px, #e9cc12 3px 4px, #e7c700 4px 5px, #e9cc12 5px 6px, #eed735 6px 7px, #f0dc47 7px 8px, #f7eb7c 8px) 0 0/9px 1px no-repeat,
-        linear-gradient(to right, #f7eb7c 1px, #f0dc47 1px 2px, #eed735 2px 3px, #e9cc12 3px 4px, #e7c700 4px 5px, #e9cc12 5px 6px, #eed735 6px 7px, #f0dc47 7px 8px, #f7eb7c 8px) 0 2px/9px 1px no-repeat,
-        linear-gradient(to right, #f0dc47 1px, #e7c700 1px 8px, #f0dc47 8px);
-}
 
 /* 접속자, 길드, 친구: the three lists; dark while another one is shown */
 .btnconnectmember, .btnguild, .btnfriend { background: #3065dc; }
@@ -296,41 +236,8 @@
 }
 
 /* Their arrows: to the right, down when chosen */
-.btnconnectmember .to, .btnguild .to, .btnfriend .to {
-    width: 7px; height: 9px; background: #00c0ff;
-    clip-path: polygon(.6px .3px, 6.9px 4.5px, .6px 8.7px); scale: none;
-}
-.btnconnectmember:disabled .to, .btnguild:disabled .to, .btnfriend:disabled .to {
-    background: #1692e6;
-}
-.btnconnectmember.checked .to, .btnguild.checked .to, .btnfriend.checked .to {
-    width: 8px; height: 7px; translate: -3px 1px; background: #fff;
-    clip-path: polygon(.2px 0, 7.8px 0, 4.5px 6.7px, 3.5px 6.7px);
-}
-.btnconnectmember.checked:disabled .to, .btnguild.checked:disabled .to,
-.btnfriend.checked:disabled .to {
-    background: #7cbaef;
-}
 
 /* The orange "new" mark of friends */
-.btnfriend .new {
-    box-sizing: border-box; width: 10px; height: 10px; border: 1px solid #4476ea;
-    background: linear-gradient(#ea9426, #ec8817); scale: none;
-}
-.btnfriend .new::before {
-    content: ""; position: absolute; left: 2px; top: 2px; width: 1px; height: 5px;
-    background: #ebf0fd; box-shadow: 3px 0 #ebf0fd;
-}
-.btnfriend .new::after {
-    content: ""; position: absolute; left: 3px; top: 3px; width: 1px; height: 1px;
-    background: #ebf0fd; box-shadow: 1px 1px #ebf0fd;
-}
-.btnfriend:disabled .new { border-color: #4d6fbb; background: #486ab6; }
-.btnfriend:disabled .new::before { background: #698ad6; box-shadow: 3px 0 #698ad6; }
-.btnfriend:disabled .new::after { background: #698ad6; box-shadow: 1px 1px #698ad6; }
-.btnfriend.checked:disabled .new {
-    border-color: #4476ea; background: linear-gradient(#ea9426, #ec8817);
-}
 
 /* 온라인, 오프라인, 귓말거부: tabs of the friends' list, on the head line of the list; under the mouse
    they stand up, pressed they sink */
@@ -420,89 +327,10 @@
 }
 .comm_nofriend .head { color: #0a2985;
 }
-.comm_nofriend .star {
-    width: 11px; height: 11px; background: #2791ec;
-    clip-path:
-        polygon(50% 0, 65% 34%, 100% 36%, 74% 62%, 83% 100%, 50% 80%, 17% 100%, 26% 62%, 0 36%, 35% 34%);
-    scale: none;
-}
 
 /* The scroll bar: parts 0-3 button up, 4-7 the empty track, 8-11 the thumb, 12-15 button down,
    each in four states */
-.comm_scroll:is([data-part="0"], [data-part="1"], [data-part="3"], [data-part="12"], [data-part="13"], [data-part="15"]) {
-    box-sizing: border-box; border: solid #0035705f; border-width: 0 1px;
-    background:
-        linear-gradient(#0035705f 1px, #1a68a971 1px 2px, #055ca571 2.5px 2.5px, #005ba471 2.5px, #005aa571 5px, #005da971 9.5px, #005fa171 11.5px, #0060af71 15.5px, #0066af71 16px 17px, #0043835f 17px) padding-box;
-}
-.comm_scroll:is([data-part="12"], [data-part="13"], [data-part="15"]) {
-    background-image:
-        linear-gradient(#0043845f 1px, #196cae71 1px 2px, #055ca571 1px 2.5px, #005ba471 1.5px, #005aa571 5.5px, #005da871 9px, #005fac71 13.5px, #005eae71 16.5px, #0062aa71 16px 17.5px, #0036715f 17.5px);
-}
-.comm_scroll:is([data-part="2"], [data-part="14"]) {
-    box-sizing: border-box; border: solid #012b7f5f; border-width: 0 1px;
-    background:
-        linear-gradient(#002b7e5f .5px, #266fc771 1px 2px, #2b5fcd71 2px 3px, #235dce71 5.5px, #1b5cc971 7.5px, #0d64c971 10.5px, #0352b975 13px, #0268cf71 16.5px 17px, #0233945f 17px) padding-box;
-}
-.comm_scroll[data-part="3"]:hover:not(:active) {
-    background-image:
-        linear-gradient(#0234945f 1px, #2770cc71 1px 2px, #0c48cd71 2px 3px, #0542cd71 3.5px, #0444cd71 5px, #0254cd71 9.5px, #025dcd71 12.5px, #0266c871 16px 17px, #012b7f5f 17px);
-}
 
 /* Its arrow: a soft shadow below, the shape above */
-.comm_scroll:is([data-part="0"], [data-part="1"], [data-part="3"])::before {
-    left: 2px; top: 4px; width: 12px; height: 9px; background: #00397e40;
-    clip-path: polygon(6px 0, 12px 6px, 12px 8px, 10.5px 10.5px, 2px 11px, 0 8px, 0 6px);
-}
-.comm_scroll:is([data-part="0"], [data-part="1"], [data-part="3"])::after {
-    left: 3px; top: 4px; width: 10px; height: 8px;
-    background: linear-gradient(#4fb8ea4d 3px, #1298f656 3.5px, #1bb8ff59);
-    clip-path: polygon(5px 1px, 10px 6.5px, 10.5px 8px, 0 8px, 0 6.5px);
-}
-.comm_scroll:is([data-part="12"], [data-part="13"], [data-part="15"])::before {
-    left: 2px; top: 4.5px; width: 12px; height: 11px; background: #01347240;
-    clip-path: polygon(0 0, 100% 0, 12px 4.5px, 6px 10px, 0 4px);
-}
-.comm_scroll:is([data-part="12"], [data-part="13"], [data-part="15"])::after {
-    left: 3px; top: 6px; width: 10px; height: 8px;
-    background: linear-gradient(#4fbbff59 1px, #1492f359 1px, #15c3ff5a);
-    clip-path: polygon(0 0, 100% 0, 9.5px 2.5px, 5px 6.5px, 0 2px);
-}
-.comm_scroll[data-part="0"]:hover:not(:active)::before {
-    left: 1px; top: 3px; width: 14px; height: 12px; background: #002b644a;
-    clip-path: polygon(7px 0, 14px 7px, 14px 10px, 12px 12px, 2px 12px, 0 10px, 0 7px);
-}
-.comm_scroll[data-part="0"]:hover:not(:active)::after {
-    left: 2px; top: 3px; width: 12px; height: 9px;
-    background: linear-gradient(#4b9aff70, #4578ff70 3px, #3c9cff70);
-    clip-path: polygon(6px .5px, 12px 7px, 12px 9px, 0 9px, 0 7px);
-}
-.comm_scroll[data-part="3"]:hover:not(:active)::before {
-    left: 2px; top: 5px; width: 13px; height: 11px; background: #001e8247;
-    clip-path: polygon(0 0, 100% 0, 12px 4px, 6.5px 10.5px, 0 3px);
-}
-.comm_scroll[data-part="3"]:hover:not(:active)::after {
-    left: 2px; top: 6px; width: 12px; height: 8px;
-    background: linear-gradient(#3299ff72 1.5px, #3173ff73 1px, #3797ff7f);
-    clip-path: polygon(0 0, 100% 0, 6px 8px);
-}
 
 /* The thumb: light upper edge, gloss down to the middle */
-.comm_scroll:is([data-part="8"], [data-part="9"], [data-part="10"], [data-part="11"]) {
-    box-sizing: border-box; border: 1px solid #012e7b94; border-left-color: #002a7294;
-    border-right-color: #002a7294;
-    background:
-        linear-gradient(#a6caee 1px, #0552e4 1px 2px, #0568e5 4px, #1b6ee7 7px, #2372e9 8px, #4b83ec 13px, #5695ee) padding-box;
-}
-.comm_scroll:is([data-part="8"], [data-part="9"], [data-part="10"], [data-part="11"])::before {
-    inset: 2px 1px 0;
-    background:
-        linear-gradient(#447deb 1px, #467dec 2.5px, #4e80ed 4.5px, #1b58e6 5px, #2b60e9 7.5px, #436dec 10.5px, #5688ee);
-}
-.comm_scroll[data-part="2"]:hover:not(:active) {
-    background-image:
-        linear-gradient(#b8d7f3 1px, #0664ea 1px 2px, #067ceb 4px, #1882ee 7px, #2c87ee 8px, #5c98f1 13px, #68a9f2);
-}
-.comm_scroll[data-part="2"]:hover:not(:active)::before {
-    background:
-        linear-gradient(#5492f0 1px, #5692f1 2.5px, #5f95f1 4.5px, #226bec 5px, #3574ee 7.5px, #5282f1 10.5px, #689df2);
-}

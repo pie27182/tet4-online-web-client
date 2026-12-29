@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Makes the fonts of drawn words with just the letters that site/words.js and tips.js need.
+"""Makes the font of the smallest words with just the letters that site/words.js and tips.js need.
 
     python3 -m pip install fonttools brotli
-    python3 look/font.py FOLDER     # with Galmuri7.ttf, Galmuri9.ttf, Galmuri14.ttf and NotoSansKR.ttf
+    python3 look/font.py FOLDER     # with Galmuri7.ttf
 
-Galmuri comes from npm (galmuri), Noto Sans KR, the variable one, from fonts.google.com. Run it again when
-the words have got a letter that no other word has. Galmuri11 is there as a whole, for names and chat.
+Galmuri comes from npm (galmuri). Run it again when tiny words have got a letter that no other word has.
+The other sizes are there as a whole, for names and chat.
 """
 import re
 import sys
@@ -16,7 +16,7 @@ from fontTools.ttLib import TTFont
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 ALWAYS = "".join(map(chr, range(32, 127))) + "®©™·…×→"
-FONTS = {"Tiny": "Galmuri7", "Small": "Galmuri9", "Big": "Galmuri14", "Caption": "NotoSansKR"}
+FONTS = {"Tiny": "Galmuri7"}
 
 
 def main() -> None:

@@ -32,20 +32,11 @@
 .btn_self:hover:not(:disabled) .r1-face { background: linear-gradient(#468fd2 22px, #4a92d3 22px, #8cc4d8 38px); }
 
 /* 팀 고르기: team letters, a sunk box under the mouse */
-.tet_btn_personal:hover, .tet_btn_a:hover, .tet_btn_b:hover, .tet_btn_c:hover { background: #04265e33; box-shadow: inset 0 0 0 1px #d8f4f48c, inset 0 0 4px #031c4650; }
-.tet_btn_personal:active, .tet_btn_a:active, .tet_btn_b:active, .tet_btn_c:active { box-shadow: inset 0 0 0 1px #ffffff30, inset 0 0 4px #031c4650; }
-.tet_btn_personal span, .tet_btn_a span, .tet_btn_b span, .tet_btn_c span { color: #4be4ff; }
-.tet_btn_a span { color: #82b42a; }
-.tet_btn_b span { color: #e6c83e; }
-.tet_btn_c span { color: #b45ae6; }
+.tet_btn_personal:hover { background: #04265e33; box-shadow: inset 0 0 0 1px #d8f4f48c, inset 0 0 4px #031c4650; }
+.tet_btn_personal:active { box-shadow: inset 0 0 0 1px #ffffff30, inset 0 0 4px #031c4650; }
+.tet_btn_personal span { color: #4be4ff; }
 .tet_btn_personal:disabled span { color: #389fcc; }
-.tet_btn_a:disabled span { color: #6d8c4a; }
-.tet_btn_b:disabled span { color: #b4a35c; }
-.tet_btn_c:disabled span { color: #7b6aa6; }
 .tet_btn_personal:hover span { color: #4be4ff; }
-.tet_btn_a:hover span { color: #a0e030; }
-.tet_btn_b:hover span { color: #fff336; }
-.tet_btn_c:hover span { color: #ff52ff; }
 
 /* 창의 탭: the blue tabs of a window, the upper half glossy */
 .tap_keysetting, .tap_map, .tap_myinfor, .tap_option, .tap_tip { background: linear-gradient(#00000000 1px, #102c76 1px 2px, #5478b8 2px 3px, #3b65b4 0px 13px, #2a57ac 13px, #2a58af 28.5px, #3e68b2 29px 30px, #15357f 30px 31px, #2b509a 30.5px); }
@@ -61,26 +52,26 @@
 .tap_keysetting.checked:disabled span, .tap_map.checked:disabled span, .tap_myinfor.checked:disabled span, .tap_option.checked:disabled span, .tap_tip.checked:disabled span { color: #ffffff; }
 
 /* 창 단추: the pale window buttons */
-.btnclose, .btnmaximize, .btnminimize, .mainframewindowbtn, .btnaccuse, .btnsoundoff, .btnsoundon { box-shadow: inset 1px 0 #00000126, inset -1px 0 #00000126; }
-.btnclose::before, .btnmaximize::before, .btnminimize::before, .mainframewindowbtn::before, .btnaccuse::before, .btnsoundoff::before, .btnsoundon::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#00000126 1px, #c2cde464 1px 2px, #91a6d356 2px 3px, #879ecf53 3px 13px, #8ca6d653 17px, #8da7d853 20px, #00000126 20px); }
-.btnclose:hover::before, .btnmaximize:hover::before, .btnminimize:hover::before, .mainframewindowbtn:hover::before, .btnaccuse:hover::before, .btnsoundoff:hover::before, .btnsoundon:hover::before { background: linear-gradient(#00000126 1px, #c5d1f06f 1px 2px, #9fb3e867 2px 3px, #97ade765 3px 13px, #99b1eb65 18px, #98b1e964 20px, #00000126 20px); }
-.btnclose:disabled, .btnmaximize:disabled, .btnminimize:disabled, .mainframewindowbtn:disabled, .btnaccuse:disabled, .btnsoundoff:disabled, .btnsoundon:disabled { opacity: .4; }
-.btnclose span, .btnmaximize span, .btnminimize span, .mainframewindowbtn span, .btnaccuse span, .btnsoundoff span, .btnsoundon span { color: #7b9bdc; }
-.btnclose:hover span, .btnmaximize:hover span, .btnminimize:hover span, .mainframewindowbtn:hover span, .btnaccuse:hover span, .btnsoundoff:hover span, .btnsoundon:hover span { color: #a2bdff; }
-.btnclose:active span, .btnmaximize:active span, .btnminimize:active span, .mainframewindowbtn:active span, .btnaccuse:active span, .btnsoundoff:active span, .btnsoundon:active span { translate: 0 1px; }
+.btnaccuse { box-shadow: inset 1px 0 #00000126, inset -1px 0 #00000126; }
+.btnaccuse::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#00000126 1px, #c2cde464 1px 2px, #91a6d356 2px 3px, #879ecf53 3px 13px, #8ca6d653 17px, #8da7d853 20px, #00000126 20px); }
+.btnaccuse:hover::before { background: linear-gradient(#00000126 1px, #c5d1f06f 1px 2px, #9fb3e867 2px 3px, #97ade765 3px 13px, #99b1eb65 18px, #98b1e964 20px, #00000126 20px); }
+.btnaccuse:disabled { opacity: .4; }
+.btnaccuse span { color: #7b9bdc; }
+.btnaccuse:hover span { color: #a2bdff; }
+.btnaccuse:active span { translate: 0 1px; }
 /* TP, 해피큐브: the dark ones */
-.btnquehc, .btnquetp { box-shadow: inset 1px 0 #01123855, inset -1px 0 #01123855; }
-.btnquehc::before, .btnquetp::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#01123855 1px, #367c933b 1px 2px, #213d392a 2px 3px, #1f332c29 3px 13px, #304f4529 17px, #3a655d2a 19px, #4795a83b 19px 20px, #01123855 20px); }
-.btnquehc:hover::before, .btnquetp:hover::before { background: linear-gradient(#01123864 1px, #1a455759 1px 2px, #060c0d54 2px 3px, #04070654 3px 13px, #080d0b54 18px, #1d4b5c59 19px 20px, #01123864 20px); }
-.btnquehc span, .btnquetp span { color: #7b9bdc; }
-.btnquehc:disabled span, .btnquetp:disabled span { color: #6a90ac; }
-.btnquehc:active span, .btnquetp:active span { translate: 0 1px; }
+.btnquehc { box-shadow: inset 1px 0 #01123855, inset -1px 0 #01123855; }
+.btnquehc::before { inset: 0 1px; border-radius: 3px; background: linear-gradient(#01123855 1px, #367c933b 1px 2px, #213d392a 2px 3px, #1f332c29 3px 13px, #304f4529 17px, #3a655d2a 19px, #4795a83b 19px 20px, #01123855 20px); }
+.btnquehc:hover::before { background: linear-gradient(#01123864 1px, #1a455759 1px 2px, #060c0d54 2px 3px, #04070654 3px 13px, #080d0b54 18px, #1d4b5c59 19px 20px, #01123864 20px); }
+.btnquehc span { color: #7b9bdc; }
+.btnquehc:disabled span { color: #6a90ac; }
+.btnquehc:active span { translate: 0 1px; }
 /* 위의 작은 단추: icon and words on nothing, a box under the mouse */
-.tet_topbtn__:hover::before, .tet_topbtn_alarm:hover::before, .tet_topbtn_capture:hover::before, .tet_topbtn_max:hover::before, .tet_topbtn_mix:hover::before, .tet_topbtn_option:hover::before { inset: 0 1px 1px 0; border: 1px solid #7fd0ff55; background: radial-gradient(closest-side, #00000038, #0000000a); }
-.tet_topbtn__ span, .tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_max span, .tet_topbtn_mix span, .tet_topbtn_option span { color: #4f9bf8; }
-.tet_topbtn__:hover span, .tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_max:hover span, .tet_topbtn_mix:hover span, .tet_topbtn_option:hover span { color: #ffffff; }
-.tet_topbtn__:disabled span, .tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_max:disabled span, .tet_topbtn_mix:disabled span, .tet_topbtn_option:disabled span { color: #1d4484; }
-.tet_topbtn__:active span, .tet_topbtn_alarm:active span, .tet_topbtn_capture:active span, .tet_topbtn_max:active span, .tet_topbtn_mix:active span, .tet_topbtn_option:active span { translate: 1px 1px; }
+.tet_topbtn_alarm:hover::before, .tet_topbtn_capture:hover::before, .tet_topbtn_option:hover::before { inset: 0 1px 1px 0; border: 1px solid #7fd0ff55; background: radial-gradient(closest-side, #00000038, #0000000a); }
+.tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_option span { color: #4f9bf8; }
+.tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_option:hover span { color: #ffffff; }
+.tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_option:disabled span { color: #1d4484; }
+.tet_topbtn_alarm:active span, .tet_topbtn_capture:active span, .tet_topbtn_option:active span { translate: 1px 1px; }
 /* 신호: signs drawn in the colour of their words */
 span.r1-cross { width: 11px; height: 11px; background: currentColor; clip-path: polygon(0 18%, 18% 0, 50% 31%, 82% 0, 100% 18%, 69% 50%, 100% 82%, 82% 100%, 50% 69%, 18% 100%, 0 82%, 31% 50%); }
 span.r1-bar { width: 11px; height: 2.5px; background: currentColor; }
@@ -89,45 +80,13 @@ span.r1-two { width: 10px; height: 10px; }
 span.r1-two::before, span.r1-two::after { content: ""; position: absolute; width: 4px; height: 3px; border: solid currentColor; border-width: 2px 1px 1px; }
 span.r1-two::before { left: 4px; top: 0; }
 span.r1-two::after { left: 0; top: 4px; }
-span.r1-doc { width: 11px; height: 12px; background: currentColor; clip-path: path("M2 0H11V10H12V12H0V10H1V1ZM3 2V4H5V2ZM3 5V7H5V5ZM3 8V9H5V8Z"); }
-span.r1-cam { width: 13px; height: 10px; background: currentColor; clip-path: path(evenodd, "M0 2H3L4 0H9L10 2H13V10H0ZM6.5 3A3 3 0 1 0 6.6 3ZM6.5 5A1 1 0 1 1 6.4 5Z"); }
-span.r1-tool { width: 9px; height: 11px; background: currentColor; clip-path: path("M0 0H3V3H6V0H9V4L6 6V11H3V6L0 4Z"); }
 span.r1-help { width: 12px; height: 13px; border-radius: 2px; background: #14285c; text-align: center; color: #7b9bdc; }
-span.r1-off, span.r1-on { width: 16px; height: 12px; }
-span.r1-off::before, span.r1-on::before { content: ""; position: absolute; left: 0; top: 0; width: 7px; height: 12px; background: currentColor; clip-path: polygon(0 30%, 40% 30%, 100% 0, 100% 100%, 40% 70%, 0 70%); }
-span.r1-off::after { content: ""; position: absolute; left: 8px; top: 2px; width: 4px; height: 4px; border: 2px solid; border-radius: 50%; background: linear-gradient(135deg, #0000 40%, currentColor 40% 60%, #0000 60%); }
-span.r1-on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 8px; height: 8px; border: 2px double; border-color: #0000 currentColor #0000 #0000; border-radius: 50%; box-shadow: 3px 0 0 -1px #0000; }
 
 /* 닫기 x: the little close boxes */
-.btn_pop_x, .btn_numkey_x { border-radius: 3px; background: #34455680; box-shadow: inset 0 0 0 1px #00000050; }
-.btn_pop_x span, .btn_numkey_x span { width: 13px; height: 13px; background: #0e1217d0; clip-path: polygon(0 20%, 20% 0, 50% 28%, 80% 0, 100% 20%, 72% 50%, 100% 80%, 80% 100%, 50% 72%, 20% 100%, 0 80%, 28% 50%); }
-.btn_pop_x span::after, .btn_numkey_x span::after { content: ""; position: absolute; inset: 1.5px; background: #b4bac6; clip-path: inherit; }
-.btn_pop_x:hover span::after { background: #fff; }
-.btn_numkey_x:hover span::after { background: #d4fa3c; }
-.btn_pop_x:disabled span, .btn_numkey_x:disabled span { background: #2b3a4a; }
-.btn_pop_x:disabled span::after, .btn_numkey_x:disabled span::after { background: #57677d; }
-.btn_pop_x:active span, .btn_numkey_x:active span { translate: 0 1px; }
 
 /* 팁 넘기기: green arrows on a blue square */
-.tip_btnl, .tip_btnr { background: linear-gradient(to right, #1a4296 1px, #2250b3 1px 18px, #1a4296 18px); box-shadow: inset 0 1px #1b4297, inset 0 -1px #1b4297; }
-.tip_btnl:hover, .tip_btnr:hover { background: #1f55b3; }
-.tip_btnl span, .tip_btnr span { width: 9px; height: 13px; background: #164099; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
-.tip_btnl span::after, .tip_btnr span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 6px; height: 9px; background: linear-gradient(to right, #c0dcbe, #aedc8d 40%); clip-path: inherit; }
-.tip_btnr span { scale: -1 1; transform-origin: 50% 50%; }
-.tip_btnl:hover span::after, .tip_btnr:hover span::after { background: #9dfa30; }
-.tip_btnl:active span, .tip_btnr:active span { translate: 0 1px; }
-.tip_btnl:disabled span::after, .tip_btnr:disabled span::after { background: #3a68b8; }
 
 /* 맵 넘기기: big blue arrows with a green heart */
-.mapselect_btn_01 span, .mapselect_btn_02 span { width: 16px; height: 25px; background: #16164a; clip-path: polygon(100% 0, 100% 100%, 82% 100%, 0 58%, 0 42%, 82% 0); }
-.mapselect_btn_01 span::before, .mapselect_btn_02 span::before { content: ""; position: absolute; inset: 1px; background: linear-gradient(to right, #1f80b1, #116da5 50%, #11679e); clip-path: inherit; }
-.mapselect_btn_01 span::after, .mapselect_btn_02 span::after { content: ""; position: absolute; left: 5px; top: 7px; width: 7px; height: 12px; background: #9ace7b; clip-path: polygon(100% 0, 100% 100%, 0 55%, 0 45%); }
-.mapselect_btn_02 span { scale: -1 1; transform-origin: 50% 50%; }
-.mapselect_btn_01::before, .mapselect_btn_02::before { left: 1px; top: 1px; width: 23px; height: 32px; background: radial-gradient(closest-side, #25004088 40%, #25004000); }
-.mapselect_btn_01:hover span::before, .mapselect_btn_02:hover span::before { background: #17b2cf; }
-.mapselect_btn_01:hover span::after, .mapselect_btn_02:hover span::after { background: #90f33f; }
-.mapselect_btn_01:disabled span::after, .mapselect_btn_02:disabled span::after { background: #6a8a8a; }
-.mapselect_btn_01:active span, .mapselect_btn_02:active span { translate: 0 1px; }
 
 /* 초대하기: invite, glossy blue */
 .btn_invite { border-radius: 5px; background: linear-gradient(#152556cc 1px, #044e9acc 1px 2px, #4186cdd6 2px, #3f82c8d7 6px, #366ca9de 13px, #396090e0 16px, #0c4a91d7 16px, #0467bbcf 20px, #01a1e7cc 27px, #0089c1cc 28px 29px, #152556cc 29px); box-shadow: inset 1px 0 #152556cc, inset -1px 0 #152556cc, inset 2px 0 #044e9a99, inset -2px 0 #044e9a99; }
@@ -143,14 +102,7 @@ span.r1-on::after { content: ""; position: absolute; left: 4px; top: 1px; width:
 .btn_nick_option:active { background: linear-gradient(#002a58 1px, #e2e443 1px 2px, #586601 2px, #747e00 8px, #7d8500 11px, #c4c503 16px, #dee036 19px 20px, #002a58 20px); }
 .btn_nick_option span { color: #ffffff; }
 .btn_nick_option:disabled span { color: #2464a5; }
-.btn_nick_option span.r1-swap { width: 7px; height: 7px; border: 3px solid; border-color: #a4c50b #0000 #0000 #a4c50b; border-radius: 50%; }
-.btn_nick_option span.r1-swap::after { content: ""; position: absolute; left: 0; top: -1px; width: 7px; height: 7px; border: 3px solid; border-color: #0000 #3bb3df #3bb3df #0000; border-radius: 50%; }
-.btn_nick_option:disabled span.r1-swap, .btn_nick_option:disabled span.r1-swap::after { opacity: .35; }
 
 /* 길드홈: a little flag */
-.btnguildhome span { width: 1px; height: 13px; background: #abb0b9; }
-.btnguildhome span::after { content: ""; position: absolute; left: 1px; top: 0; width: 14px; height: 11px; background: linear-gradient(to right, #ffd878, #ff9a10 40%, #a86a20); clip-path: polygon(0 5%, 45% 25%, 100% 20%, 55% 65%, 30% 70%, 0 100%); }
-.btnguildhome:hover span::after { background: linear-gradient(to right, #fff078, #ffc400 40%, #b89820); }
-.btnguildhome:disabled span::after { background: #8890a0; }
 .btn_invite:disabled span { color: #4a78c8; }
-.btnquehc:disabled::before, .btnquetp:disabled::before { opacity: .35; }
+.btnquehc:disabled::before { opacity: .35; }

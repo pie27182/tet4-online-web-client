@@ -171,31 +171,8 @@
 }
 
 /* The x of a window: a pale see-through square */
-.popup_btn_x {
-    border: 1px solid #00000027; border-radius: 3.5px; background: #d2d2d280 padding-box;
-}
-.popup_btn_x:hover:not(:active) { border-color: #0000003e; background-color: #d2d2d2cc; }
 
 /* The x of a popup: a light frame */
-.btnpop_comexit { border: 1px solid #efefef; }
-.btnpop_comexit:disabled { border-color: #efefef80; }
-.popup_btn_x .cross, .btnpop_comexit .cross {
-    width: 9px; height: 9px; color: #3c3c3cf2; filter: drop-shadow(0 0 1px #f3f3f381);
-}
-.popup_btn_x .cross::before, .btnpop_comexit .cross::before {
-    content: ""; position: absolute; inset: 0; background: currentColor;
-    clip-path:
-        polygon(0 0, 2px 0, 4.5px 3px, 7px 0, 9px 0, 9px 2px, 6px 4.5px, 9px 7px, 9px 9px, 7px 9px, 4.5px 6px, 2px 9px, 0 9px, 0 7px, 3px 4.5px, 0 2px);
-}
-.popup_btn_x:disabled .cross { color: #6a6a6ab0; }
-.btnpop_comexit .cross { color: #fffc; filter: none; }
-.btnpop_comexit:disabled .cross { color: #fff6; }
-.btnpop_comexit:hover .cross {
-    color: #647fe4;
-    filter:
-        drop-shadow(1px 0 #fff9) drop-shadow(-1px 0 #fff9) drop-shadow(0 1px #fff9) drop-shadow(0 -1px #fff9);
-}
-.popup_btn_x:active span, .btnpop_comexit:active span { translate: 0 1px; }
 
 /* 사용가능확인: navy rim, a soft halo around it */
 .btn_nick_nameok::before {
@@ -247,8 +224,7 @@
 .btn_nick_gamestart:disabled::after { background: #d7d7d7; }
 
 /* The signs of wider elements stand in the upper left corner */
-.btnradio::before, .btncheckbox::before, .btncheckbox::after, .common_check::before,
-.btnnotopentoday::before, .btnnotopentoday::after, .btnnotopen3days::before,
+.btnradio::before, .btnnotopen3days::before,
 .btnnotopen3days::after {
     left: 0; top: 0;
 }
@@ -266,55 +242,16 @@
 .btnradio:disabled { opacity: .5; }
 
 /* Check box of the options: blue frame, orange glow under the mouse, darker when pressed */
-.btncheckbox::before {
-    width: 13px; height: 13px; border: 1px solid #32639a; border-radius: 1px;
-    background: linear-gradient(#e1e1e1 .5px, #e3e3e3 1.5px, #f7f7f7 9.5px, #fefefe 12.5px);
-}
-.btncheckbox:hover:not(:active)::before {
-    background:
-        linear-gradient(#f7d4b1, #f7d4b100 1.5px, #fad09d00 9.5px, #fad09d 11px, #f7a340 12.5px),
-        linear-gradient(to right, #f7ae55, #f6dfc3 2.5px, #f6dfc300 3px, #ebdcc800 10px, #ebdcc8 10px, #f69323),
-        linear-gradient(#fadcb8 1.5px, #ecebe9 3.5px, #f7f7f7 10px);
-}
-.btncheckbox:active::before {
-    background:
-        linear-gradient(#b7b7b7 .5px, #bababa 2px, #d7d7d7 6.5px, #dedede 7.5px, #f7f7f7 11px, #fcfcfc 12.5px);
-}
-.btncheckbox.checked::after {
-    width: 15px; height: 15px; background: #21a121;
-    clip-path:
-        polygon(11px 4px, 12px 4px, 12px 7px, 11px 7px, 11px 8px, 10px 8px, 10px 9px, 9px 9px, 9px 10px, 8px 10px, 8px 11px, 7px 11px, 7px 12px, 6px 12px, 6px 11px, 5px 11px, 5px 10px, 4px 10px, 4px 9px, 3px 9px, 3px 6px, 4px 6px, 4px 7px, 5px 7px, 5px 8px, 6px 8px, 6px 9px, 7px 9px, 7px 8px, 8px 8px, 8px 7px, 9px 7px, 9px 6px, 10px 6px, 10px 5px, 11px 5px);
-}
-.btncheckbox:disabled { opacity: .5; }
 
 /* Small check box of the lists: the tick is a sign, dark around and blue-grey inside */
-.common_check::before {
-    width: 9px; height: 9px; border: 1px solid #b0b0b0;
-    background: linear-gradient(#fff 7px, #f7f7f7 7px);
-}
-.common_check:disabled::before { border-color: #d7d7d7; background: #ececec; }
-.common_check .tick {
-    display: none; width: 10px; height: 8px; background: #2f2f2f;
-    clip-path:
-        polygon(7px 0, 9px 0, 9px 1px, 10px 1px, 10px 3px, 9px 3px, 9px 4px, 8px 4px, 8px 5px, 7px 5px, 7px 6px, 6px 6px, 6px 7px, 5px 7px, 5px 8px, 3px 8px, 3px 7px, 2px 7px, 2px 6px, 1px 6px, 1px 5px, 0 5px, 0 3px, 1px 3px, 1px 2px, 3px 2px, 3px 3px, 5px 3px, 5px 2px, 6px 2px, 6px 1px, 7px 1px);
-}
-.common_check .tick::before {
-    content: ""; position: absolute; inset: 0;
-    background:
-        linear-gradient(#395b6b 2px, #4b6a79 2px 3px, #67818d 3px 4px, #849aa4 4px 5px, #9fb0b9 5px 6px, #b1bfc7 6px);
-    clip-path:
-        polygon(7px 1px, 9px 1px, 9px 3px, 8px 3px, 8px 4px, 7px 4px, 7px 5px, 6px 5px, 6px 6px, 5px 6px, 5px 7px, 3px 7px, 3px 6px, 2px 6px, 2px 5px, 1px 5px, 1px 3px, 3px 3px, 3px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px);
-}
-.common_check.checked .tick { display: block; }
-.common_check:disabled .tick { filter: opacity(.4); }
 
 /* "do not open again": a grey-framed box with a green tick; the 3 days one has its words beside
    it */
-.btnnotopentoday::before, .btnnotopen3days::before {
+.btnnotopen3days::before {
     width: 11px; height: 11px; border: 1px solid #898989; border-radius: 1px;
     background: linear-gradient(#e1e1e1 .5px, #e3e3e3 1.5px, #fdfdfd 10.5px);
 }
-.btnnotopentoday.checked::after, .btnnotopen3days.checked::after {
+.btnnotopen3days.checked::after {
     width: 13px; height: 13px; background: #21a121;
     clip-path:
         polygon(9px 3px, 10px 3px, 10px 6px, 9px 6px, 9px 7px, 8px 7px, 8px 8px, 7px 8px, 7px 9px, 6px 9px, 6px 10px, 5px 10px, 5px 9px, 4px 9px, 4px 8px, 3px 8px, 3px 5px, 4px 5px, 4px 6px, 5px 6px, 5px 7px, 6px 7px, 6px 6px, 7px 6px, 7px 5px, 8px 5px, 8px 4px, 9px 4px);
@@ -338,8 +275,6 @@
 :active:is(.btnconfirm, .btncancel, .btnpopupclose, .btnappgame, .btnaddfriend, .btnreceipt, .btnaccept, .btndeny, .btninvite, .btnrenew, .popup_btn_yes, .popup_btn_no, .popup_btn_nameok, .btnroomout_accept, .btnroomout_decline, .btnroomout_cancel, .btnbuyemnm, .btnbuyemblem, .btnbuyname, .btndetailitem, .btngostore, .btnviewmission, .splash_dlgbtn, .btnpopupholdclose, .btnconfirmblack, .btnviewdetail, .btnexile, .btnregisterr, .btnregisterw, .btn_nick_nameok) span {
     translate: 0 1px;
 }
-.btnrenew .play { scale: 1 1; width: 6px; height: 9px; color: #999; background: none; }
-.btnrenew .play::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .btnconfirmblack span { color: #e8eaf9;
 }
 .btnviewdetail span { color: #ffffff;
