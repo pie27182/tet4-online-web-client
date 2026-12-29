@@ -1,5 +1,7 @@
 // The fan patch uses the old speed button for watching. Only the server changes the seats.
 
+import { HAPPY_CELL, HAPPY_FACE } from "./rules.js";
+
 const RETRY = 3000;
 const [OWN, SEND_BOARD, WAITING, START_AGAIN, WATCHING, NEW_ROOM, BUTTON, ACK] =
     [2, 3, 4, 5, 6, 7, 8, 9];
@@ -72,6 +74,15 @@ export class Watch {
 }
 
 /** A player's state and field, for the one in the seat `to`. */
+const plain = (cells) => {
+    if (!cells.some((cell) => cell === HAPPY_CELL || cell === HAPPY_FACE)) return cells;
+    const copy = Uint8Array.from(cells);
+    for (let at = 0; at < copy.length; at++) {
+        if (copy[at] === HAPPY_CELL || copy[at] === HAPPY_FACE) copy[at] = 3;
+    }
+    return copy;
+};
+
 export function snapshot(member, to, playing, inGame) {
     const { field, team, rank = 255, lines, combo = 0, items = [] } = member;
     const slots = new Uint8Array(12);
@@ -80,8 +91,8 @@ export function snapshot(member, to, playing, inGame) {
     return {
         _1: Number(playing), _2: Number(inGame), _3: team, _4: list.length, to,
         _6: slots,                          // the twelve item slots
-        _7: playing ? field.cells.subarray(200) : new Uint8Array(200),
-        _8: playing ? field.cells.subarray(0, 200) : new Uint8Array(200),
+        _7: playing ? plain(field.cells.subarray(200)) : new Uint8Array(200),
+        _8: playing ? plain(field.cells.subarray(0, 200)) : new Uint8Array(200),
         _11: rank, _12: lines, _13: combo,
     };
 }

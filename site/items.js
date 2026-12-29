@@ -459,7 +459,10 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
     if (rule === 3) return pool[Math.floor(rng() * pool.length)].seat;
     let best = null, bestHeight = rule === 1 ? Infinity : -Infinity;
     for (const member of pool) {
-        const height = stackHeight(member.field ?? new Field());
+        let height = stackHeight(member.field ?? new Field());
+        // Team supportive rule 2 gives the user's own stack a 4 row bonus (0x4e4400).
+        if (teamMode && rule === 2 && ITEM_RULES[item][0] === 1 && item !== 12 &&
+            member.seat === me.seat) height += 4;
         const tie = rng() < 0.5 ? 1 : 0;
         if (rule === 1 ? height < bestHeight + tie : height > bestHeight - tie) {
             best = member;
@@ -488,10 +491,10 @@ export function useTargets(item, target, me, members, teamMode = false) {
     if (TRIPLE_EXCLUDES.has(item)) return list;
     const others = [];
     for (const member of Object.values(members)) {
-        if (!member || !member.playing || member.seat === me.seat || member.seat === target) continue;
+        if (!member || !member.playing || member.seat === target) continue;
         if (teamMode) {
             if (member.team === targetMember.team) others.push(member.seat);
-        } else others.push(member.seat);
+        } else if (member.seat !== me.seat) others.push(member.seat);
     }
     return [...others, target];
 }

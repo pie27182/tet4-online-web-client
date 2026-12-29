@@ -1,6 +1,7 @@
 // A room: its players and their fields, the chat, and the games that are played there. Each
 // player's client plays that player's own game and tells the others what happens in it.
 
+import { Animation } from "./animation.js";
 import { canvasOf, drawBlock } from "./blocks.js";
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
@@ -22,7 +23,7 @@ import {
     itemLevel,
 } from "./items.js";
 import { NEXT, Play } from "./play.js";
-import { COLUMNS, HIDDEN as HIDDEN_ROWS, ROWS, Field, NOTHING, Piece, TON10, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.js";
+import { COLUMNS, HAPPY_CELL, HAPPY_FACE, HIDDEN as HIDDEN_ROWS, ROWS, Field, NOTHING, Piece, TON10, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
 import { Tips } from "./tips.js";
@@ -51,7 +52,17 @@ const CLEARED = {                           // and those of cleared lines, with 
     9: [5235, "b2bTdouble"], 10: [5236, "b2bTtriple"], 11: [4906, "Tspin"],
     12: [4906, "Tspin"], 13: [5231, "Tsingle"], 14: [5234, "b2bTsingle"],
 };
+// In Race and Survival the clear sounds with a "big" clear are the FX versions (0x4e1fd0).
+const CLEARED_FX = {
+    3: "tetris_FX", 4: "b2btetris_FX", 5: "Tsingle_FX", 6: "Tdouble_FX", 7: "Ttriple_FX",
+    8: "b2bTsingle_FX", 9: "b2bTdouble_FX", 10: "b2bTtriple_FX", 11: "Tspin_FX",
+    12: "Tspin_FX", 13: "Tsingle_FX", 14: "b2bTsingle_FX",
+};
 const [GARBAGE_TEXT, COMBO_TEXT, BY_COMBO] = [5705, 5101, 0x80];
+const HAPPY_OMINO = 3;                      // the O colour under a Happy Cube's face
+const isHappyMark = (cell) => cell === HAPPY_CELL || cell === HAPPY_FACE;
+const plainCells = (cells) => Array.from(cells,
+    (cell) => isHappyMark(cell) ? HAPPY_OMINO : cell);
 
 export class Room {
     /** `seats`: how many players' fields the layout has. */
@@ -172,6 +183,9 @@ export class Room {
             },
             Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
             Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
+            Room_OrderTypeMissionCompleteTetrisToC: ({ text } = {}) => {
+                if (text) this.window("system_textwnd").add(text, 1);
+            },
             Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
                 const own = items.find(({ member: name }) => name === this.lobby.name);
                 if (!own) return;
@@ -185,7 +199,7 @@ export class Room {
                 if (seat === this.seat) return;
                 const who = member(seat);
                 if (!who) return;
-                applyItemGet(who, item, turns, MOST_ITEMS);
+                applyItemGet(who, item, turns, this.itemLimit(who));
                 this.updateItemVisuals(who);
             },
             Room_OrderTypeItemRemoveTetris: ({ seat, _1: turns = 0 }) => {
@@ -231,12 +245,12 @@ export class Room {
                 board.draw(field);
                 this.markLanded(message.seat);
             }),
-            Room_OrderTypeCheckCollapseTetris: others((who, { _1: kind }) => {
+            Room_OrderTypeCheckCollapseTetris: others((who, { _2: kind }) => {
                 const rows = who.field.fullRows();
                 let targets = 0;
                 if (this.modeLetter === "R") {
                     for (const row of rows) {
-                        if (row < 0 || row >= ROWS) continue;
+                        if (row < -HIDDEN_ROWS || row >= ROWS) continue;
                         for (let column = 0; column < 10; column++) {
                             if (isTargetCell(who.field.at(column, row))) targets++;
                         }
@@ -256,6 +270,10 @@ export class Room {
                         }
                     }
                     if (who.cleared !== undefined) who.cleared += targets;
+                    this.drawRace();
+                }
+                if (this.modeLetter === "R" && this.race && rows.length) {
+                    this.updateRaceRanks();
                     this.drawRace();
                 }
             }),
@@ -337,7 +355,7 @@ export class Room {
             who.board.items.random.element.hidden = true;
             who.board.draw(who.field);
             if (this.withItems && items) {
-                const count = Math.min(itemCount ?? items.length, MOST_ITEMS);
+                const count = Math.min(itemCount ?? items.length, this.itemLimit(who));
                 who.items = Array.from(items).slice(0, count);
                 who.turns = 0;
                 this.updateItemVisuals(who);
@@ -648,6 +666,7 @@ export class Room {
             this.race = null;
             const bar = this.screen.items.progressive_R_guage;
             if (bar) bar.element.style.height = "0px";
+            this.hideRaceMarkers();
         }
         this.drawButtons();
         this.drawNumbers();
@@ -935,8 +954,17 @@ export class Room {
         const useful = this.lobby.day, mode = this.modeLetter;
         this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);
+        const emblem = this.lobby.ownProfile?.emblem ??
+            this.lobby.members.get(this.lobby.name)?.emblem;
+        // 0x4c49d0: no Happy Cube in the practice arena (k23e 01D0A) or Single Mode (Z).
+        this.happyActive = !practice && !this.practising && mode !== "Z" &&
+            this.lobby.subId !== "01D0A" &&
+            Math.random() < (emblem === "T20041" ? 0.05 : 0.04);
+        this.happyGroup = null;
+        this.mainLevel = 0;
         this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold),
-                             { types: mode === "H" ? 11 : 7, items: this.withItems });
+                             { types: mode === "H" ? 11 : 7, items: this.withItems,
+                               happy: this.happyActive });
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;
@@ -947,7 +975,6 @@ export class Room {
         if (practice) this.initPracticeMode(practice);
         if (mode === "S") this.showSurvivalTimer(true);
         if (mode === "H") this.updatePaintingUI();
-        if (mode === "R" && !practice) this.sendGage();
         if (mode === "R" && practice) this.drawRace();
         this.drawHold();
         this.drawNumbers();
@@ -995,9 +1022,6 @@ export class Room {
         this.keys.update(time);
         if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
         if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
-        if (this.modeLetter === "R" && this.race) {
-            if (this.practising && this.time >= 180000) this.finish();
-        }
         this.drawTime();
     }
 
@@ -1020,6 +1044,7 @@ export class Room {
             moved: () => this.drawPiece(),
             next: () => this.drawNext(),
             held: () => this.drawHold(),
+            softDrop: (rows) => this.softDropped(rows),
             landed: (piece, landing) => this.landed(me, piece, landing),
             stuck: (piece) => {
                 if (piece) this.report("Room_OrderTypePolyMinoPutPieceTetris", wire(piece));
@@ -1028,15 +1053,18 @@ export class Room {
         };
     }
 
-    landed({ board }, piece, { rows, lines, spin, combo, kind, ton10 }) {
+    softDropped() {}                // Single Mode adds one point per row
+
+    landed({ board }, piece, { rows, hardRows = rows, lines, spin, combo, kind, ton10 }) {
         const { field } = this.play, mode = this.modeLetter;
         const me = this.me;
-        let raceBlocks = 0;
+        let raceTargets = null;
         if (mode === "R" && lines.length) {
+            raceTargets = [];
             for (const row of lines) {
-                if (row < 0 || row >= ROWS) continue;
+                if (row < -HIDDEN_ROWS || row >= ROWS) continue;
                 for (let column = 0; column < 10; column++) {
-                    if (isTargetCell(field.at(column, row))) raceBlocks++;
+                    if (isTargetCell(field.at(column, row))) raceTargets.push([column, row]);
                 }
             }
         }
@@ -1048,6 +1076,7 @@ export class Room {
             this.report("Room_OrderTypeTon10Tetris",
                         { _1: piece.left >>> 0, _2: piece.top >>> 0 });
             tenTons(field, piece.left, piece.top);
+            this.settleHappyGroup(false);
             board.draw(field);
             sound("tt3ton10drop");
             this.warn();
@@ -1067,8 +1096,9 @@ export class Room {
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
         board.showLanded(piece, rows);
         sound(rows ? "harddrop" : "lockdown");
+        if (piece.happy) this.trackHappyCube(piece);
         if (this.withItems && lines.length) {
-            const limit = itemSlots(this.lobby.items);
+            const limit = this.itemLimit(me);
             for (const item of itemsInRows(field, lines)) {
                 if (!addItem(me.items, item, limit)) continue;
                 this.report("Room_OrderTypeItemGetTetris", { _1: item, _2: me.turns ?? 0 });
@@ -1078,20 +1108,26 @@ export class Room {
             this.updateItemVisuals(me);
         }
         field.remove(lines);
+        if (mode !== "H" && (lines.length || spin)) this.settleHappyGroup(true);
         board.draw(field);
         if (kind !== NOTHING) {
             board.showLines(lines, kind, piece.top);
-            sound(CLEARED[kind][1]);
-            this.report("Room_OrderTypeCheckCollapseTetris", { _1: kind, _2: Number(!!spin) });
+            const fx = "RS".includes(mode) && CLEARED_FX[kind];
+            sound(fx || CLEARED[kind][1]);
+            this.report("Room_OrderTypeCheckCollapseTetris", { _1: Number(!!spin), _2: kind });
         }
         const ordinary = mode !== "R" && mode !== "S" && mode !== "H";
         if (ordinary) {
-            const players = this.playing.length, seconds = this.time / 1000;
+            const players = (this.participants ?? this.playing)
+                .filter((one) => one.state === PLAYING).length || 1;
+            const seconds = this.time / 1000;
             this.attack(sent(kind, players, seconds), kind);
             if (combo > 2) {
                 const more = sentByCombo(combo, players, seconds);
-                this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
-                this.attack(more, BY_COMBO);
+                if (more) {
+                    this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
+                    this.attack(more, BY_COMBO);
+                }
             }
         }
         if (combo > 1) board.showCombo(combo - 1);
@@ -1100,30 +1136,56 @@ export class Room {
             if (mode === "S" && this.timer) this.timer.practiceLines += lines.length;
             this.raiseLevel(this.play.tally.lines);
         } else {
-            this.me.combo = this.play.tally.combo;
+            this.me.combo = this.play.tally.comboCount ?? this.play.tally.combo;
             this.addLines(this.me, lines.length);
         }
-        if (mode === "R" && this.race) this.raceCleared(raceBlocks);
         if (mode === "H" && this.painting && this.play) this.updatePainting();
         if (this.withItems && lines.length) {
             const item = rollItem(this.play.combo);
             if (item !== NO_ITEM && this.play.putItem(item)) this.drawNext();
         }
+        // Last, because finishing the race stops this.play (0x589110).
+        if (mode === "R" && this.race && lines.length) this.raceCleared(raceTargets);
+        if (!this.play) return;
         this.warn();
         this.drawNumbers();
     }
 
-    /** The level goes by the player with the most lines. */
+    /** Gravity level: the highest line count among those still playing (0x57c660). */
     addLines(member, lines) {
         member.lines += lines;
-        if (!this.practising) this.raiseLevel(member.lines);
+        if (!this.practising) this.refreshLevel();
+    }
+
+    refreshLevel() {
+        if (!this.play) return;
+        const players = this.participants ?? this.playing;
+        const most = players.reduce(
+            (max, one) => one.state === PLAYING ? Math.max(max, one.lines ?? 0) : max, 0);
+        const level = levelOf(most);
+        this.play.level = level;            // gravity can slow when the leader is out
+        if (level > (this.mainLevel ?? 0)) {
+            this.mainLevel = level;         // the shown level only goes up (jle 0x57c6a3)
+            this.showLevel();
+        }
     }
 
     raiseLevel(lines) {
+        if (!this.play) return;
         const level = levelOf(lines);
-        if (!this.play || level <= this.play.level) return;
-        this.play.level = level;
-        this.me.board.showLevel();
+        if (level > this.play.level) this.play.level = level;
+        if (level > (this.mainLevel ?? 0)) {
+            this.mainLevel = level;
+            this.showLevel();
+        }
+    }
+
+    showLevel() {
+        if (!this.play || !this.me) return;
+        if (this.modeLetter === "R" && this.screen.items.R_hsv_levelup) {
+            this.screen.items.R_hsv_levelup.animation?.play(0, 1, { wait: 300 });
+            this.me.board.items.levelBack?.animation?.play(0, 1);
+        } else this.me.board.showLevel();
         sound("Levelup");
         this.drawNumbers();
     }
@@ -1156,6 +1218,98 @@ export class Room {
         warn(column < 10);
     }
 
+    // ---- Happy Cube tracker (0x4c85f0, 0x4c8aa0)
+
+    clearHappyField(field = this.play?.field ?? this.me?.field) {
+        if (!field) return;
+        let changed = false;
+        const { cells } = field;
+        for (let at = 0; at < cells.length; at++) {
+            if (!isHappyMark(cells[at])) continue;
+            cells[at] = HAPPY_OMINO;
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** A Happy Cube with a bomb block still has that block beside its three faces. */
+    happyBombNear(field) {
+        const { cells } = field;
+        for (let row = -HIDDEN_ROWS; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+            if (!isHappyMark(field.at(column, row))) continue;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const x = column + dx, y = row + dy;
+                if (x < 0 || x >= COLUMNS || y < -HIDDEN_ROWS || y >= ROWS) continue;
+                const cell = field.at(x, y);
+                if (cell >= 0x27 && cell <= 0x2e) return true;
+            }
+        }
+        return false;
+    }
+
+    trackHappyCube(piece) {
+        const field = this.play?.field ?? this.me?.field;
+        if (!field) return;
+        const cells = [...cellsOf(piece.box)];
+        if (this.modeLetter === "H" && this.painting) {
+            const mask = this.painting.mask;
+            let inside = !!mask;
+            for (const [x, y] of cells) {
+                const column = piece.left + x, row = piece.top + y;
+                if (column < 0 || column >= COLUMNS || row < 0 || row >= ROWS ||
+                    !mask[row * COLUMNS + column]) { inside = false; break; }
+            }
+            if (inside) this.awardHappyCube(1);
+            this.clearHappyField(field);     // m_56f410 clears the tracker after every piece
+            this.happyGroup = null;
+            return;
+        }
+        // 0x4c85f0 keys the group by the piece's top-right block and marks it with the face.
+        let face = null;
+        for (const [x, y, cell] of cells) {
+            if (cell !== HAPPY_CELL) continue;
+            const column = piece.left + x, row = piece.top + y;
+            if (!face || column > face.column || column === face.column && row < face.row) {
+                face = { column, row };
+            }
+        }
+        if (face && field.at(face.column, face.row) === HAPPY_CELL) {
+            field.set(face.column, face.row, HAPPY_FACE);
+        }
+        const markers = cells.filter(([, , cell]) => cell === HAPPY_CELL).length;
+        this.happyGroup = { active: true, total: cells.length, markers };
+    }
+
+    settleHappyGroup(gated = false) {
+        if (!this.happyGroup?.active) return;
+        const field = this.play?.field ?? this.me?.field;
+        if (!field) return;
+        const group = this.happyGroup;
+        let remaining = 0;
+        for (const cell of field.cells) if (isHappyMark(cell)) remaining++;
+        const intact = remaining === group.markers &&
+            (group.markers >= group.total || this.happyBombNear(field));
+        if (intact) return;
+        this.happyGroup = null;
+        if (remaining === 0 && gated && !this.practising) this.awardHappyCube(1);
+        this.clearHappyField(field);
+    }
+
+    awardHappyCube(count = 1) {
+        if (!count) return;
+        if (!this.practising) {
+            this.channel.send("Room_GaeaGameValueSvcKorToS", { values: [
+                { name: "HappyCubeEvent", value: count, _2: "" },
+            ] });
+        }
+        this.lobby.cubes = (Number(this.lobby.cubes) || 0) + count;
+        this.drawPoints();
+        // FUN_00583900: the field burst, the HUD animation and the new count.
+        this.screen.items.hsv_gain_happycube?.animation?.play(0, 1);
+        this.screen.items.happyc_effect_f?.animation?.play(0, 1);
+        this.lobby.screen.text("text_happycube_count", this.lobby.cubes);
+    }
+
     // ---- Race
 
     initRace(cells = this.mapCells) {
@@ -1177,26 +1331,220 @@ export class Room {
             member.cleared = 0;
             member.raceFinished = false;
             member.finishAt = 0;
-            member.rank = 1;
+            member.liveRank = 0;
         }
         this.race = {
             goal, teamMode, total: this.me?.raceGoal ?? goal,
-            sentClear: false, seat: 0, f0: 0, f2: 0,
+            sentClear: false, seat: 0, f0: 0, f2: 0, somebody: false, alerted: false,
         };
+        const { screen } = this;
+        for (const name of ["R_gaugeback", "progressive_R_guage", "group_R_team_your_number",
+                            "group_R_team_my_number", "group_R_your_number", "group_R_my_number"]) {
+            if (name in screen.items) screen.show(name, true);
+        }
+        this.hideRaceMarkers();
+        this.refreshRaceGrid(false);
+        this.updateRaceRanks(true);
         this.drawRace();
     }
 
-    raceCleared(removed) {
-        const { race, me } = this;
-        if (!race || !me || !removed) return;
-        const key = race.teamMode ? me.team : me.seat;
-        for (const member of this.participants ?? [me]) {
-            if ((race.teamMode ? member.team : member.seat) !== key) continue;
-            member.remaining = Math.max(0, member.remaining - removed);
+    /** One marker of the Race list: x and y are absolute screen coordinates. */
+    setRaceMarker(name, x, y, tile) {
+        const { screen } = this, item = screen.items[name];
+        if (!item) return;
+        const prefix = name.startsWith("R_team_my_") ? "group_R_team_my_number"
+            : name.startsWith("R_team_your_") ? "group_R_team_your_number"
+            : name.startsWith("R_your_") ? "group_R_your_number" : "group_R_my_number";
+        const parent = screen.items[prefix];
+        const [left, top] = parent?.at ?? [0, 0];
+        item.element.style.left = `${x - left}px`;
+        item.element.style.top = `${y - top}px`;
+        if (tile !== undefined) screen.tile(name, tile);
+        screen.show(name, true);
+    }
+
+    ensureRaceGrid() {
+        if (this.raceGrid) return this.raceGrid;
+        const { screen } = this, group = screen.items.group_remode;
+        const key = "tet4/images/remode/r_block01.hsv";
+        if (!group || !screen.pack?.animations?.[key]) return this.raceGrid = [];
+        const template = screen.items.R_block?.animation;
+        const shared = template ? template.load() : null;
+        const [gx, gy] = group.at, grid = this.raceGrid = [];
+        for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLUMNS; col++) {
+            const element = document.createElement("div");
+            Object.assign(element.style, {
+                position: "absolute", left: `${418 + col * 22 - gx}px`,
+                top: `${107 + row * 22 - gy}px`, width: "22px", height: "22px",
+                pointerEvents: "none",
+            });
+            element.hidden = true;
+            group.element.append(element);
+            const animation = new Animation(screen.pack, key, element);
+            if (shared) {
+                animation.load = async () => {
+                    const pictures = await shared;
+                    animation.pictures = pictures;
+                    return pictures;
+                };
+            }
+            grid.push({ element, animation, on: false });
         }
-        me.cleared = (me.cleared ?? 0) + removed;
-        me.fieldTargets = Math.max(0, (me.fieldTargets ?? race.goal) - removed);
+        return grid;
+    }
+
+    hideRaceGrid() {
+        for (const cell of this.raceGrid ?? []) {
+            if (!cell.on) continue;
+            cell.on = false;
+            cell.animation.stop();
+            cell.element.hidden = true;
+        }
+    }
+
+    /** The R_block 10x20 grid marks the target blocks still in the field (vf7c/vf80). */
+    refreshRaceGrid(fromField = false) {
+        if (this.modeLetter !== "R" || !this.race) return;
+        const grid = this.ensureRaceGrid();
+        if (!grid.length) return;
+        const field = this.play?.field ?? this.me?.field;
+        const live = this.practising || this.me?.state === PLAYING;
+        for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLUMNS; col++) {
+            const cell = grid[row * COLUMNS + col];
+            const on = fromField
+                ? live && !!field && isTargetCell(field.at(col, row))
+                : isTargetCell(this.mapCells[row * COLUMNS + col] ?? 0);
+            if (on === cell.on) continue;
+            cell.on = on;
+            if (on) cell.animation.play(0, 0);
+            else { cell.animation.stop(); cell.element.hidden = true; }
+        }
+    }
+
+    playRaceBloom(col, row) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLUMNS) return;
+        const { screen } = this, group = screen.items.group_remode;
+        const key = "tet4/images/remode/r_ani_blockbloom.hsv";
+        if (!group || !screen.pack?.animations?.[key]) return;
+        const element = document.createElement("div");
+        Object.assign(element.style, {
+            position: "absolute", width: "0px", height: "0px", pointerEvents: "none",
+        });
+        group.element.append(element);
+        const animation = new Animation(screen.pack, key, element);
+        animation.load().then(() => {
+            if (!this.race) return element.remove();
+            const [left, top, width, height] = animation.bounds();
+            const [gx, gy] = group.at;
+            const cx = 418 + col * 22 + 11 - gx, cy = 107 + row * 22 + 11 - gy;
+            element.style.left = `${cx - (left + width / 2)}px`;
+            element.style.top = `${cy - (top + height / 2)}px`;
+            const which = ["ani_1", "ani_2", "ani_3"][Math.floor(Math.random() * 3)];
+            animation.play(which, 1, { from: Math.random() * 100 });
+            setTimeout(() => { animation.stop(); element.remove(); }, 1000);
+        }).catch(() => element.remove());
+    }
+
+    playMyList(rank) {
+        const item = this.screen.items.R_mylistani;
+        const which = ["ani_01", "ani_02", "ani_03", "ani_04", "ani_05", "ani_last"]
+            [Math.min(Math.max(rank || 1, 1), 6) - 1];
+        item?.animation?.play(which, 1);
+    }
+
+    hideRaceMarkers() {
+        const { screen } = this;
+        for (const name of Object.keys(screen.items)) {
+            if (/^R_(my|your|team_my|team_your)_number/.test(name)) screen.show(name, false);
+        }
+        for (const name of ["R_mylistani", "R_blockbloom", "R_blockmove", "R_block", "R_hsv_levelup",
+                            "R_eff_clear", "R_eff_clear_you", "R_eff_clear_you1", "R_eff_clear_you2",
+                            "R_eff_clear_you3", "R_eff_clear_you4"]) {
+            const item = screen.items[name];
+            if (item) { item.animation?.stop(); screen.show(name, false); }
+        }
+        this.hideRaceGrid();
+    }
+
+    racePlaceOf(member) {
+        return member === this.me ? 0 : member.seat + (member.seat < this.seat);
+    }
+
+    playRaceClear(member) {
+        if (!member) return;
+        const { screen } = this, place = this.racePlaceOf(member);
+        if (place === 0) screen.items.R_eff_clear?.animation?.play(0, 1);
+        else {
+            const name = place === 1 ? "R_eff_clear_you" : `R_eff_clear_you${place - 1}`;
+            screen.items[name]?.animation?.play(0, 1);
+        }
+    }
+
+    /** judge::SomebodyFinished: once, the finisher's team (or the finisher) clears. */
+    showRaceFinished(seat) {
+        const { race, me } = this, finisher = this.members[seat];
+        if (!race || !finisher) return;
+        if (race.teamMode) {
+            for (const member of this.participants ?? []) {
+                if (!member || member.team !== finisher.team) continue;
+                this.playRaceClear(member);
+                if (member === me) sound("RmClear");
+            }
+        } else {
+            this.playRaceClear(finisher);
+            if (seat === this.seat) sound("RmClear");
+        }
+    }
+
+    updateRaceRanks(initial = false) {
+        const { race, me } = this;
+        if (!race || !me) return;
+        const players = (this.participants ?? [me]).filter(Boolean);
+        const playing = this.practising ? players
+            : players.filter((one) => one.state === PLAYING);
+        let myOld = me.liveRank ?? 1;
+        for (const member of playing) {
+            const remaining = member.remaining ?? 0;
+            member.liveRank = 1 + playing.filter(
+                (other) => other !== member && (other.remaining ?? 0) < remaining).length;
+        }
+        if (!playing.includes(me)) return;
+        if (initial) { this.playMyList(me.liveRank ?? 1); return; }
+        const rank = me.liveRank;
+        if (rank !== myOld) {
+            if (rank < myOld) sound(rank === 1 ? "RmRankup" : "RmRankup2");
+            else sound(rank === playing.length ? "RmRankdn2" : "RmRankdn");
+            this.playMyList(rank);
+        }
+        if (!race.alerted && playing.length > 1) {
+            const total = race.total || 0;
+            if (total > 0 && playing.some((one) => one !== me && one.liveRank === 1
+                    && (one.remaining ?? total) * 100 / total < 20)) {
+                race.alerted = true;
+                sound("RmGoalAlert");
+            }
+        }
+    }
+
+    raceCleared(targets = []) {
+        const { race, me } = this;
+        if (!race || !me) return;
+        const removed = targets.length;
+        if (removed) {
+            for (const [col, row] of targets) this.playRaceBloom(col, row);
+            const key = race.teamMode ? me.team : me.seat;
+            for (const member of this.participants ?? [me]) {
+                if ((race.teamMode ? member.team : member.seat) !== key) continue;
+                member.remaining = Math.max(0, (member.remaining ?? 0) - removed);
+            }
+            me.cleared = (me.cleared ?? 0) + removed;
+            me.fieldTargets = Math.max(0, (me.fieldTargets ?? race.goal) - removed);
+            sound(`RmBlkClr${Math.min(removed, 6)}`);
+            this.refreshRaceGrid(true);
+        }
+        this.updateRaceRanks();
         this.drawRace();
+        this.sendGage();
         if (me.remaining === 0) {
             if (this.practising) {
                 this.finish();
@@ -1204,18 +1552,19 @@ export class Room {
             }
             if (!race.sentClear && this.play) {
                 race.sentClear = true;
-                this.report("Room_OrderTypeIAmClearTetris",
-                            iAmClearFields(this.seat, me.cleared ?? 0, 1));
+                const clear = iAmClearFields(this.seat, me.cleared ?? 0, 1);
+                this.report("Room_OrderTypeIAmClearTetris", clear);
+                this.somebodyFinished(clear);
             }
         } else if (race.teamMode && me.fieldTargets === 0 && this.play) {
             me.fieldTargets = race.goal;
             this.report("Room_OrderTypeMapUpdateTetris", { seat: this.seat, map: "" });
         }
-        this.sendGage();
     }
 
     sendGage() {
-        if (this.modeLetter !== "R" || !this.race || !this.me || this.practising) return;
+        if (this.modeLetter !== "R" || !this.race || !this.me ||
+            this.practising || this.me.state !== PLAYING) return;
         const total = this.race.total ?? this.me.raceGoal ?? 0;
         this.send("Room_OrderTypeGageInfoTetris",
                   gageInfoFields(this.seat, total, this.me.remaining ?? total, this.me.team ?? 0));
@@ -1229,20 +1578,66 @@ export class Room {
         const sender = this.members[seat];
         if (sender && sender.member === this.host && this.race) this.race.total = total;
         if (!this.race) return;
-        this.drawRace(this.race.total, seat === this.seat ? values[seat] : undefined);
+        const member = this.members[seat], reported = values[seat];
+        if (member && reported !== 0xFFFFFFFF) {
+            member.remaining = reported;
+            if (this.race.teamMode && member.team && member.team === this.me?.team) {
+                const least = Math.min(this.me.remaining ?? reported, reported);
+                for (const one of this.participants ?? []) {
+                    if (one && one.team === member.team) one.remaining = least;
+                }
+            }
+        }
+        this.updateRaceRanks();
+        this.drawRace();
     }
 
-    drawRace(total = this.race?.total, remaining = this.me?.remaining) {
+    drawRace() {
         if (this.modeLetter !== "R" || !this.race) return;
-        const { screen } = this;
+        const { screen, race, me } = this;
+        const total = race.total ?? me?.raceGoal ?? 0, left = me?.remaining ?? total;
         const bar = screen.items.progressive_R_guage;
         if (bar) {
-            const whole = total || 0, left = remaining ?? whole;
-            const fraction = whole > 0 ? Math.min(Math.max((whole - left) / whole, 0), 1) : 0;
+            const fraction = total > 0 ? Math.min(Math.max((total - left) / total, 0), 1) : 0;
             bar.element.style.overflow = "hidden";
             bar.element.style.height = `${Math.round(fraction * bar.size[1])}px`;
         }
-        void remaining;
+        if (!total) return;
+        for (const name of Object.keys(screen.items)) {
+            if (/^R_(my|your|team_my|team_your)_number/.test(name)) screen.show(name, false);
+        }
+        const players = (this.participants ?? [me]).filter(Boolean);
+        const yOf = (remaining, base) => base - Math.floor(remaining * 0x10d / total);
+        if (!race.teamMode) {
+            for (const member of players) {
+                const remaining = Math.max(0, member.remaining ?? total);
+                if (member === me) {
+                    const name = `R_my_number_${this.seat + 1}`;
+                    this.setRaceMarker(screen.items[name] ? name : "R_my_number_1",
+                        637, yOf(remaining, 0x1e8));
+                } else {
+                    const name = `R_your_number_${member.seat + 1}`;
+                    if (screen.items[name]) this.setRaceMarker(name, 639, yOf(remaining, 0x1eb), member.seat);
+                }
+            }
+        } else {
+            const teams = new Map();
+            for (const member of players) {
+                if (!member.team) continue;
+                const now = teams.get(member.team) ?? total;
+                teams.set(member.team, Math.min(now, member.remaining ?? total));
+            }
+            for (const [team, remaining] of teams) {
+                if (team === me?.team) {
+                    const name = `R_team_my_number_${Math.min(team, 6)}`;
+                    this.setRaceMarker(screen.items[name] ? name : "R_team_my_number_1",
+                        637, yOf(Math.max(0, remaining), 0x1e8), team - 1);
+                } else {
+                    const name = `R_team_your_number_${Math.min(team, 6)}`;
+                    if (screen.items[name]) this.setRaceMarker(name, 639, yOf(Math.max(0, remaining), 0x1ec), team - 1);
+                }
+            }
+        }
     }
 
     somebodyFinished(message) {
@@ -1252,7 +1647,20 @@ export class Room {
             const member = this.members[seat];
             if (member) { member.raceFinished = true; member.finishAt = this.time; }
             if (this.race) Object.assign(this.race, { seat, f0: cleared, f2: flag });
-            if (this.me?.state === PLAYING && this.play) this.finish({ out: 0 });
+            if (!this.race || this.race.somebody) return;
+            this.race.somebody = true;
+            this.showRaceFinished(seat);
+            // judge::SomebodyFinished (0x589110): stop every matrix and clear the gamer state
+            // before the server's result arrives.
+            const localPlaying = this.me?.state === PLAYING && !!this.play;
+            for (const one of this.participants ?? []) {
+                if (!one) continue;
+                one.state = WAITING;
+                one.board?.warn?.(false);
+            }
+            if (localPlaying) this.finish({ out: 0 });
+            this.drawPlates();
+            this.drawButtons();
         } else if (this.modeLetter === "H") {
             if (!this.inGame || !this.painting) return;
             for (const member of this.participants ?? []) {
@@ -1268,29 +1676,29 @@ export class Room {
 
     mapUpdate(seat, map) {
         if (this.modeLetter !== "R" || !this.race || this.practising) return;
-        if (this.me?.state !== PLAYING || !this.play) return;
         const member = this.members[seat];
         if (!member) return;
-        if (member.remaining === 0) {
+        if (this.me?.state === PLAYING && seat === this.seat && (this.me.remaining ?? 0) === 0) {
             this.report("Room_OrderTypeIAmClearTetris",
                         iAmClearFields(this.seat, this.me.cleared ?? 0, 1));
             return;
         }
         const cells = this.mapCells.length ? this.mapCells : this.cellsOf(this.map);
-        if (member === this.me) {
+        if (member === this.me && this.play) {
             this.play.field.fill(cells);
             if (this.play.piece && !this.play.field.fits(this.play.piece)) {
                 this.play.piece.top = this.play.field.landing(this.play.piece);
             }
             this.me.field.fill(cells);
+            this.settleHappyGroup(false);
             this.me.board.draw(this.me.field);
+            this.refreshRaceGrid(false);
             this.drawPiece();
         } else {
             member.field.fill(cells);
             member.board.draw(member.field);
         }
         member.fieldTargets = this.race.goal;
-        this.sendGage();
     }
 
     // ---- Survival
@@ -1310,11 +1718,12 @@ export class Room {
         const { screen } = this;
         if (screen.items.S_timerback) screen.show("S_timerback", shown);
         if (screen.items.S_timerimg) screen.show("S_timerimg", false);
+        // m_591100 keeps S_timerani hidden; S_timeroutani pulses once per threshold.
         if (screen.items.S_timerani) {
-            const animation = screen.items.S_timerani.animation;
-            if (shown) { animation?.play(0, 0); } else animation?.stop();
+            screen.items.S_timerani.animation?.stop();
+            screen.show("S_timerani", false);
         }
-        if (screen.items.S_timeroutani && !shown) {
+        if (screen.items.S_timeroutani) {
             screen.items.S_timeroutani.animation?.stop();
             screen.show("S_timeroutani", false);
         }
@@ -1341,10 +1750,7 @@ export class Room {
             getSum: () => (this.participants ?? []).reduce((sum, one) => sum + (one.lines ?? 0), 0),
             getAlive: () => Math.max(this.playing.length, 1),
             onLineUp: (info) => this.survivalLineUpTrigger(info),
-            onPulse: () => {
-                const animation = this.screen.items.S_timeroutani?.animation;
-                if (animation && !animation.running) animation.play(0, 1);
-            },
+            onPulse: () => this.screen.items.S_timeroutani?.animation?.play(0, 1),
             onLevel: () => {},
         });
         if (this.play && this.timer) this.updateSurvivalMarker();
@@ -1377,7 +1783,7 @@ export class Room {
             this.me.board.draw(this.play.field);
             this.drawPiece();
         }
-        sound("lineattacked");
+        sound("SmLineUp");
         this.warn();
     }
 
@@ -1405,7 +1811,7 @@ export class Room {
             }
         }
         if (this.play && this.me?.state === PLAYING) {
-            sound("lineattacked");
+            sound("SmLineUp");
             if (this.timer) this.timer.setLevel(this.survival?.slot ?? slot, level);
             this.warn();
         }
@@ -1554,7 +1960,6 @@ export class Room {
         if (byButton) me.endPressedAt = this.time;
         if (this.play.piece) {
             this.play.piece = null;
-            this.play.spawn = 0;
             this.play.over = true;
         }
         this.frozen = true;
@@ -1575,18 +1980,39 @@ export class Room {
         if (count >= 999) return;
         me.skips = count + 1;
         if (this.painting) this.painting.skips = me.skips;
-        const animation = this.screen.items.hsv_skip?.animation;
-        if (animation && !animation.running) animation.play(0, 1);
+        sound("Tetris_hold_waste_03");
+        this.playSkipEffects(play.piece);
         if (!this.practising) {
             this.report("RoomOrderTypeSetSkipCountTetris", skipCountFields(this.seat, me.skips));
         }
         play.piece = null;
-        play.spawn = 0;
-        play.fresh = true;
         this.updatePaintingUI();
         play.next();
+        if (play.piece) {
+            play.piece.active = true;
+            play.fresh = true;
+        }
         this.drawPiece();
         this.drawNext();
+    }
+
+    /** CTetMatrix_Shadow::m_570ef0: a skip animation on each occupied cell of the piece. */
+    playSkipEffects(piece) {
+        const { screen } = this;
+        const key = "tet4/images/shadowmode/shadow_skip_.hsv";
+        const parent = screen.items.group_matrix_effect_main;
+        if (!piece || !parent || !(key in (screen.pack?.animations ?? {}))) return;
+        for (const [x, y] of cellsOf(piece.box)) {
+            const element = document.createElement("div");
+            Object.assign(element.style, {
+                position: "absolute", width: "25px", height: "25px",
+                left: `${(piece.left + x) * 22}px`, top: `${(piece.top + y) * 22}px`,
+            });
+            parent.append(element);
+            const animation = new Animation(screen.pack, key, element);
+            animation.play(0, 1);
+            setTimeout(() => { animation.stop(); element.remove(); }, 700);
+        }
     }
 
     setSkipCount(seat, count) {
@@ -1838,6 +2264,7 @@ export class Room {
 
     showResult(reports) {
         const { screen } = this, own = reports.find(({ member }) => member === this.lobby.name);
+        let anyUp = false, anyDown = false;
         for (let row = 1; row <= 6; row++) {
             const report = reports[row - 1], add = 6 * (row - 1);
             for (const name of [`rank_${row}`, `team_${row}`, `group_result_emblem${row}`,
@@ -1846,22 +2273,46 @@ export class Room {
                 const at = name === "tp" ? row + 6 : row;
                 screen.text(`${name}_${at}`, report ? text(report) : "");
             }
+            const up = screen.items[`levelup_other${row}`];
+            const down = screen.items[`leveldown_other${row}`];
+            if (up) up.element.hidden = true;
+            if (down) down.element.hidden = true;
             if (!report) continue;
             screen.tile(`rank_${row}`, report.rank - 1);
             screen.show(`team_${row}`, report.team > 0);
             screen.tile(`team_${row}`, Math.max(report.team - 1, 0));
             screen.get(`rating_${row}`).style.opacity = report.left ? 0.5 : 1;
-            this.drawChange(row, report.rating_after - report.rating);
+            this.drawChange(row, report.rating_after - report.rating, report);
             const { gender } = this.lobby.members.get(report.member) ?? {};
             this.lobby.drawEmblem(screen.get(`group_result_emblem${row}`),
                 { emblem: report.emblem || undefined, grade: report.grade_after, gender }, "xs");
+            if (report !== own && report.grade_after !== report.grade) {
+                const changed = report.grade_after > report.grade ? up : down;
+                if (changed) {
+                    anyUp ||= report.grade_after > report.grade;
+                    anyDown ||= report.grade_after < report.grade;
+                    changed.element.hidden = false;
+                    changed.animation?.play(0, 1);
+                }
+            }
         }
+        screen.show("group_levelup_other", anyUp);
+        screen.show("group_leveldown_other", anyDown);
         const place = reports.indexOf(own), box = screen.items.result_mebox;
         if (own) {
             box.element.style.top = `${place * 38 + 104}px`;
             box.animation.play(0, 0);
-            screen.items.ef_winlose.animation.play(own.rank === 1 ? "ani_win" : "ani_lose", 1);
-            sound(own.rank === 1 ? "TE_BG_win1" : "TE_BG_lose1");
+            const gradeUp = own.grade_after > own.grade, gradeDown = own.grade_after < own.grade;
+            if (gradeUp) {
+                screen.show("ef_winlose", false);
+                screen.items.ef_winlose.animation.stop();
+                sound("TE_BG_RatingLevelUp");
+                this.showOwnLevelUp(own.grade_after);
+            } else {
+                screen.show("ef_winlose", true);
+                screen.items.ef_winlose.animation.play(own.rank === 1 ? "ani_win" : "ani_lose", 1);
+                sound(gradeDown ? "TE_BG_lose2" : own.rank === 1 ? "TE_BG_win1" : "TE_BG_lose1");
+            }
         }
         screen.show("group_level_txt");
         screen.show("group_result");
@@ -1869,11 +2320,46 @@ export class Room {
         screen.click("group_result", () => this.hideResult());
     }
 
+    /** CTetSceneManager::m_405300: the new grade over the result board, with the medal. */
+    showOwnLevelUp(grade) {
+        const { screen } = this, play = (name, wait = 500) => {
+            const item = screen.items[name];
+            if (!item?.animation) return;
+            screen.show(name, true);
+            item.animation.play(0, 1, { wait });
+        };
+        if ("levelup_txt" in screen.items) screen.show("levelup_txt", true);
+        if ("levelup_level" in screen.items) {
+            screen.show("levelup_level", true);
+            screen.tile("levelup_level", Math.max(0, grade - 1));
+        }
+        play("levelup_ani");
+        play("levelup_fireworks");
+        if (screen.items.levelup_fireworks) {
+            for (const { name } of screen.within(screen.items.levelup_fireworks)) {
+                if (name !== "levelup_fireworks" && screen.items[name]?.animation) play(name);
+            }
+        }
+        play("levelup_medal", 1900);
+        play("medal_ani", 1900);
+    }
+
     hideResult() {
         clearTimeout(this.resultTimer);
-        this.screen.items.result_mebox.animation.stop();
-        this.screen.items.ef_winlose.animation.stop();
-        this.screen.show("group_result", false);
+        const { screen } = this;
+        for (const [name, item] of Object.entries(screen.items)) {
+            if (!item.animation) continue;
+            if (name === "result_mebox" || name === "ef_winlose" ||
+                name.startsWith("levelup_") || name.startsWith("leveldown_") ||
+                name === "medal_ani" || name.startsWith("new levelup_fire")) item.animation.stop();
+        }
+        screen.show("group_result", false);
+        for (const name of ["group_levelup_other", "group_leveldown_other", "levelup_txt",
+                            "levelup_level", "levelup_ani", "levelup_fireworks", "levelup_medal",
+                            "medal_ani"]) if (name in screen.items) screen.show(name, false);
+        for (const name of Object.keys(screen.items)) {
+            if (/^new levelup_fire/.test(name)) screen.show(name, false);
+        }
         if (this.inGame) return;
         for (const member of this.members) if (member) {
             member.plate.show("rank", false);
@@ -1881,29 +2367,44 @@ export class Room {
         }
     }
 
-    /** The change of the rating in three digits, green or red. */
-    drawChange(row, change) {
+    /** The change of the rating in three digits, green or red, and the host's bonus beside it. */
+    drawChange(row, change, report = {}) {
         const { screen } = this, up = change >= 0, digits = Math.abs(change);
         const signs = [], numbers = { plus: [], minus: [] };
+        const bonus = Number(report.super_bonus || report.plus_bonus || 0);
+        const suffix = row === 6 ? "" : String(row), second = row === 6 ? "2" : String(row + 2);
+        const bonusNames = [`bonus_plus${suffix}`, `bonus_number_plus${suffix}`,
+                            `bonus_number_plus_${second}`];
         for (const item of screen.within(screen.items[`group_gauge_${row}`])) {
             const [, number, kind] = /^rating_(number_)?(plus|minus)/.exec(item.name) ?? [];
             if (number) numbers[kind].push(item.name);
             else if (kind) signs.push([item.name, kind]);
-            else item.element.hidden = true;
+            else if (!item.name.startsWith("bonus_")) item.element.hidden = true;
         }
         for (const [name, kind] of signs) screen.show(name, (kind === "plus") === up);
         for (const kind of ["plus", "minus"]) for (const [at, name] of numbers[kind].entries()) {
             screen.show(name, (kind === "plus") === up);
             screen.tile(name, Math.floor(digits / 10 ** (2 - at)) % 10);
         }
+        const showBonus = bonus > 0;
+        bonusNames.forEach((name, at) => {
+            if (!(name in screen.items)) return;
+            screen.show(name, showBonus);
+            if (!showBonus) return;
+            if (at > 0) screen.tile(name, Math.floor(Math.max(0, bonus) / 10 ** (2 - at)) % 10);
+        });
     }
 
     // ---- Games with items
 
     makeItems() {
         const { screen } = this;
+        if (!("group_player_main" in screen.items)) {
+            this.itemUI = null;             // Single Mode's layout has no item panels
+            return;
+        }
         this.itemUI = [];
-        for (let at = 0; at < 6; at++) {
+        for (let at = 0; at < this.boards.length; at++) {
             const board = this.boards[at];
             const plateName = at ? `group_player_sub${at}` : "group_player_main";
             const template = screen.find(plateName, at ? "item_mino_sub" : "item_mino_main");
@@ -2170,10 +2671,19 @@ export class Room {
         for (const member of this.members) if (member) {
             view[member.seat] = {
                 seat: member.seat, team: member.team, field: member.field,
-                playing: this.isPlayingMember(member),
+                mirror: member.mirror ?? 0, playing: this.isPlayingMember(member),
             };
         }
         return view;
+    }
+
+    /** 6 item slots, or 12 with the emblem T20040 equipped (0x4e4e20). */
+    itemLimit(member) {
+        const name = member?.member ?? member?.name;
+        const emblem = member === this.me
+            ? (this.lobby.ownProfile?.emblem ?? this.lobby.members.get(this.lobby.name)?.emblem)
+            : this.lobby.members.get(name)?.emblem;
+        return itemSlots(new Set(emblem ? [emblem] : []));
     }
 
     itemAction(code, event) {
@@ -2248,10 +2758,11 @@ export class Room {
             if (this.practising) this.itemChat(this.seat, seat, item, false, seat === this.seat);
             further = 1;
         }
+        const sameTeamTarget = teamMode && target.team === me.team;
         if (item === 7 && targetSeat !== this.seat && target.mirror <= 0) {
             this.startSwitch(targetSeat);
         }
-        if (targetSeat === this.seat) {
+        if (targetSeat === this.seat || sameTeamTarget) {
             this.report("Room_OrderTypeItemApplyTetris", { _1: item, _2: amplified });
             this.applyItemTo(me, item, !!amplified);
         }
@@ -2395,6 +2906,7 @@ export class Room {
         this.updateItemVisuals(me);
         const target = members[entry.from];
         if (!target || target.state !== PLAYING) return;
+        if (entry.item === 7) this.startSwitch(entry.from);
         this.report("Room_OrderTypeItemReflectTetris", { _1: entry.from, _2: entry.item });
         sound("item_reflect");
         this.animateItem(this.seat, entry.from, entry.item);
@@ -2408,13 +2920,13 @@ export class Room {
         const own = switchField(me.field), other = switchField(target.field);
         this.report("Room_OrderTypeSwitchMatrixTetris", {
             _0: this.seat, _1: targetSeat,
-            _2: Array.from(own.visible), _3: Array.from(own.hidden),
-            _4: other.visible, _5: other.hidden,
+            _2: plainCells(own.visible), _3: plainCells(other.visible),
         });
     }
 
-    applySwitchedField(member, visible, hidden) {
-        setFieldParts(member.field, visible, hidden);
+    applySwitchedField(member, visible) {
+        setFieldParts(member.field, visible, null);
+        if (member === this.me) this.settleHappyGroup(false);
         member.board.draw(member.field);
         member.landedOnce = true;
         if (member === this.me && this.play) {
@@ -2425,28 +2937,24 @@ export class Room {
         this.updateItemVisuals(member);
     }
 
-    receiveSwitchMatrix({ _0: from, _1: to, _2: ownVisible, _3: ownHidden,
-                           _4: targetVisible, _5: targetHidden }) {
+    receiveSwitchMatrix({ _0: from, _1: to, _2: ownVisible, _3: targetVisible }) {
         if (!this.withItems || !this.isPlayingMember(this.me)) return;
-        let visible, hidden;
-        if (from === this.seat && to !== this.seat) {
-            visible = targetVisible; hidden = targetHidden;
-        } else if (to === this.seat && from !== this.seat) {
-            visible = ownVisible; hidden = ownHidden;
-        } else return;
-        this.applySwitchedField(this.me, visible, hidden);
+        let visible;
+        if (from === this.seat && to !== this.seat) visible = targetVisible;
+        else if (to === this.seat && from !== this.seat) visible = ownVisible;
+        else return;
+        this.applySwitchedField(this.me, visible);
+        const visibleNow = this.me.field.cells.subarray(COLUMNS * HIDDEN_ROWS);
         this.report("Room_OrderTypeSwitchResultTetris", {
-            _0: this.seat,
-            _1: Uint8Array.from(this.me.field.cells.subarray(COLUMNS * HIDDEN_ROWS)),
-            _2: Array.from(this.me.field.cells.subarray(0, COLUMNS * HIDDEN_ROWS)),
+            _0: this.seat, _1: new Uint8Array(200), _2: plainCells(visibleNow),
         });
     }
 
-    receiveSwitchResult({ _0: seat, _1: visible, _2: hidden }) {
+    receiveSwitchResult({ _0: seat, _2: visible }) {
         if (seat === this.seat) return;
         const member = this.members[seat];
         if (!member) return;
-        setFieldParts(member.field, visible, hidden);
+        setFieldParts(member.field, visible, null);
         member.board.draw(member.field);
         member.landedOnce = true;
         this.updateItemVisuals(member);
@@ -2475,8 +2983,12 @@ export class Room {
         }
         const effectSound = () => { if (isMe && ITEM_SOUNDS[item]) sound(ITEM_SOUNDS[item]); };
         const refreshField = () => {
+            if (isMe) this.settleHappyGroup(false);
             member.board.draw(member.field);
-            if (isMe) { this.fixPieceAfterEffect(); this.warn(); }
+            if (isMe) {
+                this.fixPieceAfterEffect();
+                this.warn();
+            }
         };
         switch (item) {
         case 0:
@@ -2629,6 +3141,7 @@ export class Room {
             this.bombClock -= BOMB_DELAY;
             const result = tickBombs(me.field);
             if (!result.changed) continue;
+            this.settleHappyGroup(false);
             this.report("Room_OrderTypeCheckBombTetris", {});
             me.board.draw(me.field);
             if (result.exploded) {
@@ -2655,7 +3168,17 @@ export class Room {
             canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
             canvas.style.top = `${top - groupY}px`;
             group.append(canvas);
-            return (type, grey, box) => {
+            const path = size === 16 ? "tet4/images/happycube/happycubeblock_16.png"
+                : "tet4/images/happycube/happycubeblock_12.png";
+            let happy = null;
+            if (path in (screen.pack?.files ?? {})) {
+                happy = new Image();
+                happy.src = screen.pack.address(path);
+                happy.onload = () => { if (last) preview(...last); };
+            }
+            let last = null;
+            const preview = (type, grey, box, isHappy = false) => {
+                last = [type, grey, box, isHappy];
                 context.clearRect(0, 0, width, height);
                 if (type === null || type === undefined) return;
                 const cells = [...cellsOf(box ?? new Piece(type).box)];
@@ -2663,12 +3186,22 @@ export class Room {
                 const [columns, rows] = [0, 1].map((axis) => cells.map((cell) => cell[axis]));
                 const x = Math.min(...columns), y = Math.min(...rows);
                 const across = Math.max(...columns) - x + 1, down = Math.max(...rows) - y + 1;
+                let face = null;
                 for (const [column, row, cell] of cells) {
-                    drawBlock(context, grey ? GREY : cell, size,
-                              Math.trunc((width - size * across) / 2) + size * (column - x),
-                              Math.trunc((height - size * down) / 2) + size * (row - y));
+                    const left = Math.trunc((width - size * across) / 2) + size * (column - x);
+                    const top = Math.trunc((height - size * down) / 2) + size * (row - y);
+                    const paint = isHappy && cell !== 0x2e ? HAPPY_OMINO : cell;
+                    drawBlock(context, grey ? GREY : paint, size, left, top);
+                    if (isHappy && !grey && cell !== 0x2e &&
+                        (!face || column > face.column || column === face.column && row < face.row)) {
+                        face = { column, row, left, top };
+                    }
+                }
+                if (face && happy?.complete && happy.naturalWidth) {
+                    context.drawImage(happy, face.left, face.top, size, size);
                 }
             };
+            return preview;
         });
     }
 
@@ -2680,7 +3213,7 @@ export class Room {
         next.forEach((preview, at) => {
             const shown = at < this.open && !blind;
             preview(shown ? this.play?.queue[at] : null, false,
-                    shown ? this.play?.boxAt(at) : null);
+                    shown ? this.play?.boxAt(at) : null, shown && !!this.play?.happyQueue[at]);
         });
     }
 
@@ -2700,7 +3233,7 @@ export class Room {
 
     drawHold() {
         const { held, heldBox, holds } = this.play, left = holds.most - holds.used;
-        this.previews[0](held, left <= 0, heldBox);
+        this.previews[0](held, left <= 0, heldBox, this.play.heldHappy);
         this.drawDigits("hold_num", 4, holds.used);
         this.drawLimit(holds.most);
     }
@@ -2729,7 +3262,7 @@ export class Room {
 
     drawNumbers() {
         this.drawDigits("my_number_line", 3, this.play?.tally.lines ?? 0);
-        this.drawDigits("my_number_speed_level", 2, (this.play?.level ?? 0) + 1);
+        this.drawDigits("my_number_speed_level", 2, (this.mainLevel ?? 0) + 1);
         if (!this.play) this.drawDigits("hold_num", 4, 0);
         this.drawTime();
     }
@@ -2784,7 +3317,7 @@ const HIDDEN = [
     "button_exit_cancel", "group_result", "group_my_result", "group_nextclose_ani",
     "group_collapsedline_ani", "selfexe_ani", "group_happycube", "group_map_wnd",
     "group_item_effect", "my_item_decr", "0224_tpacktopbtn", "button_invite_friend",
-    "point_tp_todaynoti", "happyc_effect_f",
+    "group_invitefriend", "point_tp_todaynoti", "happyc_effect_f",
 ];
 const FIELD_LEFT = 418;                     // in the room; the places below go by it
 // [x, y, width, height, size of a block]: the held piece, then the next ones
@@ -2801,7 +3334,8 @@ const RESULT = {                            // the texts of a row at the end
 const signed = (number) => number > 0 ? `+${number}` : number;
 const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());
 /** A piece in a message; its place can be less than nothing. */
-const wire = ({ type, box, left, top }) => ({ _1: type, _2: box, _3: left >>> 0, _4: top >>> 0 });
+const wire = ({ type, box, left, top }) => ({ _1: type, _2: plainCells(box),
+                                               _3: left >>> 0, _4: top >>> 0 });
 const pieceOf = ({ _2: box, _3: left, _4: top }) => ({ box, left: left | 0, top: top | 0 });
 
 /** A player's name, grade and number under the field, by short names. */

@@ -360,10 +360,6 @@ export class SurvivalTimer {
 
 // ---- Painting
 
-export function cRound(value) {
-    return value < 0 ? -Math.floor(-value + 0.5) : Math.floor(value + 0.5);
-}
-
 /** FUN_0056f1b0: total mask cells and (inside - outside) / total, clamped at zero. */
 export function paintingStats(cells, mask) {
     let total = 0;
@@ -388,8 +384,8 @@ export function paintingStatsOfField(field, mask) {
     return paintingStats(cells, mask);
 }
 
-/** FUN_00570290's percent: ROUND(ratio * 100). */
-export const paintingPercent = (ratio) => cRound(ratio * 100);
+/** FUN_00570290's percent: cvttsd2si truncates ratio * 100 (0x5b1850). */
+export const paintingPercent = (ratio) => Math.trunc(ratio * 100);
 
 /** The end button and the ShadowEnd command need strictly more than 0.8. */
 export const paintingCanEnd = (ratio) => ratio > 0.8;

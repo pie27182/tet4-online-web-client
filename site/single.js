@@ -36,7 +36,7 @@ const TILES = `<svg width="1024" height="768"><path fill="url(#tiles)" d="M0 0h1
 
 export class Single extends Room {
     constructor(pack, lobby) {
-        super(pack, lobby, pack.screens.single, [0]);
+        super(pack, lobby, pack.screens.single, [0], "Z");
         this.mode = MARATHON;
         this.speed = 1;                     // of 40 lines, as the player chose it
         this.time = this.score = 0;
@@ -287,7 +287,7 @@ export class Single extends Room {
         this.me.board.draw(this.me.field);
         this.begin();
         this.play.holds.most = NO_LIMIT;
-        this.play.level = this.mode === FORTY ? this.speed - 1 : 0;
+        this.play.level = this.mainLevel = this.mode === FORTY ? this.speed - 1 : 0;
         this.shut = Infinity;
         playMusic(startTrack(this.mode));
         this.drawHold();
@@ -307,9 +307,16 @@ export class Single extends Room {
         }
     }
 
+    softDropped(rows = 1) {
+        this.score += rows;
+        if (this.mode !== FORTY) this.drawScore();
+    }
+
     landed(me, piece, landing) {
-        const { play } = this, { rows, kind, combo } = landing;
-        const { base, total } = landingScore(kind, play.level, combo, rows);
+        const { play } = this, { rows, hardRows = rows, kind, combo } = landing;
+        // vf14 raises the level before vf30 scores the clear (0x580190).
+        if (this.mode === MARATHON) this.raiseLevel(play.tally.lines);
+        const { base, total } = landingScore(kind, this.mainLevel ?? play.level, combo, hardRows);
         this.score += total;
         if (this.mode !== FORTY && base) this.showFlyingScore(piece.top, base);
         super.landed(me, piece, landing);
@@ -322,9 +329,9 @@ export class Single extends Room {
 
     raiseLevel(lines) {
         if (this.mode !== MARATHON) return;
-        const before = this.play.level;
+        const before = this.mainLevel;
         super.raiseLevel(lines);
-        const level = this.play.level;
+        const level = this.mainLevel;
         if (level > before) {
             const track = trackChange(level);
             if (track) playMusic(track);
@@ -343,7 +350,8 @@ export class Single extends Room {
         const report = {
             member: this.lobby.name, sub_id: "0015A", channel_id: this.lobby.channelId ?? "",
             room: "0", mode, value, completed: Number(state.completed),
-            ...reportMeta({ mode, level, speed: this.speed, field: this.me.field }),
+            ...reportMeta({ mode, level, speed: this.speed, lines: play.tally.lines,
+                            field: this.me.field }),
         };
         this.practising = false;
         this.ending = true;
@@ -444,7 +452,8 @@ export class Single extends Room {
         screen.show("group_playtime", hud.playtime);
         screen.show("group_line", hud.remaining);
         this.drawDigits("my_number_line", 3, lines);
-        this.drawDigits("my_number_speed_level", 2, play ? play.level + 1 : mode === FORTY ? speed : 1);
+        this.drawDigits("my_number_speed_level", 2,
+            play ? (this.mainLevel ?? play.level) + 1 : mode === FORTY ? speed : 1);
         if (!play) this.drawDigits("hold_num", 4, 0);
         this.drawLimit(NO_LIMIT);
         this.drawLine();

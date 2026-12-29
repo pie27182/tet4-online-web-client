@@ -36,9 +36,9 @@ test("grades and places follow the tables", () => {
     assert.equal(gradeForRating(undefined), 0);
     assert.deepEqual(friendPlace(null), { kind: "offline", text: "" });
     assert.deepEqual(friendPlace({ online: false, room: 5 }), { kind: "offline", text: "" });
-    assert.deepEqual(friendPlace({ online: true, room: 0 }), { kind: "lobby", text: "대기실" });
+    assert.deepEqual(friendPlace({ online: true, room: null }), { kind: "lobby", text: "대기실" });
+    assert.deepEqual(friendPlace({ online: true, room: 0 }), { kind: "single", text: "싱글" });
     assert.deepEqual(friendPlace({ online: true, room: 7 }), { kind: "room", text: "7" });
-    assert.deepEqual(friendPlace({ online: true, room: 101 }), { kind: "single", text: "싱글" });
 });
 
 test("social lines are written as in the original", () => {
@@ -365,7 +365,7 @@ test("a profile reply becomes every field of the four pages", () => {
     const bare = profileView({ member: "bob", basic: { grade: 2, best_grade: 4 }, profile: {} });
     assert.equal(bare.title, "[호칭없음]");
     assert.equal(bare.tp, "");
-    assert.equal(bare.ageSex, "(0/남)");
+    assert.equal(bare.ageSex, "(0/--)");
     assert.equal(bare.gradeName, "평민(중)");
     assert.equal(bare.bestGrade, 4);
     assert.equal(bare.bestGradeName, "중수(하)");

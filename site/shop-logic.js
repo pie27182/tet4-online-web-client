@@ -107,6 +107,7 @@ export function boardGroups(goods, metadata, boardIndex) {
             complete: info.complete || "",
             icon: info.icon || itemInfo.icon || "",
             buyInfoMsg: info.buyInfoMsg || "",
+            buyInfoCheckMsg: info.buyInfoCheckMsg || "",
             comment: info.comment || itemInfo.comment || "",
             type: info.type || "",
             itemCode,
@@ -160,12 +161,18 @@ export function findGroup(goods, metadata, groupCode) {
     const itemInfo = metadata?.items?.[itemCode] ?? {};
     return {
         ...group, code: groupCode,
-        name: info.name || itemInfo.name || itemCode,
-        description: info.description || "",
+        name: info.name || itemInfo.name || group.name || itemCode,
+        description: info.description || itemInfo.description || "",
+        tooltip: info.tooltip || "",
+        complete: info.complete || "",
         icon: info.icon || itemInfo.icon || "",
         buyInfoMsg: info.buyInfoMsg || "",
+        buyInfoCheckMsg: info.buyInfoCheckMsg || "",
+        comment: info.comment || itemInfo.comment || "",
+        type: info.type || "",
         mission: NO_MISSION, missionDone: false,
-        products: known, priceText: listPriceText(known),
+        products: known, price: Math.min(...known.map((product) => Number(product.price) || 0)),
+        priceText: listPriceText(known),
     };
 }
 
@@ -374,6 +381,7 @@ export function membershipView(membership = {}) {
         startText: club ? formatDate(club.start) : "",
         endText: club ? formatDate(club.end) : "",
         nextPaymentText: nextMs == null ? "" : formatDateTimeMs(nextMs),
+        nextPaymentDateText: nextMs == null ? "" : formatDateMs(nextMs),
         payments: payments.slice().reverse().map((payment, index) => ({
             ...payment,
             state: membershipState(payment),

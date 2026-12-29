@@ -52,7 +52,35 @@ test("the sent-line tables follow 0x6433c8 and 0x6433e4", () => {
         assert.equal(sent(kind, 6, 0), six[kind]);
         assert.equal(sent(kind, 5, 0), six[kind]);
     }
-    assert.equal(sent(1, 0, 0), 1);                          // fewer than two players clamp to two
+    assert.equal(sent(1, 0, 0), 0);                          // outside 2..6 players sends none
+    assert.equal(sent(1, 1, 0), 0);
+    assert.equal(sent(1, 7, 0), 0);
+    assert.equal(sentByCombo(5, 1, 0), 0);
+    assert.equal(sentByCombo(5, 7, 0), 0);
+});
+
+test("DAS 0 sends left/right twelve times on the initial press (0x6595c4)", () => {
+    const actions = [];
+    const keys = new Keys((action) => actions.push(action), { speeds: { das: 0, arr: 33, sdf: 33 } });
+    keys.press({ code: "ArrowLeft" });
+    assert.equal(actions.length, 12);
+    keys.release({ code: "ArrowLeft" });
+    actions.length = 0;
+    keys.press({ code: "ArrowUp" });
+    assert.equal(actions.length, 1);
+});
+
+test("a failed CCW turn leaves kick index 5 (0x4e6ae0)", () => {
+    const full = new Field();
+    const play = new Play(full, { moved() {}, held() {}, landed() {}, stuck() {} });
+    play.enter(0, null, false);
+    for (let row = -20; row < 20; row++) for (let col = 0; col < 10; col++) full.set(col, row, 1);
+    play.piece.turn = 2;
+    assert.equal(play.turn(false), false);
+    assert.equal(play.piece.turn, 5);
+    play.piece.turn = 2;
+    assert.equal(play.turn(true), false);
+    assert.equal(play.piece.turn, 2);
 });
 
 test("sent seconds use the original float32 multipliers (0x4e2110, 0x4e22e0)", () => {
@@ -97,13 +125,32 @@ test("hold limits come from the room options and the item (0x591b40, 0x591bd0)",
     const events = { moved() {}, held() {}, landed() {} };
     const play = new Play(new Field(), events, holdLimit("NNNNNSN"));
     play.begin();
-    for (let count = 0; count < 7; count++) {
+    // The first hold stores the piece and is free; the limit counts swaps (0x57c25e).
+    for (let count = 0; count < 8; count++) {
         assert.equal(play.hold(), true);
         play.drop();
         play.update(200);
+        play.update(1);
     }
     assert.equal(play.holds.used, 7);
     assert.equal(play.hold(), false);
+});
+
+test("held pieces are stored in rotation 0 (0x57c1d2)", () => {
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
+    play.begin();
+    const piece = play.piece;
+    assert.equal(play.act("clockwise"), true);
+    assert.equal(piece.rotation, 1);
+    assert.equal(play.hold(), true);
+    assert.equal(play.held, piece.type);
+    assert.deepEqual(Array.from(play.heldBox), Array.from(new Piece(piece.type).box));
+});
+
+test("pieces 8 and 9 turn in a 2 by 2 box (0x4e6700)", () => {
+    const domino = new Piece(8);
+    const [turned] = [...domino.turned(true)];
+    assert.deepEqual([...cellsOf(turned.box)].map(([x, y]) => [x, y]), [[1, 0], [1, 1]]);
 });
 
 test("soft drop passes the configured SDF to gravity (0x6593a6)", () => {

@@ -157,6 +157,18 @@ export class Animation {
         eachFrame(frame);
     }
 
+    /** Draws one frame at a step, held still, without starting the clock. */
+    async frame(which = this.first, step = 0) {
+        this.stop();
+        const part = this.part(which);
+        await this.load();
+        if (!this.canvas) this.makeCanvas();
+        const context = this.canvas.getContext("2d");
+        context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.draw(context, part, step, -this.left, -this.top);
+        this.element.hidden = false;
+    }
+
     makeCanvas() {
         const [left, top, width, height] = this.bounds();
         this.left = left;

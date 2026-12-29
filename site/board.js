@@ -2,7 +2,7 @@
 
 import { Effects } from "./animation.js";
 import { canvasOf, drawBlock } from "./blocks.js";
-import { COLUMNS, NOTHING, ROWS, cellsOf } from "./rules.js";
+import { COLUMNS, HAPPY_CELL, HAPPY_FACE, NOTHING, ROWS, cellsOf } from "./rules.js";
 
 const GHOST = 0x37 / 0xFF;                  // how much one sees of it
 const TARGET_ALPHA = 0.34;                  // Painting's picture behind the field
@@ -36,6 +36,8 @@ export class Board {
         }
         this.settled = this.layer();
         this.falling = large && this.layer();
+        this.lastField = null;
+        this.happyImage = this.loadHappy();
         const { size } = this;
         this.effects = new Effects(this.items.effects.element, -MARGIN, -MARGIN - 9 * size,
                                    COLUMNS * size + 2 * MARGIN, (ROWS + 9) * size + 2 * MARGIN);
@@ -68,7 +70,21 @@ export class Board {
         this.mask = this.target ? Uint8Array.from(this.target) : null;
     }
 
+    /** The four blocks of a Happy Cube are drawn from the original's pictures. */
+    loadHappy() {
+        const pack = this.screen.pack, size = this.size;
+        const path = size === 22 ? "tet4/images/happycube/happycubeblock22_ani.hsv/5"
+            : size === 16 ? "tet4/images/happycube/happycubeblock_16.png"
+            : "tet4/images/happycube/happycubeblock_12.png";
+        if (!(path in (pack?.files ?? {}))) return null;
+        const image = new Image();
+        image.onload = () => { if (this.lastField) this.draw(this.lastField); };
+        image.src = pack.address(path);
+        return image;
+    }
+
     draw(field) {
+        this.lastField = field;
         const context = this.settled, { size } = this;
         context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
         if (this.target) {
@@ -87,8 +103,25 @@ export class Board {
         }
     }
 
+    /** The animated face of the Happy Cube, over one of its blocks. */
+    face(context, column, row) {
+        const image = this.happyImage;
+        if (!image?.complete || !image.naturalWidth) {
+            drawBlock(context, 3, this.size, column * this.size, (row + 1) * this.size);
+            return;
+        }
+        const { size } = this;
+        context.drawImage(image, column * size + (size - image.naturalWidth) / 2,
+                          (row + 1) * size + (size - image.naturalHeight) / 2);
+    }
+
     block(context, cell, column, row) {
-        drawBlock(context, cell, this.size, column * this.size, (row + 1) * this.size);
+        const { size } = this;
+        if (cell === HAPPY_FACE) {
+            this.face(context, column, row);
+            return;
+        }
+        drawBlock(context, cell === HAPPY_CELL ? 3 : cell, size, column * size, (row + 1) * size);
     }
 
     /** The piece, and its ghost in the row where it would land. */
@@ -102,12 +135,18 @@ export class Board {
             this.block(context, cell, piece.left + x, landing + y);
         }
         context.globalAlpha = 1;
+        let face = null;
         for (const [x, y, cell] of cells) {
             const column = piece.left + x, row = piece.top + y;
             const outside = this.mask && row >= 0 && row < ROWS && column >= 0 && column < COLUMNS
                 && !this.mask[row * COLUMNS + column];
             this.block(context, outside ? OUTSIDE : cell, column, row);
+            if (piece.happy && !face || piece.happy && (column > face.column ||
+                    (column === face.column && row < face.row))) {
+                if (!outside) face = { column, row };
+            }
         }
+        if (piece.happy && face) this.face(context, face.column, face.row);
     }
 
     showLanded({ box, left, top }, rows) {

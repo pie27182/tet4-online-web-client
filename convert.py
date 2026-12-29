@@ -47,7 +47,6 @@ SKIPPED = {
     "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
     "tet4/tet4channel/images/etc/test_ad.gif",                          # old lobby ad
-    "tet4/shop/myitem/myitem_autopayitem_upgradeguide.png",             # old provider's billing
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
 WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
            "shop_bg.png", "myitem_bg.png"}

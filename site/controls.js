@@ -147,6 +147,28 @@ export class TextWindow {
         this.toEnd();
     }
 
+    /** One line of markup parts: each keeps its own colour, weight and size. */
+    addLine({ text, parts = [] }, font = 0) {
+        if (!parts.some((part) => part.color || part.bold || part.size)) return this.add(text, font);
+        const base = this.fonts[font], line = document.createElement("div");
+        setFont(line, base);
+        line.style.lineHeight = `${this.row}px`;
+        for (const part of parts) {
+            const span = document.createElement("span");
+            span.textContent = part.text;
+            if (part.color) span.style.color = part.color;
+            if (part.bold !== base.bold) span.style.fontWeight = part.bold ? "bold" : "normal";
+            if (part.size && part.size !== base.size) {
+                span.style.fontSize = `${part.size}px`;
+                span.style.lineHeight = "inherit";
+            }
+            line.append(span);
+        }
+        this.lines.append(line);
+        if (this.lines.childElementCount > MOST_LINES) this.lines.firstChild.remove();
+        this.toEnd();
+    }
+
     clear() {
         this.lines.replaceChildren();
         this.toEnd();

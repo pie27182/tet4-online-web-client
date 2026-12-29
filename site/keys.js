@@ -3,10 +3,9 @@
 
 const KEYS = {
     ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down", Space: "drop",
-    ArrowUp: "clockwise", KeyX: "clockwise", End: "clockwise", PageUp: "clockwise",
+    ArrowUp: "clockwise", KeyX: "clockwise",
     KeyZ: "counterclockwise", ControlLeft: "counterclockwise", ControlRight: "counterclockwise",
-    Home: "counterclockwise", PageDown: "counterclockwise",
-    ShiftLeft: "hold", ShiftRight: "hold", KeyC: "hold", Insert: "hold",
+    ShiftLeft: "hold", ShiftRight: "hold", KeyC: "hold",
     Numpad9: "clockwise", Numpad7: "counterclockwise",
 };
 const PAD = {
@@ -60,8 +59,13 @@ export class Keys {
         const action = this.action(code);
         if (!action || repeat) return !!action;
         this.held.push([code, action]);
-        if (action === "left" || action === "right") this.repeats.set(action, this.times()[0]);
-        if (action !== "down") this.act(action);
+        const das = this.times()[0];
+        if (action === "left" || action === "right") this.repeats.set(action, das);
+        if (action !== "down") {
+            // Launcher hook 0x6595c4 sends left/right twelve times when DAS is 0.
+            const count = (action === "left" || action === "right") && das === 0 ? 12 : 1;
+            for (let at = 0; at < count; at++) this.act(action);
+        }
         return true;
     }
 

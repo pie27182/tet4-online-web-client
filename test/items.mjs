@@ -8,7 +8,7 @@ import {
     itemsInRows, powerField, riseRows, rollItem, rotateItems, setFieldParts, shiftDown,
     stackHeight, switchField, tenTons, tickBombs, twistField, useTargets,
 } from "../site/items.js";
-import { Field, Piece, TON10, cellsOf } from "../site/rules.js";
+import { Field, HAPPY_CELL, Piece, TON10, cellsOf } from "../site/rules.js";
 import { Play } from "../site/play.js";
 import { snapshot } from "../site/watch.js";
 
@@ -319,6 +319,11 @@ test("choosing a target follows the four rules (0x4e4400)", () => {
     assert.equal(chooseTarget(0, team[0], team), 2);
     // minus1 good, teams rule 2 = highest own team stack (1 has 8)
     assert.equal(chooseTarget(10, team[0], team), 1);
+    // the user's own stack gets a 4 row bonus in supportive team rule 2
+    const near = {
+        0: make(0, 1, 6), 1: make(1, 1, 8), 2: make(2, 2, 1),
+    };
+    assert.equal(chooseTarget(10, near[0], near), 0);
     // bad with only teammates: no target
     const alone = { 0: team[0], 1: team[1] };
     assert.equal(chooseTarget(0, team[0], alone), null);
@@ -332,6 +337,7 @@ test("triple adds the other targets before the chosen one (0x574ec0)", () => {
     };
     assert.deepEqual(useTargets(2, 2, members[0], members, false), [1, 3, 2]);
     assert.deepEqual(useTargets(2, 2, members[0], members, true), [3, 2]);
+    assert.deepEqual(useTargets(2, 1, members[0], members, true), [0, 1]);
     assert.deepEqual(useTargets(7, 2, members[0], members, false), [2]);
     assert.deepEqual(useTargets(17, 2, members[0], members, false), [2]);
     assert.deepEqual(useTargets(22, 2, members[0], members, false), [2]);
@@ -392,13 +398,14 @@ test("play keeps item cells and bombs in the next piece and through hold", () =>
     assert.deepEqual(events.at(-1), [TON10, true]);
 });
 
-test("the Happy Cube O takes no item cell or bomb", () => {
+test("the Happy Cube O takes no item cell, but takes a bomb", () => {
     const play = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5, { items: true });
     play.begin();
     play.happyQueue[0] = true;
     assert.equal(play.putItem(3), false);
-    assert.equal(play.putBomb(), false);
-    assert.equal(play.boxAt(0), null);
+    assert.equal(play.putBomb(), true);
+    assert.ok(Array.from(play.boxAt(0)).includes(0x2e));
+    assert.equal(play.putBomb(), true);
 });
 
 test("speedup and slow change gravity in Play", () => {
@@ -460,4 +467,24 @@ test("a mirror in a team favours a team mate who has none", () => {
     assert.equal(chooseTarget(12, members[0], members, { rng: () => 0.9 }), 1);
     members[1].mirror = 3000;
     assert.equal(chooseTarget(12, members[0], members, { rng: () => 0.9 }), 2);
+});
+
+test("a Happy Cube bag roll marks its O and takes no item cell", () => {
+    const values = [0.01, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5];
+    const random = () => values.shift() ?? 0.5;
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                          { items: true, happy: true, random });
+    assert.equal(play.queue[0], 1);                 // the first bag's O became the cube
+    assert.equal(play.happyQueue[0], true);
+    assert.equal(play.happyUsed, true);
+    play.happyQueue[0] = true;
+    assert.equal(play.putItem(3), false);           // the Happy Cube takes no item
+    play.begin();
+    assert.equal(play.piece.happy, true);
+    assert.equal([...cellsOf(play.piece.box)].every(([, , cell]) => cell === HAPPY_CELL), true);
+});
+
+test("item slots increase to twelve with the T20040 emblem", () => {
+    assert.equal(itemSlots(new Set()), 6);
+    assert.equal(itemSlots(new Set(["T20040"])), 12);
 });

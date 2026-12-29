@@ -30,8 +30,8 @@ const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니
 export class Lobby {
     /** In an arena, through a connection that has logged in already. */
     constructor(pack, channel, arena, leave,
-                { account = "", ticket = "", switchChannel = null, port = 0 } = {}) {
-        Object.assign(this, { pack, channel, arena, leave, account, ticket, switchChannel, port });
+                { account = "", ticket = "", switchChannel = null, port = 0, subId = "" } = {}) {
+        Object.assign(this, { pack, channel, arena, leave, account, ticket, switchChannel, port, subId });
         this.screen = new Screen(pack, pack.screens.lobby);
         this.dialogs = new Dialogs(this.screen);
         this.rooms = new Map();             // by number
@@ -239,8 +239,15 @@ export class Lobby {
             Shop_ResponseChangeLiqidMethodToC: (info) => this.shop?.onChangeLiquid(info),
             Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
             Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
-            Channel_LevelUpRewardToC: ({ tp }) => {
-                if (tp) this.dialogs.say(`등급 상승 보상: ${Number(tp).toLocaleString("en")} TP`);
+            Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
+                const parts = [];
+                if (items?.length) {
+                    const names = items.map((code) =>
+                        this.shopMeta?.items?.[code]?.name || code);
+                    parts.push(names.join(", "));
+                }
+                if (tp) parts.push(`${Number(tp).toLocaleString("en")} TP`);
+                if (parts.length) this.dialogs.say(`등급 상승 보상: ${parts.join(" / ")}`);
             },
             Channel_GaeaPrizeDataSvcKorToC: ({ event, value }) => {
                 if (event !== HAPPY_CUBES) return;
@@ -250,7 +257,10 @@ export class Lobby {
                 this.shop?.refreshHeader();
                 this.happy?.refresh();
             },
-            Channel_BanishToC: ({ reason }) => this.dialogs.say(reason).then(this.leave),
+            Channel_BanishToC: ({ reason }) => this.dialogs.say(reason).then(() => {
+                if (this.room) this.room.leave();
+                else this.leave();
+            }),
             Channel_DetectGhostToC: ({ value }) => {
                 this.channel.send("Channel_DetectGhostToS", { value: 59 - value });
             },
@@ -660,6 +670,11 @@ export class Lobby {
     }
 
     async openHappyCube() {
+        // 0x4ee860: k23e 01D0A is the practice arena, where Happy Cubes cannot be used.
+        if (this.subId === "01D0A") {
+            this.dialogs.say("연습경기장에서는 해피큐브를 사용하실 수 없습니다. 다른 경기장에서 사용해주세요!");
+            return;
+        }
         const pack = await this.shopPack;
         if (!pack) return;
         this.happy ??= new HappyCubeDialog(pack, this);

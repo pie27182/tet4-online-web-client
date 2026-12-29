@@ -13,7 +13,7 @@ import {
     clampQuantity, purchaseSummary, buyRequestFields, localRefusal, buyResultView,
     receiverCheck, membershipView, paymentPage, decorationItems, wearFields,
     canWearDecoration, canDeleteDecoration, deleteMessageName,
-    inventoryPoints, nicknameChangeAvailable, hammerCount, prizeName,
+    inventoryPoints, nicknameChangeAvailable, hammerCount, prizeName, formatDateMs,
 } from "./shop-logic.js";
 
 const PURCHASE_PANELS = [
@@ -254,7 +254,50 @@ export class Shop {
             this.lobby.openProfile("titles");
         });
         purchase.click("ts_sendgift_btn_ok", () => this.hidePurchase());
-        purchase.click("ts_autopayinfo_btn_join", () => this.showPurchase("ts_autopayinfo_panel"));
+        const autoPrice = () => {
+            const summary = this.currentSummary();
+            if (!summary.canAfford) return void this.say("TP가 부족합니다.");
+            this.renderAutoPayPrice();
+        };
+        purchase.click("ts_autopayinfo_btn_join", autoPrice);
+        purchase.click("ts_autopayinfo_btn_upgrade", autoPrice);
+        purchase.click("ts_autopayinfo_btn_ok", () => this.hidePurchase());
+        purchase.click("ts_autopayprice_btn_agreecheck", () => {
+            purchase.checked("ts_autopayprice_btn_agreecheck",
+                !purchase.checked("ts_autopayprice_btn_agreecheck"));
+            this.updateAutoPayPriceState();
+        });
+        purchase.click("ts_autopayprice_btn_pay", () => {
+            if (!purchase.checked("ts_autopayprice_btn_agreecheck")) return;
+            this.submitBuy();
+        });
+        purchase.click("ts_autopayprice_btn_cancel", () => this.renderAutoPayInfo());
+        for (const name of ["ts_payprice_btn_rulecancel", "ts_autopayprice_btn_rulecancel"]) {
+            if (name in purchase.items) purchase.click(name, () => {
+                window.open("http://tetris.hangame.com/common/cancelRule.nhn", "_blank", "noopener");
+            });
+        }
+        for (const name of ["ts_autopayinfo_btn_reward_help", "ts_autopayprice_btn_rewardhelp"]) {
+            purchase.click(name, () => purchase.show("ts_autopayinfo_rewardhelp_panel", true));
+        }
+        for (const name of ["ts_autopayinfo_rewardhelp_btn_close", "ts_autopayinfo_rewardhelp_btn_ok",
+                            "ts_autopayprice_rewardhelp_btn_close", "ts_autopayprice_rewardhelp_btn_ok"]) {
+            purchase.click(name, () => {
+                purchase.show("ts_autopayinfo_rewardhelp_panel", false);
+                purchase.show("ts_autopayprice_rewardhelp_panel", false);
+            });
+        }
+        purchase.click("ts_autopayinfo_btn_reward_detail", () => this.renderAutoPayRewards());
+        for (const name of ["ts_autopayinfo_rewarddetail_btn_close",
+                            "ts_autopayinfo_rewarddetail_btn_ok"]) {
+            purchase.click(name, () => purchase.show("ts_autopayinfo_rewarddetail_panel", false));
+        }
+        purchase.click("ts_autopayresult_btn_ok", () => this.hidePurchase());
+        purchase.click("ts_autopayresult_btn_myitem", () => {
+            this.hidePurchase();
+            this.switchMode("items");
+            this.setMyTab(1);
+        });
     }
 
     setupClub() {
@@ -407,7 +450,9 @@ export class Shop {
         if (this.state.mode === "shop") this.drawShopList();
         else this.drawMyItems();
         if (this.state.purchasePanel === "ts_buyinfo_panel") this.renderBuyInfo();
-        else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
+        else if (this.state.purchasePanel === "ts_autopayresult_panel" && this.state.autoResultView) {
+            if (this.state.product?.monthly) this.renderAutoPayResult(this.state.autoResultView);
+        } else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
                  this.state.purchasePanel === "ts_sendgift_panel")) this.renderSummary();
     }
 
@@ -424,7 +469,9 @@ export class Shop {
         if (this.state.mode === "shop") this.drawShopList();
         else this.drawMyItems();
         if (this.state.purchasePanel === "ts_buyinfo_panel") this.renderBuyInfo();
-        else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
+        else if (this.state.purchasePanel === "ts_autopayresult_panel" && this.state.autoResultView) {
+            if (this.state.product?.monthly) this.renderAutoPayResult(this.state.autoResultView);
+        } else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
                  this.state.purchasePanel === "ts_sendgift_panel")) this.renderSummary();
     }
 
@@ -467,6 +514,13 @@ export class Shop {
         const product = this.state.product;
         const view = buyResultView({ ...info, code: info.code || product?.code || "" }, this.catalog);
         if (!view.ok) {
+            if (Number(info.result) === 0 && info.status === "R") {
+                const url = String(info.notice || "");
+                if (/^https?:\/\//i.test(url)) window.open(url, "_blank", "noopener");
+                else if (url) this.say(url);
+                this.hidePurchase();
+                return;
+            }
             if (info.status === "R") this.say(info.notice || "웹 페이지에서 처리해 주세요.");
             else this.say(info.error || "구매할 수 없습니다.");
             if (this.state.gift) {
@@ -584,7 +638,7 @@ export class Shop {
         const info = this.screen.items.ts_shop_tooltip_txt_info.window;
         info.clear();
         const lines = parseMarkup(this.descriptionFor(group));
-        for (const line of lines) info.add(line.text);
+        for (const line of lines) info.addLine(line);
         if (!lines.length) info.add(group.tooltip || "");
     }
 
@@ -634,6 +688,7 @@ export class Shop {
     hidePurchase() {
         this.state.purchasePanel = null;
         this.state.canResponse = null;
+        this.state.autoResultView = null;
         this.state.waiting = false;
         this.state.gift = false;
         this.purchase.element.hidden = true;
@@ -672,7 +727,7 @@ export class Shop {
         const info = purchase.items.ts_buyinfo_txt_iteminfo.window;
         info.clear();
         const lines = parseMarkup(this.descriptionFor(group));
-        for (const line of lines) info.add(line.text);
+        for (const line of lines) info.addLine(line);
         if (!lines.length) info.add(group.tooltip || "");
         for (let i = 0; i < 3; i++) {
             const one = products[i];
@@ -690,7 +745,8 @@ export class Shop {
         purchase.text("ts_buyinfo_txt_totalprice", formatPrice(summary.subtotal, summary.currency));
         this.showLack(purchase, "ts_buyinfo_txt_lackprice", summary.lack, summary.currency, null);
         const refusal = this.localRefusal(product, false);
-        purchase.text("ts_buyinfo_txt_message", refusal || group.buyInfoMsg || "");
+        purchase.text("ts_buyinfo_txt_message",
+            refusal || group.buyInfoMsg || group.buyInfoCheckMsg || "");
         purchase.show("ts_buyinfo_btn_send", true);
         purchase.enable("ts_buyinfo_btn_send", !!product.gift);
         purchase.enable("ts_buyinfo_btn_buy", !this.state.waiting);
@@ -724,6 +780,116 @@ export class Shop {
         });
     }
 
+    /** Monthly products show the club's auto-payment summary first (0x54de30). */
+    renderAutoPayInfo() {
+        const product = this.state.product, group = this.state.group;
+        if (!product || !group) return;
+        this.showPurchase("ts_autopayinfo_panel");
+        const { purchase } = this;
+        const summary = this.currentSummary();
+        const membership = this.inventory?.membership;
+        const existing = membership?.club?.code ?? "";
+        const upgrade = !!existing && existing !== product.code;
+        purchase.show("ts_autopayinfo_btn_join", !upgrade);
+        purchase.show("ts_autopayinfo_btn_upgrade", upgrade);
+        purchase.show("ts_autopayinfo_btn_ok", false);
+        const discount = summary.discount > 0;
+        purchase.show("ts_autopayinfo_panel_reward", discount);
+        purchase.show("ts_autopayinfo_panel_coupon", false);
+        purchase.show("ts_autopayinfo_rewardhelp_panel", false);
+        purchase.show("ts_autopayinfo_rewarddetail_panel", false);
+        purchase.show("ts_autopayinfo_selectcoupon_panel", false);
+        purchase.text("ts_autopayinfo_txt_reward_discount",
+            discount ? `-${formatPrice(summary.discount, summary.currency)}` : formatPrice(0, summary.currency));
+        purchase.text("ts_autopayinfo_txt_itemname", group.name);
+        purchase.text("ts_autopayinfo_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
+        purchase.text("ts_autopayinfo_txt_static_monthly", "30일마다 자동결제");
+        this.drawIcon(purchase.get("ts_autopayinfo_panel_icon"), this.iconForGroup(group), false);
+        const info = purchase.items.ts_autopayinfo_txt_iteminfo.window;
+        info.clear();
+        for (const line of parseMarkup(this.descriptionFor(group))) info.addLine(line);
+        if (!info.lines.childElementCount && group.tooltip) info.add(group.tooltip);
+        purchase.text("ts_autopayinfo_txt_message",
+            summary.lack > 0 ? "TP가 부족합니다." : upgrade ? "상위 Club으로 변경하시겠습니까?" : "가입하시겠습니까?");
+        purchase.enable("ts_autopayinfo_btn_join", !this.state.waiting && summary.canAfford && !upgrade);
+        purchase.enable("ts_autopayinfo_btn_upgrade", !this.state.waiting && summary.canAfford && upgrade);
+    }
+
+    renderAutoPayRewards() {
+        const { purchase } = this;
+        const summary = this.currentSummary(), refunds = this.state.canResponse?.refunds ?? [];
+        purchase.show("ts_autopayinfo_rewarddetail_panel", true);
+        purchase.text("ts_autopayinfo_rewarddetail_itemreward",
+            formatPrice(summary.discount, summary.currency));
+        purchase.text("ts_autopayinfo_rewarddetail_prereward",
+            formatPrice(summary.subtotal, summary.currency));
+        const list = purchase.items.ts_autopayinfo_rewardlist_panel;
+        let inner = list.element.querySelector(".autopay-rewards");
+        if (!inner) {
+            inner = document.createElement("div");
+            inner.className = "autopay-rewards";
+            Object.assign(inner.style, { position: "absolute", inset: "0", overflow: "hidden" });
+            list.element.append(inner);
+        }
+        inner.replaceChildren();
+        refunds.forEach((refund, index) => {
+            const row = document.createElement("div");
+            Object.assign(row.style, {
+                position: "absolute", left: "0", top: `${index * 21}px`, width: "242px",
+                height: "21px", lineHeight: "21px", paddingLeft: "4px", fontSize: "11px",
+            });
+            const parsed = parseProductCode(refund.code || "");
+            const name = this.meta.groups?.[parsed.group]?.name ||
+                this.meta.items?.[parsed.item]?.name || refund.name || refund.code || "";
+            row.textContent = `${name}  -${formatPrice(Number(refund.amount) || 0, summary.currency)}`;
+            inner.append(row);
+        });
+    }
+
+    renderAutoPayPrice() {
+        const product = this.state.product, group = this.state.group;
+        if (!product || !group) return;
+        this.showPurchase("ts_autopayprice_panel");
+        const { purchase } = this;
+        const summary = this.currentSummary();
+        purchase.show("ts_autopayprice_rewardhelp_panel", false);
+        purchase.text("ts_autopayprice_txt_itemname", group.name);
+        purchase.text("ts_autopayprice_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
+        purchase.text("ts_autopayprice_txt_coupon_discount", formatPrice(0, summary.currency));
+        purchase.text("ts_autopayprice_txt_reward_discount",
+            summary.discount > 0 ? `-${formatPrice(summary.discount, summary.currency)}`
+                : formatPrice(0, summary.currency));
+        purchase.text("ts_autopayprice_txt_totalprice", formatPrice(summary.total, summary.currency));
+        purchase.text("ts_autopayprice_txt_nextprice", formatPrice(product.price, product.currency));
+        purchase.checked("ts_autopayprice_btn_agreecheck", false);
+        this.updateAutoPayPriceState();
+    }
+
+    updateAutoPayPriceState() {
+        if (this.state.purchasePanel !== "ts_autopayprice_panel") return;
+        const { purchase } = this;
+        const summary = this.currentSummary();
+        const agreed = purchase.checked("ts_autopayprice_btn_agreecheck");
+        purchase.enable("ts_autopayprice_btn_pay",
+            !this.state.waiting && summary.canAfford && agreed);
+    }
+
+    renderAutoPayResult(view, info) {
+        const { purchase } = this;
+        this.state.autoResultView = view;
+        this.showPurchase("ts_autopayresult_panel");
+        purchase.text("ts_autopayresult_txt_complete", view.complete);
+        purchase.text("ts_autopayresult_txt_itemname", this.state.group?.name || view.name || "");
+        purchase.text("ts_autopayresult_txt_duration", this.state.product?.name || "");
+        purchase.text("ts_autopayresult_txt_price",
+            formatPrice(this.state.product?.price ?? 0, this.state.product?.currency || "TP"));
+        const membership = membershipView(this.inventory?.membership);
+        purchase.text("ts_autopayresult_txt_nextpaydate",
+            membership.nextPaymentDateText || formatDateMs(Date.now() + 30 * 86400000));
+        this.drawIcon(purchase.get("ts_autopayresult_panel_icon"),
+            this.iconForGroup(this.state.group), false);
+    }
+
     renderSummary() {
         if (!this.state.product) return;
         const summary = this.currentSummary();
@@ -749,6 +915,7 @@ export class Shop {
             this.updateSendGiftState();
             return;
         }
+        if (this.state.product.monthly) return this.renderAutoPayInfo();
         this.showPurchase("ts_payprice_panel");
         const { purchase } = this;
         purchase.text("ts_payprice_txt_itemname", this.state.group.name);
@@ -831,6 +998,7 @@ export class Shop {
     }
 
     renderPayResult(view, info) {
+        if (this.state.product?.monthly) return this.renderAutoPayResult(view, info);
         this.showPurchase("ts_payresult_panel");
         const { purchase } = this;
         const group = this.state.group;
@@ -1035,7 +1203,7 @@ export class Shop {
         if (!view.leaving) {
             screen.text("autopayitem_txt_state_normal", "을 이용 중입니다.");
             screen.text("autopayitem_txt_itemname", clubName);
-            screen.text("autopayitem_paydate", view.startText);
+            screen.text("autopayitem_paydate", view.nextPaymentDateText);
             screen.text("autopayitem_price", formatPrice(club.price,
                 club.paid_by === "TP" ? "TP" : "WON"));
             screen.show("autopayitem_detailinfo", true);
@@ -1043,8 +1211,8 @@ export class Shop {
             screen.show("autopayitem_btn_changepaymethod", true);
             const upgradable = club.code === "PM0HT10002D030";
             screen.show("autopayitem_upgrade", upgradable);
-            if (upgradable) screen.show("autopayitem_upgrade_guide", false);
-            screen.show("autopayitem_nomoreupgrade", false);
+            if (upgradable) screen.show("autopayitem_upgrade_guide", true);
+            screen.show("autopayitem_nomoreupgrade", !upgradable);
             screen.show("autopayitem_btn_reservewithdraw", true);
         } else {
             screen.text("autopayitem_txt_state_withdraw", "해지예약 상태입니다.");
@@ -1075,7 +1243,7 @@ export class Shop {
         if (!view?.club) return;
         this.showClubPanel("withdraw_cancel_panel");
         this.club.text("withdraw_cancel_txt_withdrawitemname", this.clubName);
-        this.club.text("withdraw_cancel_txt_paydate", view.nextPaymentText);
+        this.club.text("withdraw_cancel_txt_paydate", view.nextPaymentDateText);
         this.club.text("withdraw_cancel_txt_itemname", this.clubName);
         this.club.text("withdraw_cancel_txt_date", view.endText);
         this.club.text("withdraw_cancel_txt_status", "해지예약 상태");
@@ -1137,11 +1305,12 @@ export class Shop {
         holder.replaceChildren();
         if (!path || !(path in this.pack.files)) return;
         const [, , width, height] = this.pack.files[path];
-        const icon = document.createElement("div");
+        const icon = document.createElement("img");
+        icon.src = this.pack.address(path);
+        icon.alt = "";
+        icon.draggable = false;
         Object.assign(icon.style, {
-            left: "0px", top: "0px", width: `${width}px`, height: `${height}px`,
-            backgroundImage: `url(${this.pack.address(path)})`, backgroundSize: "contain",
-            backgroundPosition: "center",
+            display: "block", width: `${width}px`, height: `${height}px`, objectFit: "contain",
         });
         holder.append(icon);
     }

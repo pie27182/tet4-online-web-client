@@ -239,7 +239,7 @@ test("Survival rank timer adds pattern rows, pushes the piece and reports overfl
     assert.ok(play.piece === null || play.piece.top <= top);
 });
 
-test("Painting ratio counts inside and outside blocks, clamps at zero and rounds percent", () => {
+test("Painting ratio counts inside and outside blocks, clamps at zero and truncates percent", () => {
     const mask = new Uint8Array(200);
     mask[0] = 1; mask[1] = 1; mask[2] = 1; mask[3] = 1;      // total 4
     const cells = new Uint8Array(200);
@@ -255,7 +255,7 @@ test("Painting ratio counts inside and outside blocks, clamps at zero and rounds
     assert.equal(stats.ratio, 0);                             // (3 - 3) / 4 = 0
     cells[104] = 2; cells[105] = 2;
     assert.equal(paintingStats(cells, mask).ratio, 0);        // clamped from -0.5
-    assert.equal(paintingPercent(0.805), 81);
+    assert.equal(paintingPercent(0.805), 80);
     assert.equal(paintingPercent(0.804), 80);
     assert.equal(paintingStats(new Uint8Array(200), new Uint8Array(200)).ratio, 0);
 });
@@ -269,20 +269,20 @@ test("Painting end needs strictly over 0.8, skips cap at 999 and reports use rat
     assert.equal(SHADOW_TIME_LIMIT, 180000);
 });
 
-test("Painting ranking compares rounded percent, seconds and then skips", () => {
+test("Painting ranking compares truncated percent, seconds and then skips", () => {
     const a = { ratio: 0.804, time: 10000, skips: 2 };
     const b = { ratio: 0.805, time: 99999, skips: 99 };
     assert.equal(paintingPercent(a.ratio), 80);
-    assert.equal(paintingPercent(b.ratio), 81);
-    assert.equal(paintingBetter(a, b), true);                  // B has 81 > 80
-    assert.equal(paintingBetter(b, a), false);
+    assert.equal(paintingPercent(b.ratio), 80);
+    assert.equal(paintingBetter(a, b), false);                 // equal percent, b is slower
+    assert.equal(paintingBetter(b, a), true);
     const c = { ratio: 0.804, time: 9000, skips: 2 };
     assert.equal(paintingBetter(a, c), true);                  // c is faster (seconds)
-    const d = { ratio: 0.804, time: 9500, skips: 1 };
+    const d = { ratio: 0.804, time: 10500, skips: 1 };
     assert.equal(paintingBetter(a, d), true);                  // same second, fewer skips
     assert.equal(paintingBetter(a, { ...a }), false);
-    assert.equal(paintingRank(a, [b, c, d]), 4);
-    assert.equal(paintingRank(b, [a, c, d]), 1);
+    assert.equal(paintingRank(a, [b, c, d]), 3);
+    assert.equal(paintingRank(b, [a, c, d]), 4);
 });
 
 test("Painting's pieces are the seven usual ones plus four with colours 61..64", () => {

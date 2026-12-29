@@ -45,9 +45,10 @@ export function gradeForRating(rating) {
 /** The place where a friend is: a lobby, Single Mode, a room or offline. */
 export function friendPlace(friend) {
     if (!friend?.online) return { kind: "offline", text: "" };
-    if (friend.room === 0) return { kind: "lobby", text: "대기실" };
-    if (friend.room > 100) return { kind: "single", text: "싱글" };
-    if (friend.room > 0) return { kind: "room", text: String(friend.room) };
+    // The account port says null for the lobby, 0 for Single Mode and the number of a room.
+    if (friend.room === null || friend.room === undefined) return { kind: "lobby", text: "대기실" };
+    if (Number(friend.room) === 0) return { kind: "single", text: "싱글" };
+    if (Number(friend.room) > 0) return { kind: "room", text: String(friend.room) };
     return { kind: "lobby", text: "대기실" };
 }
 
@@ -179,7 +180,7 @@ export class FriendsState {
             rating: Number(event.rating) || 0,
             online: event.channel !== null && event.channel !== undefined,
             channel: event.channel ?? null,
-            room: Number(event.room) || 0,
+            room: event.room === null || event.room === undefined ? null : Number(event.room) || 0,
             options: event.options ?? "",
         };
     }
@@ -396,7 +397,8 @@ export function profileView(reply, { points = null } = {}) {
     return {
         member: reply?.member ?? profile.member ?? "",
         title: titleText(profile, reply?.titles),
-        ageSex: `(${Number(basic.age) || 0}/${basic.gender === "F" ? "여" : "남"})`,
+        ageSex: `(${Number(basic.age) || 0}/${
+            basic.gender === "F" ? "여" : basic.gender === "M" ? "남" : "--"})`,
         tp: points === null || points === undefined ? "" : `${Number(points).toLocaleString("en")}`,
         grade: Number(basic.grade) || 0,
         gradeName: basic.grade_name ?? GRADES[Number(basic.grade) || 0]?.[0] ?? "",

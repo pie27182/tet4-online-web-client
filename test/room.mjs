@@ -45,7 +45,7 @@ test("the first hold and a drop advance the preview, swapping does not", () => {
     assert.deepEqual(seen[2], play.queue);
 });
 
-test("the next piece waits 200 ms after a lock and ignores keys meanwhile", () => {
+test("a new piece appears after a lock and only gravity waits 200 ms", () => {
     const moves = [];
     const play = new Play(new Field(), {
         moved() { moves.push(play.piece?.type); }, held() {}, landed() {},
@@ -54,13 +54,20 @@ test("the next piece waits 200 ms after a lock and ignores keys meanwhile", () =
     const locked = play.piece;
     play.drop();
     assert.equal(play.piece, null);
-    assert.equal(play.act("left"), false);
-    play.update(199);
-    assert.equal(play.piece, null);
-    play.update(1);
+    play.update(1);                          // the next tick spawns the piece at once
     assert.ok(play.piece);
     assert.notEqual(play.piece, locked);
-    assert.ok(moves.includes(play.piece.type));
+    const spawned = play.piece;
+    assert.equal(spawned.active, false);
+    const row = spawned.top;
+    assert.equal(play.act("left"), true);   // controls work while the piece is frozen
+    assert.equal(play.act("right"), true);
+    play.update(199);                        // 200 ms of spawn freeze, no gravity yet
+    assert.equal(play.piece, spawned);
+    assert.equal(play.piece.top, row);
+    play.update(1);
+    assert.equal(play.piece.active, true);
+    assert.equal(play.piece.top, row);
 });
 
 test("a held soft drop follows the next piece and shares its gravity clock", () => {
@@ -121,11 +128,10 @@ test("instant soft drop reaches the floor and still waits for the lock delay", (
     assert.equal(play.piece, piece);
     play.update(1, 0);
     assert.equal(play.piece, null);
-    play.update(199, 0);
-    assert.equal(play.piece, null);
-    play.update(1, 0);
+    play.update(1, 0);                       // spawned at once, still frozen
     assert.ok(play.piece);
     assert.notEqual(play.piece, piece);
+    assert.equal(play.piece.active, false);
 });
 
 test("watching changes on the server's reply, with the matching sequence", (t) => {

@@ -256,7 +256,9 @@ export class Social {
         if (result.kind === "request") {
             if (!this.requestQueue.includes(result.name)) this.requestQueue.push(result.name);
             const dialogOpen = !this.screen.get("ch_group_buddy_dlg").hidden;
-            if (!this.requestDialog && !dialogOpen) this.showNextRequest();
+            if (!this.requestDialog && !dialogOpen && !this.noticeRequest) {
+                this.showRequestNotice(this.requestQueue[0]);
+            }
         }
         if (result.kind === "friend") {
             this.requestQueue = this.requestQueue.filter((name) => name !== result.name);
@@ -652,16 +654,16 @@ export class Social {
         if (name === this.lobby.name) return;
         const friend = this.state.friends.get(name) || this.state.requests.get(name);
         const member = this.lobby.members.get(name);
-        const room = friend?.room ?? member?.room ?? 0;
         const online = friend ? friend.online : !!member;
         if (!online) { this.notice("접속하지 않으셨습니다."); return; }
-        if (room > 100) {
+        if (friend && friend.room === 0) {
             this.notice(`${name}님은 현재 싱글모드 플레이 중입니다. (싱글모드 중에는 귓말을 받을 수 없습니다)`);
             return;
         }
+        const room = friend ? friend.room : (member?.room || null);
         const channelNumber = friend?.channel ?? this.lobby.channelNumber;
         const elsewhere = channelNumber != null && channelNumber !== this.lobby.channelNumber;
-        if (!room) {
+        if (room === null || room === undefined) {
             if (elsewhere) await this.visitChannel(channelNumber, null, name);
             else this.notice("상대방이 대기실에 있습니다.");
             return;
@@ -714,11 +716,12 @@ export class Social {
         const { screen } = this;
         for (const name of ["gr_buddy_noticepop", "gr_buddy_inforpop", "gr_buddy_whisperpop",
                             "gr_buddy_pop"]) screen.show(name, false);
-        screen.click("ch_buddy_dbtnX", () => this.closeBuddyPopup());
-        screen.click("ch_buddy_dok", () => {
+        const nextRequest = () => {
             this.closeBuddyPopup();
             if (!this.requestDialog) this.showNextRequest();
-        });
+        };
+        screen.click("ch_buddy_dbtnX", nextRequest);
+        screen.click("ch_buddy_dok", nextRequest);
         screen.click("ch_buddy_inforbtnX", () => this.closeBuddyPopup());
         screen.click("ch_buddy_inforbtn", () => this.sendMyLocation());
         screen.click("ch_buddy_inforbtnX1", () => this.closeWhisperPopup());
@@ -758,6 +761,7 @@ export class Social {
 
     closeBuddyPopup() {
         this.infoFriend = null;
+        this.noticeRequest = null;
         this.screen.show("group_buddy_popup", false);
     }
 
@@ -820,6 +824,7 @@ export class Social {
 
     showRequestNotice(name) {
         const { screen } = this;
+        this.noticeRequest = name ?? "";
         screen.show("group_buddy_popup", true);
         screen.show("gr_buddy_whisperpop", false);
         screen.show("gr_buddy_inforpop", false);
@@ -1237,7 +1242,7 @@ export class Social {
         container.content.replaceChildren();
         container.rows = [];
         if (isTitle) {
-            const visible = 8, rowHeight = 28;
+            const visible = 7, rowHeight = 32;
             const bar = screen.items.scroll_called.bar;
             setBarRange(bar, Math.max(list.length - visible, 0), () => this.renderProfile());
             const first = Math.floor(bar.value);
@@ -1273,7 +1278,7 @@ export class Social {
             screen.enable("button_called_register", !!selected && selected.code !== shown);
             screen.enable("button_called_remove", !!selected);
         } else {
-            const visibleRows = 2, columns = 4, width = 114, height = 106;
+            const visibleRows = 2, columns = 4, width = 118, height = 110;
             const rowsOfGrid = Math.ceil(list.length / columns);
             const bar = screen.items.scroll_emblemlist.bar;
             setBarRange(bar, Math.max(rowsOfGrid - visibleRows, 0), () => this.renderProfile());

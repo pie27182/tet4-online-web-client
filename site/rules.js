@@ -3,6 +3,8 @@
 
 export const [COLUMNS, ROWS, HIDDEN] = [10, 20, 20];        // the hidden rows are above: -20 to -1
 export const GARBAGE = 15;
+export const HAPPY_CELL = 0x70;             // the four blocks of a Happy Cube piece
+export const HAPPY_FACE = 0x71;             // the one block carrying its animated face
 
 // Where a turned piece may go: for each rotation five places [x, y]. The difference between
 // those of the old rotation and of the new one is a try, the first that fits is taken.
@@ -31,11 +33,18 @@ const PIECES = [                            // rows of the box, colour, side of 
     // The four small shapes of the original's table at 0x6434a0 (colours 0x643708 + 1);
     // 8 and 9 spawn one column further right, as their offsets at 0x643550 say.
     { name: "1", rows: ["0000", "0100"], colour: 61, side: 3, places: USUAL },
-    { name: "2", rows: ["1100", "0000"], colour: 62, side: 3, places: USUAL, dx: 1 },
-    { name: "3", rows: ["1000", "1100"], colour: 63, side: 3, places: USUAL, dx: 1 },
+    { name: "2", rows: ["1100", "0000"], colour: 62, side: 2, places: USUAL, dx: 1 },
+    { name: "3", rows: ["1000", "1100"], colour: 63, side: 2, places: USUAL, dx: 1 },
     { name: "4", rows: ["0000", "1110"], colour: 64, side: 3, places: USUAL },
     // The ten tons (0x4e6530): four wide, two high, colour tile 0x31, cannot turn.
     { name: "10t", rows: ["1111", "1111"], colour: 49, side: 4, places: LONG, heavy: true },
+];
+// The box offsets of each rotation (0x643550/0x643551), used by the hard-drop score:
+// landingRow - piece.y + 1 is rows - offsetY + 1 in box-top terms.
+export const OFFSET_Y = [
+    [1, 1, 1, 1], [1, 2, 2, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1],
+    [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0], [1, 1, 1, 1],
+    [1, 1, 1, 1], [1, 1, 1, 1],
 ];
 export const PIECE_TYPES = PIECES.length;
 export const T = 0;
@@ -49,11 +58,26 @@ export class Piece {
         const { rows, colour, dx = 0, heavy } = PIECES[type];
         this.type = type;
         this.rotation = 0;
+        this.offsetY = OFFSET_Y[type]?.[0] ?? 1;
         this.box = box ? Array.from(box)
             : [...rows.join("").padEnd(16, "0")].map((cell) => Number(cell) && colour);
         this.left = 3 + dx;                 // where the box is
         this.top = -2 + Number(!rows[1].includes("1"));
         if (heavy) this.heavy = true;
+    }
+
+    /** Its box back in the orientation of rotation 0 (as hold stores it, 0x57c1d2). */
+    canonicalBox() {
+        const { side } = PIECES[this.type], last = side - 1;
+        let box = this.box, rotation = this.rotation;
+        while (rotation-- > 0) {
+            const next = Array(16).fill(0);
+            for (let row = 0; row < side; row++) for (let column = 0; column < side; column++) {
+                next[4 * row + column] = box[4 * column + last - row];
+            }
+            box = next;
+        }
+        return box;
     }
 
     /** Its box and the five places for it, turned once. */
@@ -66,7 +90,10 @@ export class Piece {
         }
         for (const [number, [x, y]] of places[this.rotation].entries()) {
             const [newX, newY] = places[rotation][number];
-            yield { rotation, box, left: this.left + x - newX, top: this.top + y - newY, number };
+            yield {
+                rotation, box, left: this.left + x - newX, top: this.top + y - newY, number,
+                offsetY: OFFSET_Y[this.type]?.[rotation] ?? 1,
+            };
         }
     }
 }
@@ -190,7 +217,8 @@ const COMBO = [                             // by the number of pieces that clea
     [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2],
     [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
-const of = (table, players) => table[Math.min(Math.max(players, 2) - 2, table.length - 1)];
+const of = (table, players) => players < 2 || players > 6 ? null
+    : table[Math.min(players - 2, table.length - 1)];
 
 // The original multiplies by these float32 constants in x87 and truncates towards zero
 // (0x4e2110, 0x4e22e0, constants 0x5f14b8..0x5f14cc, truncation 0x5b1850).
@@ -202,9 +230,14 @@ function more(lines, seconds) {
     return Math.trunc(lines * FACTORS[band]);
 }
 
-export const sent = (kind, players, seconds) => more(of(SENT, players)[kind] ?? 0, seconds);
-export const sentByCombo = (count, players, seconds) =>
-    more(of(COMBO, players)[Math.min(count, 10)], seconds);
+export const sent = (kind, players, seconds) => {
+    const row = of(SENT, players);
+    return row ? more(row[kind] ?? 0, seconds) : 0;
+};
+export const sentByCombo = (count, players, seconds) => {
+    const row = of(COMBO, players);
+    return row ? more(row[Math.min(Math.max(count, 0), 10)], seconds) : 0;
+};
 
 /** How many holds a room allows: 5, plus 6, super 7 (0x591b40, 0x591bd0); an item lifts it. */
 export const holdLimit = (rules, unlimited) =>

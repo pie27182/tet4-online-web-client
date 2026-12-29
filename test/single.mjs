@@ -32,6 +32,59 @@ test("a gravity lock passes no hard-drop rows", () => {
     for (let at = 0; at < 100 && !seen.length; at++) play.update(8, 0);
     assert.equal(seen.length, 1);
     assert.equal(seen[0].rows, 0);
+    assert.equal(seen[0].hardRows, 0);
+});
+
+test("soft drop scores a point per row and a rotated O hard-drops one row less", () => {
+    const seen = [], drops = [];
+    const play = new Play(new Field(), {
+        moved() {}, held() {}, landed(_, landing) { seen.push(landing); },
+        softDrop(rows) { drops.push(rows); },
+    });
+    play.begin();
+    play.update(200);                               // spawn freeze finishes
+    const before = play.piece.top;
+    play.update(1000);                              // gravity, no soft drop
+    assert.equal(play.piece.top, before + 1);
+    assert.deepEqual(drops, []);
+    play.update(1000, 33);                          // held Down
+    assert.equal(play.piece.top, before + 2);
+    assert.deepEqual(drops, [1]);
+    play.update(1, 0);                              // SDF 0 jumps to the floor and scores rows
+    assert.ok(play.isDown());
+    assert.ok(drops.length > 1);
+    play.update(1, 0);
+    play.update(500, 0);
+    assert.equal(seen.at(-1).rows, 0);
+
+    const square = new Play(new Field(), {
+        moved() {}, held() {}, landed(_, landing) { seen.push(landing); },
+    });
+    square.enter(1, null, false);                   // O, rotation 0
+    square.drop();
+    const flat = seen.at(-1);
+    assert.equal(flat.rows, 20);
+    assert.equal(flat.hardRows, 20);
+    const uprightPlay = new Play(new Field(), {
+        moved() {}, held() {}, landed(_, landing) { seen.push(landing); },
+    });
+    uprightPlay.enter(1, null, false);
+    uprightPlay.act("clockwise");                    // O rotation 1 has offsetY 2
+    uprightPlay.drop();
+    const upright = seen.at(-1);
+    assert.equal(upright.rows, 20);
+    assert.equal(upright.hardRows, 19);
+});
+
+test("the max combo count counts the first clearing piece (BasicData _13)", () => {
+    const field = new Field();
+    for (let col = 0; col < 10; col++) if (col !== 4 && col !== 5) field.set(col, 19, 3);
+    const play = new Play(field, { moved() {}, held() {}, landed() {} });
+    play.enter(1, null, false);                     // O fills columns 4 and 5
+    play.drop();
+    assert.equal(play.tally.lines, 1);
+    assert.equal(play.tally.combo, 0);              // reports use max combo count - 1
+    assert.equal(play.tally.comboCount, 1);         // BasicData uses the count
 });
 
 test("Marathon changes its track at levels 5, 8 and 12; other modes start among eight", () => {
@@ -147,8 +200,10 @@ test("the stack height skips hidden rows and the report keeps level, speed and h
     assert.equal(stackHeight(fresh), 19);
     assert.deepEqual(reportMeta({ mode: FORTY, level: 4, speed: 5, field }),
         { _7: 4, _8: 4, _9: 5 });
-    assert.deepEqual(reportMeta({ mode: MARATHON, level: 2, speed: 5, field }),
-        { _7: 2, _8: 0, _9: 5 });
+    assert.deepEqual(reportMeta({ mode: MARATHON, level: 2, speed: 5, lines: 27, field }),
+        { _7: 14, _8: 0, _9: 5 });
+    assert.deepEqual(reportMeta({ mode: MARATHON, level: 0, speed: 5, lines: 3, field }),
+        { _7: 3, _8: 0, _9: 5 });
     assert.deepEqual(reportMeta({ mode: ULTRA, level: 0, speed: 5, field }),
         { _7: 0, _8: 0, _9: 5 });
 });

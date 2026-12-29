@@ -188,9 +188,10 @@ export function stackHeight(field) {
 }
 
 /** The report's three figures: level, speed of 40 lines, stack height (0x461770). */
-export function reportMeta({ mode, level, speed = 1, field }) {
+export function reportMeta({ mode, level, speed = 1, lines = 0, field }) {
     return {
-        _7: level,
+        // 0x461130 clamps the line total itself to 14 for the non-fixed modes.
+        _7: mode === MARATHON ? Math.min(Math.max(Math.floor(Number(lines) || 0), 0), 14) : level,
         _8: mode === FORTY ? speed - 1 : 0,
         _9: stackHeight(field),
     };

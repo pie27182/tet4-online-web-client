@@ -198,6 +198,7 @@ test("clubs: state, next payment, payment rows and pages", () => {
     assert.equal(view.active, false);
     assert.equal(view.endText, "2026.01.31");
     assert.equal(view.nextPaymentText, "2026.01.31 00:00");
+    assert.equal(view.nextPaymentDateText, "2026.01.31");
     assert.equal(view.payments.length, 5);
     assert.equal(view.payments[0].no, 1);
     assert.equal(view.payments[0].priceText, "5,500 TP");

@@ -16,6 +16,10 @@ export function t(text) {
         const values = pattern.exec(text)?.slice(1).map((value) => ENGLISH[value] ?? value);
         if (values) return english.replace(/%[ds]/g, () => values.shift());
     }
+    if (text.includes("\n")) {
+        const lines = text.split("\n").map((line) => t(line));
+        if (lines.some((line, at) => line !== text.split("\n")[at])) return lines.join("\n");
+    }
     return text;
 }
 
