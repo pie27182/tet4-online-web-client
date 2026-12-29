@@ -10,6 +10,7 @@ import { NEXT, Play } from "./play.js";
 import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
+import { Tips } from "./tips.js";
 import { Watch, snapshot } from "./watch.js";
 
 const ticks = new Worker("ticks.js");       // one for all games: none has to wait for it
@@ -71,7 +72,7 @@ export class Room {
         }
         this.drawHead();
         this.drawPoints();
-        this.showTip(Math.floor(Math.random() * 100));
+        this.tips = new Tips(this.screen);
         this.wait();
         playMusic(MUSIC.waiting);
         return true;
@@ -81,6 +82,7 @@ export class Room {
         warn(false);
         this.channel.close();
         this.watch.reset();
+        this.tips?.stop();
         clearTimeout(this.resultTimer);
         clearTimeout(this.checkTimer);
         for (const item of Object.values(this.screen.items)) item.animation?.stop();
@@ -344,8 +346,6 @@ export class Room {
         });
         screen.check(Object.keys(TABS), "tab_tip");
         screen.showOnly(Object.values(TABS), "group_tip");
-        screen.click("tip_arrow_left", () => this.showTip(this.tip - 1));
-        screen.click("tip_arrow_right", () => this.showTip(this.tip + 1));
         screen.show("tab_myrecord", false);
         const pads = ["radio_keysetting_A", "radio_keysetting_B", "radio_keysetting_C"];
         screen.check(pads, pads[options.numpad]);
@@ -391,13 +391,6 @@ export class Room {
             edit.value = "";
             edit.blur();
         };
-    }
-
-    showTip(number) {
-        const { animation } = this.screen.items.hsv_tip, { length } = animation.parts;
-        this.tip = (number + length) % length;
-        animation.play(this.tip);
-        this.screen.text("tippage", `${this.tip + 1}/${length}`);
     }
 
     choose(changes) {

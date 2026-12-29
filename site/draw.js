@@ -23,8 +23,17 @@ export function draw(pack, picture, element) {
         span.style.left = `${x}px`;
         span.style.top = `${y}px`;
         span.textContent = words;
+        if (words.includes("|")) span.parts = words.split("|");
         return span;
     }));
+    if (element.firstElementChild?.parts) show(element, 0);
+}
+
+/** The words for one part of a picture, such as a digit; data-words is for a second layer in CSS. */
+export function show(element, part) {
+    for (const span of element.children) {
+        if (span.parts) span.dataset.words = span.textContent = span.parts[part] ?? "";
+    }
 }
 
 // Pulling the mouse over a button's words selects them: that is no click.

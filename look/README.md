@@ -30,6 +30,9 @@ is the whole way, so that anyone can go on with it.
    entry to `site/words.js`. Take its line out of `skins/`. A class of words that several pictures share needs a name
    that no other area uses.
 5. Rows of a scroll bar: `[data-part="0"]` up, 1 track, 2 thumb, 3 down, with the usual pseudo-classes for the states.
+   Digits and other strips whose parts differ by their words: `["0|1|2|3|4|5|6|7|8|9", x, y, class]`, one per part.
+   For a gradient in letters that also have a shadow, `span::after { content: attr(data-words); }` lies over them with
+   `-webkit-background-clip: text`.
 6. If there are new letters: `python3 look/font.py NotoSansKR.ttf`. Then `python3 convert.py /path/to/the/game`.
 7. `node look/check.mjs site NAME` compares what the site has now. Then look at the screen itself, click it, and
    play a round with two accounts.

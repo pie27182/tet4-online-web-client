@@ -12,6 +12,8 @@ const WAYS = [                              // from the values of one key to tho
 ];
 const BLENDS = { 2: "lighter", 7: "screen", 9: "lighten" };
 
+const MOTIONS = ["picture", "place", "scale", "pivot", "look", "height", "rotation"];
+
 const running = new Set();                  // functions to call for every picture on the monitor
 
 function tick(time) {
@@ -71,6 +73,13 @@ export class Animation {
         }
     }
 
+    /** Two steps with the same look need not be drawn twice. */
+    look(part, step) {
+        return part.layers.map((layer) => MOTIONS.map((motion) =>
+            at(layer, motion, motion === "picture" ? Math.floor(step) : step))
+            .concat(this.state(layer, step) ? 1 : 0)).join();
+    }
+
     /** How a layer looks at this step; nothing if it cannot be seen. */
     state(layer, step) {
         const [number, until] = at(layer, "picture", Math.floor(step));
@@ -117,12 +126,17 @@ export class Animation {
     async play(which = this.first, times = 0, { from = 0, wait = 0, stay = false } = {}) {
         this.stop();
         const part = this.part(which), begin = performance.now() + wait - from;
+        let shown;
         const frame = this.running = (time) => {
             const step = Math.max(0, time - begin) / part.step;
             const over = times && step >= times * part.steps;
-            context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-            if (time >= begin + from) this.draw(context, part,
-                over ? part.steps - 1 : step % part.steps, -this.left, -this.top);
+            const at = time < begin + from ? null : over ? part.steps - 1 : step % part.steps;
+            const look = at === null ? "" : this.look(part, at);
+            if (look !== shown) {           // many stand still for most of the time
+                shown = look;
+                context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                if (at !== null) this.draw(context, part, at, -this.left, -this.top);
+            }
             if (over && stay) running.delete(frame);
             else if (over) this.stop();
         };

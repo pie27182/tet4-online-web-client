@@ -10,7 +10,8 @@ const { WORDS } = site ? await import(SITE + "words.js") : existsSync(dir + "/wo
 export { WORDS };
 export function html(name, state, part, extra = "", own = WORDS[name] ?? []) {
     const { type, cell: [w, h] } = index[name], button = /Button|Radio|CheckBox/.test(type);
-    const words = own.map(([text, x, y, kind = ""]) => `<span class="${kind}" style="left:${x}px;top:${y}px">${text}</span>`).join("");
+    const words = own.map(([all, x, y, kind = ""]) => { const text = all.includes("|") ? all.split("|")[part ?? 0] ?? "" : all;
+        return `<span class="${kind}" data-words="${text}" style="left:${x}px;top:${y}px">${text}</span>`; }).join("");
     const tag = button ? "button" : "div";
     return `<${tag} class="drawn ${name} ${button ? classesOf(state) : ""} ${extra}" ${button ? "" : `data-part="${part}"`} style="width:${w}px;height:${h}px;--picture:url(http://look.test/S/look/orig/${name}.png)">${words}</${tag}>`;
 }

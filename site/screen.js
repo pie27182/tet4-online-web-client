@@ -8,7 +8,7 @@
 
 import { Animation } from "./animation.js";
 import { ScrollBar, SlideBar, TextWindow, setFont } from "./controls.js";
-import { draw, drawing } from "./draw.js";
+import { draw, drawing, show } from "./draw.js";
 
 /** What convert.py has put into a file: the screens, animations and pictures. */
 export async function loadPack(name) {
@@ -99,7 +99,9 @@ export class Screen {
     /** Which of its picture's parts an object shows. */
     tile(name, index) {
         const { element, size, split = [1, 1] } = this.items[name];
-        element.dataset.part = index;       // for the drawn ones
+        if (Number(element.dataset.part) === Math.floor(index)) return;
+        element.dataset.part = Math.floor(index);        // for the drawn ones
+        show(element, Math.floor(index));
         element.style.backgroundPosition =
             `${-size[0] * (index % split[0])}px ${-size[1] * Math.floor(index / split[0])}px`;
     }
