@@ -76,3 +76,18 @@ div.drawn { --width: 0px; }
 .tips .blue { color: #46cdf8; }
 .tips .pink { color: #f08fb8; }
 .tips .large { font: 16px/18px Big; color: white; }
+
+#game .list-scroll { overflow: hidden; background: var(--ui-inset); }
+#game .list-scroll button { inline-size: 100%; color: var(--ui-text); }
+#game :is(.list-scroll-thumb, .list-scroll-up, .list-scroll-down) {
+    background: var(--ui-button); border: 1px solid var(--ui-line); border-radius: 2px;
+}
+#game .list-scroll button:hover:not(.list-scroll-track) { background: var(--ui-button-hover); }
+#game .list-scroll button:focus-visible { outline: 1px solid #e8f4ff; outline-offset: -2px; }
+.list-scroll-up::after, .list-scroll-down::after {
+    content: ""; display: block; margin: auto; inline-size: 5px; block-size: 5px;
+    border: solid currentColor; border-width: 1px 0 0 1px; rotate: 45deg;
+}
+.list-scroll-down::after { rotate: 225deg; }
+#game .room-range { inset: 0; width: 100%; height: 100%; margin: 0; accent-color: var(--ui-accent); }
+#game .room-range:focus-visible { outline: 1px solid #d3ebff; }

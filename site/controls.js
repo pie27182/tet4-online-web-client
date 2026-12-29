@@ -1,6 +1,5 @@
 // Scroll bars and windows with many lines of text, which work as those of the original.
 
-import { draw, drawing } from "./draw.js";
 import { write } from "./language.js";
 
 // The letters for changing text: from this size on, in the only size in which they are sharp.
@@ -18,52 +17,61 @@ export function setFont(element, { size, bold, color, mode, outline, format }) {
     } else if (mode === "Shadow") style.textShadow = `1px 1px ${outline}`;
 }
 
-/** A bar whose value goes from 0 to `most`. Its picture has four rows, each as high as the bar is
- *  wide or so: the button up, what is behind the thumb, the thumb and the button down. */
+/** The room, member and chat lists use a scroll value measured in rows. */
 export class ScrollBar {
-    constructor({ size: [, length], range, picture }, element, pack) {
-        const [, , width, height] = pack.files[picture], part = this.height = height / 4;
-        const add = (row, at, long = part) => {
-            const button = document.createElement("button"), { style } = button;
-            if (drawing(picture)) draw(pack, picture, button);
-            else {
-                button.className = "press";
-                style.setProperty("--picture", `url(${pack.address(picture)})`);
-                style.setProperty("--width", `${width / 4}px`);
-                style.setProperty("--height", `${part}px`);
-                style.setProperty("--row", row);
-            }
-            button.dataset.part = row;
-            style.width = `${width / 4}px`;
-            style.height = `${long}px`;
-            style.top = `${at}px`;
+    constructor({ size: [width, length], range }, element) {
+        const part = Math.min(width, Math.floor(length / 3));
+        const add = (kind, at, height = part) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `list-scroll-${kind}`;
+            button.style.top = `${at}px`;
+            button.style.height = `${height}px`;
             element.append(button);
             return button;
         };
-        element.style.overflow = "hidden";
+        element.classList.add("list-scroll");
         this.element = element;
-        this.way = length - 3 * part;       // of the thumb
+        this.height = part;
+        this.way = length - 3 * part;
         this.changed = () => {};
-        add(1, part, length - 2 * part).onclick = ({ clientY }) => {
-            const above = clientY < this.thumb.getBoundingClientRect().top;
-            this.move(this.value + (above ? -this.page : this.page));
+        const track = add("track", part, length - 2 * part);
+        track.tabIndex = -1;
+        track.setAttribute("aria-label", "Scroll by page");
+        track.onclick = ({ clientY }) => this.move(this.value + this.page *
+            (clientY < this.thumb.getBoundingClientRect().top ? -1 : 1));
+        const up = add("up", 0), down = add("down", length - part);
+        up.setAttribute("aria-label", "Scroll up");
+        down.setAttribute("aria-label", "Scroll down");
+        up.onclick = () => this.move(this.value - this.step);
+        down.onclick = () => this.move(this.value + this.step);
+        this.thumb = add("thumb", part);
+        this.thumb.setAttribute("role", "scrollbar");
+        this.thumb.setAttribute("aria-label", "Scroll");
+        this.thumb.setAttribute("aria-valuemin", "0");
+        this.thumb.onkeydown = (event) => {
+            const value = { ArrowUp: this.value - this.step, ArrowDown: this.value + this.step,
+                PageUp: this.value - this.page, PageDown: this.value + this.page,
+                Home: 0, End: this.most }[event.key];
+            if (value === undefined) return;
+            event.preventDefault();
+            this.move(value);
         };
-        add(0, 0).onclick = () => this.move(this.value - this.step);
-        add(3, length - part).onclick = () => this.move(this.value + this.step);
-        this.thumb = add(2, part);
         this.thumb.onpointerdown = (press) => {
+            if (press.button !== 0 || !this.most || !this.way) return;
             const from = this.value, scale = element.getBoundingClientRect().height / length;
             this.thumb.setPointerCapture(press.pointerId);
             this.thumb.onpointermove = ({ clientY }) => this.move(
                 from + (clientY - press.clientY) / scale / this.way * this.most);
         };
-        this.thumb.onpointerup = () => this.thumb.onpointermove = null;
+        this.thumb.onlostpointercapture = () => this.thumb.onpointermove = null;
         this.wheel(element);
         this.range(range?.[1] ?? 0, 1, range?.[2]);
     }
 
     range(most, step = 1, page = 10) {
         Object.assign(this, { most: Math.max(most, 0), step, page });
+        this.thumb.setAttribute("aria-valuemax", this.most);
         this.move(this.value ?? 0);
     }
 
@@ -71,6 +79,7 @@ export class ScrollBar {
         const before = this.value;
         this.value = Math.min(Math.max(value, 0), this.most);
         this.thumb.style.top = `${this.height + this.way * (this.value / this.most || 0)}px`;
+        this.thumb.setAttribute("aria-valuenow", Math.round(this.value));
         if (this.value !== before) this.changed(this.value);
     }
 
@@ -82,42 +91,22 @@ export class ScrollBar {
     }
 }
 
-/** A bar with a thumb to pull. Its picture is full above and empty below. */
+/** The room's volume controls use the browser's range input. */
 export class SlideBar {
-    constructor({ size: [length], range: [, most], picture, thumb }, element, pack) {
-        const [, , width, height] = pack.files[thumb];
-        const add = (name, row) => {
-            const part = document.createElement("div");
-            if (drawing(name)) draw(pack, name, part);
-            else part.style.background = `url(${pack.address(name)}) 0 ${-row * height}px no-repeat`;
-            part.dataset.part = row;
-            part.style.height = `${height}px`;
-            element.append(part);
-            return part;
-        };
-        add(picture, 1).style.width = `${length}px`;
-        Object.assign(this, { full: add(picture, 0), thumb: add(thumb, 0), way: length - width / 4, most });
-        this.thumb.style.width = `${width / 4}px`;
+    constructor({ range: [, most], name }, element) {
+        const input = this.input = document.createElement("input");
+        input.type = "range";
+        input.min = 0;
+        input.max = most;
+        input.className = "room-range";
+        input.setAttribute("aria-label", name === "slide_bgm" ? "Music volume" : "Effects volume");
+        input.oninput = () => this.changed(input.valueAsNumber);
         this.changed = () => {};
-        element.style.height = `${height}px`;
-        element.onpointerdown = (event) => {
-            element.setPointerCapture(event.pointerId);
-            element.onpointermove = ({ clientX }) => {
-                const { left, width: shown } = element.getBoundingClientRect();
-                const x = (clientX - left) / shown * length - width / 8;
-                this.move(Math.round(Math.min(Math.max(x / this.way, 0), 1) * most));
-                this.changed(this.value);
-            };
-            element.onpointermove(event);
-        };
-        element.onpointerup = () => element.onpointermove = null;
+        element.append(input);
     }
 
     move(value) {
-        this.value = value;
-        const x = this.way * value / this.most;
-        this.thumb.style.left = `${x}px`;
-        this.full.style.width = `${x + 4}px`;
+        this.input.value = value;
     }
 }
 

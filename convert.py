@@ -105,7 +105,7 @@ def main() -> None:
             pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.
-                files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
+                files.add("tet4/images/mapselebox.png")
             if name == "shop":             # The shop's names, descriptions and item icons.
                 files.update(path for path in game if path.startswith("tet4/shop/icons/"))
             for path in sorted(files - SKIPPED):
@@ -267,7 +267,8 @@ def picture_name(node: ET.Element | None) -> str | None:
 
 def files_of(screen: list[dict]):
     for item in screen:
-        yield from (item[key] for key in ("picture", "thumb") if key in item)
+        if item["type"] not in ("ScrollBar", "SlideBar"):
+            yield from (item[key] for key in ("picture", "thumb") if key in item)
         yield from files_of(item.get("inside", []))
 
 

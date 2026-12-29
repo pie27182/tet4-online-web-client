@@ -2,6 +2,7 @@
 
 import { Screen } from "./screen.js";
 import { SHOP_DESCRIPTIONS } from "./english.js";
+import { t } from "./language.js";
 import { options } from "./options.js";
 import {
     ITEMS_PER_PAGE, SHOP_TABS, MYITEM_TABS, PRODUCT_RADIOS, NO_MISSION, GRADE_EMBLEM,
@@ -50,6 +51,12 @@ export class Shop {
         this.screen.element.classList.add("shop-overlay");
         this.screen.element.hidden = true;
         lobby.screen.element.append(this.screen.element);
+
+        for (const name of ["ts_shop_banner", "ts_myitem_banner"]) {
+            const poster = this.screen.get(name);
+            poster.style.setProperty("--pack-poster", poster.style.backgroundImage || "none");
+            poster.style.removeProperty("background-image");
+        }
 
         this.purchase = new Screen(pack, pack.screens.purchase);
         this.purchase.element.classList.add("shop-purchase");
@@ -166,6 +173,10 @@ export class Shop {
                 top: `${Math.floor(index / SHOP_ROW_COLS) * SHOP_ROW_SIZE[1]}px`,
                 width: `${SHOP_ROW_SIZE[0]}px`, height: `${SHOP_ROW_SIZE[1]}px`, cursor: "pointer",
             });
+            const action = row.action = document.createElement("button");
+            action.type = "button";
+            action.className = "shop-item-action";
+            row.element.prepend(action);
             row.show("ts_shop_itemelem_over", false);
             row.show("ts_shop_itemelem_select", false);
             row.show("ts_shop_itemelem_missionicon", false);
@@ -620,6 +631,7 @@ export class Shop {
             row.group = group;
             row.element.hidden = !group;
             if (!group) continue;
+            row.action.setAttribute("aria-label", t(group.name));
             row.text("ts_shop_itemelem_txt_name", group.name);
             row.text("ts_shop_itemelem_txt_price", group.priceText);
             this.drawIcon(row.get("ts_shop_itemelem_iconlayer"), this.iconForGroup(group), false);

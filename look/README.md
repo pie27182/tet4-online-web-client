@@ -1,8 +1,8 @@
-# Drawing the original's pictures in the browser
+# Drawing the interface in the browser
 
-The page draws buttons, panels and windows itself: gradients, borders, corners and shadows by CSS, patterns by
-SVG, words as real text that can be selected. The aim is to look like the original pixel by pixel at 1x. This
-is the whole way, so that anyone can go on with it.
+CSS draws the surfaces and controls. The game files supply layout coordinates, item artwork
+and the starting point for the text. Keep the labels selectable and the controls usable with a
+keyboard when changing the theme.
 
 ## The parts
 
@@ -130,3 +130,32 @@ Draw what holds text or is on the screen all the time. Medals, figures, logos, i
 - Remaining controls in the shop and Single Mode.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.
 - English words: `site/english.js`. `site/language.js` finds their places by itself; if one does not fit, choose a shorter word.
+
+## Theme layers
+
+The layout coordinates come from the client XML. The current theme applies them in four layers.
+
+| Layer | Where to edit |
+| --- | --- |
+| Wallpaper | Set the lobby, room, Single Mode and shop wallpaper variables in [theme.css](../site/look/theme.css). |
+| Panels and controls | Use the shared panel, card, border and button variables. Shop cards and purchase surfaces live in [shop.css](../site/look/shop.css). The board well and piece previews live in [game-panels.css](../site/look/game-panels.css). |
+| Artwork | Put custom files under `site/` and set their URLs in the theme. The shop and inventory use their catalog poster unless the theme supplies `--ui-shop-poster` or `--ui-inventory-poster`. |
+| Text | Keep static captions in [words.js](../site/words.js) with translations in [english.js](../site/english.js). Account data, names and prices remain ordinary text from the client or server. |
+
+A wallpaper fills its screen. The shop poster fits a 327 × 404 px box and keeps its aspect
+ratio. Use separate artwork for posters and button faces so language changes can update the
+captions. When drawing for the 1024 × 768 game viewport, keep labels out of the wallpaper.
+
+For a custom theme, add these values inside the existing `#game` rule and put your images in
+`site/theme/`. URLs here are relative to the location of `theme.css`.
+
+    --ui-lobby-wallpaper: url("../theme/lobby.webp");
+    --ui-room-wallpaper: url("../theme/room.webp");
+    --ui-shop-wallpaper: url("../theme/shop.webp");
+    --ui-shop-poster: url("../theme/poster.webp");
+    --ui-button-art: url("../theme/button.webp");
+    --ui-accent: #ffd26b;
+
+The shared buttons use the same DOM hit area in each visual state. Keep keyboard focus, checked
+states and disabled states distinguishable when adapting the CSS. Rebuilding the packs after a
+migration removes the old control artwork. Theme changes themselves take effect on reload.
