@@ -1,15 +1,2 @@
-btnroomoperation.png card-open
-btnroomnot.png card-shut
-alpharoomnot.png card-shade
-btnentergreen.png card-join 입장
-btnenterblue.png card-join-blue 입장
-btnentergreenlock.png card-join-lock 입장
-btnenterbluelock.png card-join-blue-lock 입장
-btnsortroomnumber.png card-sort 방번호순
-btnsortemptyroom.png card-sort 빈방순
-btnsortgamemode.png card-sort 게임모드
-btnsortitem.png card-sort 아이템/노템
 iconstandby.png card-ready 대기중
 iconongame.png card-playing 게임중
-btnconnectlist.png card-member
-connectlistbg.png card-directory

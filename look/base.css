@@ -1,0 +1,9 @@
+/* What style.css gives to drawn elements, for the test page */
+:where(#game) :where(div, button) { position: absolute; }
+:where(#game) :where(button) { border: 0; padding: 0; background: none; outline: none; }
+.drawn { isolation: isolate; --state: 0; }
+:where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
+:where(.drawn span) { position: absolute; font: 600 12px/1 Caption; white-space: pre; transform-origin: 0 0; }
+.drawn:hover { --state: 2; }
+.drawn:active { --state: 3; }
+.drawn:disabled { --state: 1; }

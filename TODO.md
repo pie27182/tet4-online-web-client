@@ -7,7 +7,7 @@ those up first. Message names are those of tet4-server's `messages.txt`; fields 
 
 ## Browser UI
 
-See [UI.md](UI.md) for the conversion and comparison steps. Keep replacing groups of simple
+See [look/README.md](look/README.md) for the conversion and comparison steps. Keep replacing groups of simple
 controls and labels. Check every state against the local files, including disabled and checked.
 Remaining work includes the less common dialogs, results, shop, single player and animated text.
 
@@ -25,17 +25,7 @@ Remaining work includes the less common dialogs, results, shop, single player an
 
 ## 2. Games with items (아이템전)
 
-- A cleared line can hold an item: a cell from 0x10 is item number + 0x10. Which one comes depends on
-  the lines of the clear: 1–2, 3–5, 6–8, 9–10 or more, with weights for each item (0x642580, 11 numbers
-  an item) and a chance of 30, 50, 75, 80 or 100 of 100.
-- Numbers and times (ms): 0 플러스 1 row, 1 플러스2 2 rows, 2 폭탄, 3 스피드업 10000, 4 다크 3600, 5 아이템삭제,
-  6 트위스트, 7 체인지, 8 리버스 4000, 9 블라인드 6 pieces, 10 마이너스 1, 11 마이너스2 2, 12 거울 3000, 13 커트 top
-  4 rows, 14 10톤, 15 드롭, 16 파워, 17 클리어, 18 슬로우 10000, 19 방패 3000, 20 디스펠, 21 증폭 5000,
-  22 트리플 3000. 증폭 makes the effect stronger: 2 and 4 rows, 5400 ms and so on.
-- Keys: 1–6 or Q W E A S D use the item on a player, ~ or V on anyone, T or R drops it, Tab changes the
-  order.
-- Messages, all relayed: `ItemGet`, `ItemUse`, `ItemApply`, `ItemReflect`, `ItemRemove`, `ItemStole`,
-  `ItemStolen`, `Ton10`, `CheckBomb`, `SwitchMatrix`, `SwitchResult`.
+- All rules, numbers and messages are in [ITEMS.md](ITEMS.md).
 - Pieces 7–10 (a single block, a domino, a corner, three in a line) come only with items; their tables
   belong into `PIECES` in `rules.js`.
 - The pictures are converted: `itemmode/*.hsv` in `room.pack`, sounds `TE_SE_item_*`.
@@ -69,7 +59,9 @@ Remaining work includes the less common dialogs, results, shop, single player an
 
 - The screens are in `single.pack`. Messages `Room_OrderTypeAutoEnterSingleModeRoomTetris*`,
   `Room_OrderTypeSingleMode*`; the server's part is done and in PROTOCOL.md. `Play` can be used as it
-  is; the points of each mode: not read yet.
+  is; points by kind of clear 0–15: 100, 300, 500, 800, 1200, 800,
+  1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0, times level + 1; + combo · 50 · (level + 1); + 2 for
+  each row of a hard drop (0x57da90).
 
 ## 7. Under the hood
 

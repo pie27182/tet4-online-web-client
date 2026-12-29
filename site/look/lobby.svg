@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768">
+<!-- The lobby's backdrop: a gradient, a mosaic of squares, fine slanted lines, two curves. The panels on it are in look.css. -->
+<defs>
+<linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="760"><stop stop-color="#294693"/><stop offset=".08" stop-color="#294795"/><stop offset=".2" stop-color="#2a4a98"/><stop offset=".35" stop-color="#284d9d"/><stop offset=".55" stop-color="#2855a5"/><stop offset=".75" stop-color="#275bad"/><stop offset=".9" stop-color="#2967bd"/><stop offset="1" stop-color="#296bc1"/></linearGradient>
+<linearGradient id="above" gradientUnits="userSpaceOnUse" x1="0" y1="38" x2="0" y2="84"><stop stop-color="#243a79" stop-opacity=".2"/><stop offset="1" stop-color="#243a79" stop-opacity=".05"/></linearGradient>
+<linearGradient id="between" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="108"><stop stop-color="#1f7bb4" stop-opacity=".02"/><stop offset="1" stop-color="#1f7bb4" stop-opacity=".105"/></linearGradient>
+<linearGradient id="title" x2="0" y2="1"><stop stop-color="#2a3b79" stop-opacity=".47"/><stop offset="1" stop-color="#283a74" stop-opacity=".64"/></linearGradient>
+<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="690" x2="1020"><stop stop-color="#2c55a0" stop-opacity="0"/><stop offset="1" stop-color="#2c55a0" stop-opacity=".25"/></linearGradient>
+<pattern id="grid" width="21" height="21" x="10" y="1" patternUnits="userSpaceOnUse"><path fill="#fff" fill-opacity=".02" d="M0 0h21v1H1v20H0z"/></pattern>
+<pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse"><path fill="#5be9fa" fill-opacity=".04" d="M0 0h1v1H0zM5 1h1v1H5zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1z"/></pattern>
+<linearGradient id="frame" x2="0" y2="1"><stop stop-color="#528feb"/><stop offset=".13" stop-color="#598fec"/><stop offset=".6" stop-color="#888ef2"/><stop offset="1" stop-color="#9d95ed"/></linearGradient>
+<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" y1="212" x2="0" y2="678"><stop stop-color="#000"/><stop offset=".04" stop-color="#411901"/><stop offset=".94" stop-color="#411901"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="panel" gradientUnits="userSpaceOnUse" x1="0" y1="212" x2="0" y2="678"><stop stop-color="#548fe8"/><stop offset=".0128" stop-color="#4c7ed1"/><stop offset=".0128" stop-color="#8aaadf"/><stop offset=".015" stop-color="#8aaadf"/><stop offset=".015" stop-color="#3964c7"/><stop offset=".028" stop-color="#3b69cf"/><stop offset=".29" stop-color="#3b69cf"/><stop offset=".97" stop-color="#2f62d7"/></linearGradient>
+<linearGradient id="list" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="664"><stop stop-color="#16375a"/><stop offset=".025" stop-color="#183c5f"/><stop offset=".17" stop-color="#16385a"/><stop offset=".35" stop-color="#123153"/><stop offset=".57" stop-color="#0f2c4b"/><stop offset=".85" stop-color="#0e2440"/><stop offset=".97" stop-color="#0f1f33"/><stop offset="1" stop-color="#0f1c30"/></linearGradient>
+<linearGradient id="edge" x2="0" y2="1"><stop stop-color="#5f8ad8"/><stop offset="1" stop-color="#4f7edf"/></linearGradient>
+<linearGradient id="strip" x2="0" y2="1"><stop stop-color="#104a7e"/><stop offset=".1" stop-color="#104a7e"/><stop offset=".5" stop-color="#0e4679"/><stop offset="1" stop-color="#0d3f6e"/></linearGradient>
+<filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3.6"/></filter>
+<clipPath id="squares"><path d="M4 2h1016v210H4z"/></clipPath>
+</defs>
+<path fill="url(#ground)" d="M0 0h1024v768H0z"/>
+<g clip-path="url(#squares)" fill="none" stroke="#000" stroke-width="20" stroke-dasharray="20 1">
+<path stroke-opacity=".06" d="M536 12h20M809 12h20M452 33h20M536 33h20M725 33h20M809 33h20M998 33h20"/>
+<path stroke-opacity=".055" d="M284 54h20M431 54h20M473 54h20M536 54h41M704 54h83M809 54h41M977 54h41"/>
+<path stroke-opacity=".074" d="M200 75h20M263 75h41M347 75h62M431 75h146M620 75h41M704 75h146M893 75h62M977 75h41M200 96h20M263 96h20M326 96h41M389 96h83M494 96h20M578 96h62M662 96h83M767 96h41M851 96h62M935 96h83M11 117h20M74 117h20M158 117h62M242 117h20M326 117h41M389 117h20M473 117h83M599 117h41M746 117h83M872 117h41M935 117h20M11 138h20M74 138h20M137 138h62M284 138h83M410 138h20M473 138h20M515 138h41M578 138h62M746 138h20M788 138h41M851 138h62M956 138h20M11 159h41M116 159h20M179 159h41M263 159h62M347 159h20M11 180h41M137 180h83M242 180h62M11 201h104M179 201h20M242 201h62M326 201h41"/>
+<path stroke-opacity=".105" d="M725 159h20M767 159h41M851 159h125M704 180h104M830 180h83M935 180h20M977 180h20M704 201h20M767 201h125M935 201h83"/>
+<path stroke-opacity=".14" d="M284 96h41M368 96h20M557 96h20M641 96h20M830 96h20M914 96h20M221 117h20M263 117h41M368 117h20M431 117h41M557 117h20M704 117h41M830 117h20M914 117h20M977 117h41M221 138h20M368 138h41M431 138h41M494 138h20M557 138h20M704 138h41M767 138h20M830 138h20M914 138h41M977 138h41M53 159h41M221 159h20M326 159h20M53 180h41M116 180h20M221 180h20M326 180h20M116 201h62"/>
+</g>
+<path fill="url(#grid)" d="M4 38h1016v172H4z"/>
+<path fill="url(#lines)" d="M0 0h1024v768H0z"/>
+<path fill="url(#above)" d="M0 0V38.4C30 59.3 60 62.2 90 69.6 160 86.9 230 85.2 300 81.7 420 75.6 540 49.4 660 30.4 720 20.9 780 15.3 840 17.1 901 19 963 27.6 1024 46.1V0z"/>
+<path fill="url(#between)" d="M0 38.4C30 59.3 60 62.2 90 69.6 160 86.9 230 85.2 300 81.7 420 75.6 540 49.4 660 30.4 720 20.9 780 15.3 840 17.1 901 19 963 27.6 1024 46.1V85.5C943 47.8 861 33.6 780 36.2 680 39.4 580 53.3 480 70.3 393 85.1 307 102.2 220 107.6 147 112.1 73 108.8 0 94.5z"/>
+<path fill="url(#light)" d="M690 0h334v50H690z"/>
+<path fill="url(#title)" d="M4 4h1016v32H4z"/>
+<path fill="#04106a" fill-opacity=".16" d="M40 764C68 758 100 755 143 752.5L812 748.5C870 751.5 930 756 980 764z"/>
+<!-- the edge of the window: a black line, a light rim, a dark line, darkness fading inwards -->
+<path fill="#fff" fill-opacity=".045" d="M4 36h1016v1H4z"/>
+<g fill="none" stroke="#000"><path stroke-opacity=".19" d="M4.5 4.5h1015v759H4.5z"/><path stroke-opacity=".09" d="M5.5 5.5h1013v757H5.5z"/><path stroke-opacity=".03" d="M6.5 6.5h1011v755H6.5z"/>
+<path stroke="#2d2f77" d="M3.5 3.5h1017v761H3.5z"/><path stroke="url(#frame)" stroke-width="2" d="M2 2h1020v764H2z"/><path d="M.5.5h1023v767H.5z"/></g>
+<!-- behind the arena's name, the buttons and the player -->
+<path fill="#242d53" fill-opacity=".5" d="M32 170h251v42H32z"/>
+<!-- the large panel -->
+<path fill="url(#shade)" fill-opacity=".58" filter="url(#soft)" d="M28 210H996l10 10V680H18V220z"/>
+<path fill="#0c2d56" d="M28 210H996l10 10V677l-3 3H21l-3-3V220z"/>
+<path fill="url(#panel)" d="M29 212H995l9 9V676l-2 2H22l-2-2V221z"/>
+<path fill="#0f3561" d="M373 133H637V111l4-4h71l4 4V212l-4 4H373l-4-4V137z"/>
+<path fill-opacity=".2" d="M727 39H995l2 2V215l-2 2H727l-2-2V41z"/>
+<path fill="#fff" fill-opacity=".13" d="M727 38H995v1H727z"/><path fill="#b4d5ff" fill-opacity=".27" d="M724 41h1V215h-1zM997 41h1V215h-1z"/>
+<!-- the bar of the rating -->
+<rect x="838.5" y="103.5" width="122" height="7" rx="1" fill="none" stroke="#2f5190"/><path fill="#0f1c2b" d="M839 104h121v6H839z"/><path fill="#04303f" d="M840 105h119v2H840z"/><path fill="#032430" d="M840 107h119v2H840z"/>
+<!-- the list of rooms, sunk in, and the strip of its scroll bar -->
+<rect x="34" y="261" width="703" height="406" rx="7" fill="url(#edge)"/><rect x="32" y="259" width="703" height="406" rx="7" fill="#1c3865"/><rect x="33" y="260" width="701" height="404" rx="6" fill="#0d2644"/><rect x="34" y="260" width="699" height="404" rx="5.5" fill="url(#list)"/>
+<path fill="#235080" d="M713 264h20v396h-20z"/><path fill="#0d3a69" d="M714 265h18v394h-18z"/><path fill="url(#strip)" d="M715 266h16v391h-16z"/>
+</svg>

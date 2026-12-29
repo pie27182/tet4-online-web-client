@@ -1,4 +1,8 @@
+Galmuri11, Galmuri11-Bold and GalmuriMono11:
 Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
+
+Caption, which is Noto Sans KR with fewer letters (look/font.py makes it):
+(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 This font software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

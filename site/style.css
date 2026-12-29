@@ -1,6 +1,7 @@
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11.woff2); }
 @font-face { font-family: Galmuri; src: url(fonts/Galmuri11-Bold.woff2); font-weight: bold; }
 @font-face { font-family: GalmuriMono; src: url(fonts/GalmuriMono11.woff2); }
+@font-face { font-family: Caption; src: url(fonts/Caption.woff2); font-weight: 100 900; }
 
 :root {
     --wide: 돋움, Dotum, Galmuri;
@@ -12,10 +13,10 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 [hidden] { display: none !important; }
 
 /* The original's screens: everything has its place, in pixels. */
-#game { position: relative; width: 1024px; height: 768px; overflow: hidden; user-select: none; }
-#game div, #game button, #game input, #game canvas { position: absolute; }
-#game button, #game input { border: 0; padding: 0; background: none; outline: none; }
-#game div { background-repeat: no-repeat; }
+#game { position: relative; width: 1024px; height: 768px; overflow: hidden; }
+:where(#game) :where(div, button, input, canvas) { position: absolute; }
+:where(#game) :where(button, input) { border: 0; padding: 0; background: none; outline: none; }
+:where(#game) :where(div) { background-repeat: no-repeat; }
 #game [data-name="ch_channel_ad_img"] {
     background: linear-gradient(#1b3d73, #0d254b); box-shadow: inset 0 0 0 1px #4475b4;
     color: #d3ebff; font: bold 13px/60px Galmuri, sans-serif; text-align: center; white-space: pre;
@@ -25,6 +26,16 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 #game .dots { text-overflow: ellipsis; }
 #game .lines { position: relative; height: 100%; overflow: hidden; }
 #game .lines div { position: static; white-space: pre-wrap; word-break: break-all; }
+
+/* What the page draws itself (draw.js, look/): the element, ::before and ::after are its layers, from
+   below; then come the words, then what is inside. --state is for pieces of the original picture. */
+.drawn { isolation: isolate; --state: 0; }
+:where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
+:where(.drawn span) { position: absolute; font: 600 12px/1 Caption; white-space: pre; transform-origin: 0 0; }
+.drawn span:not(:empty) { pointer-events: auto; user-select: text; cursor: default; }
+.drawn:hover { --state: 2; }
+.drawn:active { --state: 3; }
+.drawn:disabled { --state: 1; pointer-events: none; }
 
 /* Buttons: their pictures are side by side, normal, disabled, under the mouse and pressed; those
    of a checked one come after them. */
@@ -41,7 +52,11 @@ body { margin: 0; height: 100vh; display: grid; place-content: center; overflow:
 #game .map-choice { text-align: left; font: 12px/15px var(--wide); color: white; }
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
-#game .Text, #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
+#game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
+#game :is(.Text, .face span, [data-name="ch_channel_ad_img"]) { pointer-events: auto; user-select: text; cursor: default; }
+#game .Text:empty { pointer-events: none; }
+#game button { user-select: text; }
+#game .btnradio { clip-path: inset(0 calc(100% - 15px) 0 0); }     /* its words are the window's */
 #game .modal::before {                      /* nothing behind a dialog can be clicked */
     content: ""; position: absolute; left: -1024px; top: -768px; width: 3072px; height: 2304px;
 }

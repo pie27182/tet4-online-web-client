@@ -8,6 +8,7 @@
 
 import { Animation } from "./animation.js";
 import { ScrollBar, SlideBar, TextWindow, setFont } from "./controls.js";
+import { draw, drawing } from "./draw.js";
 
 /** What convert.py has put into a file: the screens, animations and pictures. */
 export async function loadPack(name) {
@@ -98,6 +99,7 @@ export class Screen {
     /** Which of its picture's parts an object shows. */
     tile(name, index) {
         const { element, size, split = [1, 1] } = this.items[name];
+        element.dataset.part = index;       // for the drawn ones
         element.style.backgroundPosition =
             `${-size[0] * (index % split[0])}px ${-size[1] * Math.floor(index / split[0])}px`;
     }
@@ -144,13 +146,16 @@ const ELEMENTS = { Edit: "input", Button: "button", Radio: "button", CheckBox: "
                    CheckButton: "button" };
 
 function picture(item, element) {
-    if (!(item.picture in this.pack.files)) return;
-    element.style.backgroundImage = `url(${this.pack.address(item.picture)})`;
+    if (drawing(item.picture)) draw(this.pack, item.picture, element);
+    else if (item.picture in this.pack.files) {
+        element.style.backgroundImage = `url(${this.pack.address(item.picture)})`;
+    }
     this.tile(item.name, item.split?.[2] ?? 0);
 }
 
 /** Pictures side by side: normal, disabled, under the mouse, pressed; then the same checked. */
 const strip = (count) => function (item, element) {
+    if (drawing(item.picture)) return draw(this.pack, item.picture, element);
     if (!(item.picture in this.pack.files)) return;
     const [, , width, height] = this.pack.files[item.picture];
     element.style.setProperty("--picture", `url(${this.pack.address(item.picture)})`);
@@ -183,9 +188,7 @@ const KINDS = {
         item.window = new TextWindow(item, element, bar && this.items[bar.name].bar);
     },
     ScrollBar(item, element) {
-        if (!(item.picture in this.pack.files)) return;
-        item.bar = new ScrollBar(item, element, this.pack.address(item.picture),
-                                 this.pack.files[item.picture]);
+        item.bar = new ScrollBar(item, element, this.pack);
     },
     SlideBar(item, element) {
         const { address, files } = this.pack;

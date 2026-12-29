@@ -7,7 +7,7 @@ order:
 
 1. **The decompiled client.** Times, tables, places on the screen, which message is sent when.
 2. **The game's own files.** Use the XML layout, the original text tables and the pictures as
-   references. Draw controls in the browser and keep captions as text. See [Native UI](UI.md).
+   references. Draw controls in the browser and keep captions as text. See [look/README.md](look/README.md).
 3. **The running client**, with [tet4-server](https://github.com/pie27182/tet4-server) at
    `--log-level DEBUG`: the log shows every message with its fields.
 

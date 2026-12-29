@@ -1,0 +1,390 @@
+/* The list of rooms, and the line at the top */
+
+/* 입장: enter a room; green, and with a padlock for a room with a password */
+.btnentergreen, .btnenterbluelock, .btnentergreenlock { border-radius: 7px; background: #16395c59; }
+.btnentergreen::before, .btnenterbluelock::before, .btnentergreenlock::before {
+    inset: 3px; border-radius: 4px;
+}
+.btnentergreen::after, .btnenterbluelock::after, .btnentergreenlock::after {
+    inset: 2.5px 3px 19px; border-radius: 4.5px;
+}
+.btnentergreen span, .btnentergreenlock span {
+    font-size: 20.5px; font-weight: 700; color: #f9ffba;
+    text-shadow: 0 0 2px #234a05, 0 0 3px #3d590e; letter-spacing: .25px;
+}
+.btnenterbluelock span {
+    font-size: 20.5px; font-weight: 700; color: #bfe8ff;
+    text-shadow: 0 0 2px #0f3a85, 0 0 3px #033767; letter-spacing: .25px;
+}
+.btnentergreen:active span, .btnenterbluelock:active span, .btnentergreenlock:active span {
+    translate: 0 1px;
+}
+
+/* The green face */
+.btnentergreen::before, .btnentergreenlock::before {
+    background: linear-gradient(#67921d 19.5px, #6da223 31px, #6ea324 36px);
+    box-shadow: inset 0 0 3.5px #0e3c0052, 0 0 0 1px #1838595c;
+}
+.btnentergreen::after, .btnentergreenlock::after {
+    background:
+        linear-gradient(#abc130, #bad135 3px, #b0ca34 6.5px, #8eb42b 13.5px, #74a325 18.5px);
+    box-shadow: inset 4px 0 3.5px -4px #0e420059, inset -3.5px 0 5px -4px #1a3c0053;
+}
+.btnentergreen:hover:not(:active)::before, .btnentergreenlock:hover:not(:active)::before {
+    background: linear-gradient(#79a62b 19.5px, #7fb830 31px, #7db530 37px);
+}
+.btnentergreen:hover:not(:active)::after, .btnentergreenlock:hover:not(:active)::after {
+    background: linear-gradient(#ceec4d, #e0f956 4px, #b8e444 12px, #90ce32 18.5px);
+}
+
+/* The blue face */
+.btnenterbluelock::before {
+    background: linear-gradient(#1f84b8 19.5px, #218cc2 31px, #248cc5 36px);
+    box-shadow: inset 0 0 4px #00397853, 0 0 0 1px #1838595c, 0 1px #303a4e4d;
+}
+.btnenterbluelock::after {
+    background: linear-gradient(#4fc0e7, #50caf1 3.5px, #1d9bd6 15.5px);
+    box-shadow: inset 4px 0 3.5px -4px #033c7859, inset -3.5px 0 4.5px -4px #003c7853;
+}
+.btnenterbluelock:hover:not(:active)::before {
+    background: linear-gradient(#2090ca 19px, #28a8ea 30.5px, #2cb2fa 36.5px);
+}
+.btnenterbluelock:hover:not(:active)::after {
+    background: linear-gradient(#93d4f0, #98e4fe 3px, #2cb6f8 16px);
+}
+
+/* Disabled: flat, all alike */
+.btnentergreen:disabled, .btnenterbluelock:disabled, .btnentergreenlock:disabled {
+    background: #1d3b5c4e;
+}
+.btnentergreen:disabled::before, .btnenterbluelock:disabled::before,
+.btnentergreenlock:disabled::before {
+    background: #327aba8c; box-shadow: 0 0 0 1px #1630505b, 0 .5px #0000006e;
+}
+.btnentergreen:disabled::after, .btnenterbluelock:disabled::after,
+.btnentergreenlock:disabled::after {
+    display: none;
+}
+.btnentergreen:disabled span, .btnenterbluelock:disabled span, .btnentergreenlock:disabled span {
+    color: #389fcc; text-shadow: none;
+}
+.btnentergreen .play { color: #ffb5ab; }
+.btnentergreen:disabled .play { color: #a2f30c54; background: none; }
+.lock { width: 10px; height: 11px; filter: drop-shadow(0 0 1px #00000060); }
+.lock::before {
+    content: ""; position: absolute; inset: 0; background: currentColor;
+    clip-path:
+        path(evenodd, "M1.5 5V2.5Q1.5 0 4 0H6Q8.5 0 8.5 2.5V5H9Q10 5 10 6V10Q10 11 9 11H1Q0 11 0 10V6Q0 5 1 5ZM3 5H7V3Q7 2 6 2H4Q3 2 3 3ZM4 6V8H4.5V10H5.5V8H6V6Z");
+}
+.btnenterbluelock .lock { color: #51fff5; }
+.btnentergreenlock .lock { color: #e2ff6c; }
+.btnentergreenlock:hover:not(:active) .lock { color: #ffff86; }
+.btnenterbluelock:hover:not(:active) .lock, .btnentergreenlock:hover:not(:active) .lock {
+    filter: drop-shadow(0 0 2px #ffffff70);
+}
+.btnenterbluelock:disabled .lock { color: #51fff540; filter: none; }
+.btnentergreenlock:disabled .lock { color: #51fff540; filter: none; }
+
+/* Room card: a raised card with a sunken box inside */
+.btnroomoperation::before {
+    inset: 5px; border-radius: 5px;
+    background:
+        linear-gradient(#40a3e7 0, #4aaaf1 0, #50b3f8 2.5px, #48a0e4 13.5px, #387bba 32px, #3472b0 39px);
+    box-shadow: inset 0 0 3px #00205b66, 0 0 0 2px #00000040, 0 0 2px 3px #0000;
+}
+.btnroomoperation::after {
+    left: 62px; top: 37px; width: 257.5px; height: 48px; border-radius: 5px;
+    border: 1px solid #2c5c92; border-bottom-color: #316699;
+    background: linear-gradient(#32639c, #32639a 10px, #3972a6);
+    box-shadow: 0 1px #4983c0, 1px 0 #407ab6, 0 0 0 1px #001e5427;
+}
+.btnroomoperation:hover:not(:active)::before {
+    box-shadow: inset 0 0 3px #00144866, 0 0 0 2px #00010147, 0 0 0 4px #6ea9e44b;
+}
+.btnroomoperation:active::before {
+    background:
+        linear-gradient(#72b5ea 0, #7cc5f9 1px, #7dc5f7 4px, #68afe8 15.5px, #4b91d3 30px, #3e84c9 39px);
+    box-shadow: inset 0 0 3px #02295165, 0 0 0 2px #00010044, 0 0 0 4px #649bd150;
+}
+.btnroomoperation:active::after {
+    border-color: #34669e #33689f #3670a7;
+    background: linear-gradient(#3b70aa, #386da8 6.5px, #3e7cb5);
+    box-shadow: 0 1px #5294ce, 1px 0 #4989cc;
+}
+
+/* A room that cannot be entered: flat */
+.btnroomoperation:disabled::before, .btnroomnot::before {
+    border-radius: 6px; background: #175a9e; opacity: .933;
+    box-shadow: inset 0 0 0 1px #2567a4, inset 0 0 0 2px #1b5ea0, 0 -1px #0002, 0 1px #0002,
+        0 -2px #00000008, 0 2px #00000008;
+}
+.btnroomoperation:disabled::after, .btnroomnot::after {
+    left: 62px; top: 37px; width: 260px; height: 50px; border: 0; border-radius: 6px;
+    background: #154473a9; box-shadow: none;
+}
+.btnroomoperation:disabled::before {
+    box-shadow: inset 0 0 0 1px #2567a4, inset 0 0 0 2px #1b5ea0, 0 0 0 1px #0002,
+        0 0 0 2px #00000008;
+}
+.btnroomnot::before { inset: 4px; }
+.btnroomnot::after { content: ""; position: absolute; left: 61px; top: 36px; }
+.alpharoomnot::before { inset: 4px; border-radius: 5px; background: #00376f80; }
+
+/* The glowing frame around the chosen room */
+.roomselect::before {
+    inset: 5px; border-radius: 4px;
+    box-shadow: 0 0 0 1px #215d8e, 0 0 0 2px #309bc7, 0 0 0 3px #3bc4ec, 0 0 0 4px #40d9ff;
+}
+.roomselect[data-part="1"]::before {
+    box-shadow: 0 0 0 1px #194b82, 0 0 0 2px #1e70a9, 0 0 0 3px #2088c2, 0 0 0 4px #2294cf;
+}
+
+/* Scroll bars: button up (parts 0-3), thumb (8-11), button down (12-15); the track behind is
+   empty */
+.scrollmain[data-part="0"]::before, .scrollmain[data-part="0"]:disabled::before,
+.scrollmain[data-part="0"]:hover:not(:active)::before, .scrollmain[data-part="0"]:active::before,
+.scrollsub[data-part="0"]::before, .scrollsub[data-part="0"]:disabled::before,
+.scrollsub[data-part="0"]:hover:not(:active)::before, .scrollsub[data-part="0"]:active::before,
+.scrollmain[data-part="3"]::before, .scrollmain[data-part="3"]:disabled::before,
+.scrollmain[data-part="3"]:hover:not(:active)::before, .scrollmain[data-part="3"]:active::before,
+.scrollsub[data-part="3"]::before, .scrollsub[data-part="3"]:disabled::before,
+.scrollsub[data-part="3"]:hover:not(:active)::before, .scrollsub[data-part="3"]:active::before {
+    left: 0; bottom: 0; width: 100%; box-sizing: border-box; border: .5px solid #002a677f;
+    border-radius: 5px; background-clip: padding-box;
+}
+.scrollmain[data-part="0"]::before, .scrollmain[data-part="0"]:disabled::before,
+.scrollmain[data-part="0"]:hover:not(:active)::before, .scrollmain[data-part="0"]:active::before,
+.scrollmain[data-part="3"]::before, .scrollmain[data-part="3"]:disabled::before,
+.scrollmain[data-part="3"]:hover:not(:active)::before, .scrollmain[data-part="3"]:active::before {
+    height: 20px;
+}
+.scrollsub[data-part="0"]::before, .scrollsub[data-part="0"]:disabled::before,
+.scrollsub[data-part="0"]:hover:not(:active)::before, .scrollsub[data-part="0"]:active::before,
+.scrollsub[data-part="3"]::before, .scrollsub[data-part="3"]:disabled::before,
+.scrollsub[data-part="3"]:hover:not(:active)::before, .scrollsub[data-part="3"]:active::before {
+    height: 18px;
+}
+.scrollmain[data-part="3"]::before, .scrollmain[data-part="3"]:disabled::before,
+.scrollmain[data-part="3"]:hover:not(:active)::before, .scrollmain[data-part="3"]:active::before {
+    bottom: auto; top: 0;
+}
+.scrollmain[data-part="0"]::before, .scrollsub[data-part="0"]::before {
+    background-image:
+        linear-gradient(#52b5ff 1px, #1876bf .5px, #0062ae 2.5px, #0065b5 27%, #0077d6 48%, #008af7 61%, #03aaff 83%, #0061bc 85%, #0096e8 98%);
+    box-shadow: inset 1px 0 #01b8e761, inset -1px 0 #00bff049;
+}
+.scrollmain[data-part="0"]:disabled::before, .scrollsub[data-part="0"]:disabled::before {
+    background-image:
+        linear-gradient(#1e67b1 1px, #0d5084 .5px, #054576 2px, #05477e 27%, #064f94 47%, #0a59ae 65%, #0d5ebe 80%, #0b57ad 91%, #0b59b2 93%);
+    box-shadow: inset 1px 0 #0b5ab012, inset -1.5px 0 #fc58b400;
+}
+.scrollmain[data-part="0"]:hover:not(:active)::before,
+.scrollsub[data-part="0"]:hover:not(:active)::before {
+    background-image:
+        linear-gradient(#7dc8fe 1px, #1a95e1 1px, #017ddd 2.5px, #0081e1 27%, #1a90ea 45%, #32a3ff 60%, #45abff 72%, #3782be 94%, #3ea8e3 14%);
+    box-shadow: inset 1px 0 #30c9ff58, inset 0 0 #00c8e4ac;
+}
+.scrollmain[data-part="0"]:active::before, .scrollsub[data-part="0"]:active::before {
+    background-image:
+        linear-gradient(#2ea3f6 .5px, #0e79b5 1px, #005ea5 2.5px, #0061ac 29%, #006fc5 51%, #008ee1 75%, #005aa6 89%, #008ad5 98%, #0c9b8a 93%);
+    box-shadow: inset 1px 0 #00a6dc7c, inset -1px 0 #00b2ed6a;
+}
+.scrollmain[data-part="3"]::before, .scrollsub[data-part="3"]::before {
+    background-image:
+        linear-gradient(#52b5fd 1px, #248ddc 1px, #0069b5 2.5px, #00559b 38%, #006cc2 47%, #0079eb 55%, #009aff 88%, #0093ff 94%, #00a3ff 96%);
+    box-shadow: inset 1px 0 #00aaec88, inset -1px 0 #00a6f08d;
+}
+.scrollmain[data-part="3"]:disabled::before, .scrollsub[data-part="3"]:disabled::before {
+    background-image:
+        linear-gradient(#1e67b1 1px, #0c5083 1px, #04436c 3px, #04467e 27%, #064e93 46%, #0957aa 64%, #0b5bb6 78%, #0b5bb6 106%, #0c15b4 93%);
+    box-shadow: inset .5px 0 #006cce00, inset 3.5px 0 #0d6fb000;
+}
+.scrollmain[data-part="3"]:hover:not(:active)::before,
+.scrollsub[data-part="3"]:hover:not(:active)::before {
+    background-image:
+        linear-gradient(#85ccfe 1px, #43aeff 0, #0da9ff 3.5px, #0c7cd9 34%, #0961ae 36%, #258ceb 52%, #3891f4 71%, #3c93f5 92%, #3ba5f7 86%);
+    box-shadow: inset 1px 0 #2dc0f867, inset -1px 0 #2fc2f764;
+}
+.scrollmain[data-part="3"]:active::before, .scrollsub[data-part="3"]:active::before {
+    background-image:
+        linear-gradient(#3aa8f7 1px, #1484c9 1px, #005593 4px, #00467c 31%, #0156a5 46%, #0362c8 65%, #0665d4 94%, #087ed4 92%, #007ee1 104%);
+    box-shadow: inset 1px 0 #039adc88, inset -1px 0 #0393d991;
+}
+
+/* The rounded triangle on the buttons: an outline, and a fill inside it */
+.scrollmain span, .scrollsub span { display: none; }
+.scrollmain[data-part="0"] .up, .scrollmain[data-part="0"]:disabled .up,
+.scrollmain[data-part="0"]:hover:not(:active) .up, .scrollmain[data-part="0"]:active .up,
+.scrollsub[data-part="0"] .up, .scrollsub[data-part="0"]:disabled .up,
+.scrollsub[data-part="0"]:hover:not(:active) .up, .scrollsub[data-part="0"]:active .up,
+.scrollmain[data-part="3"] .down, .scrollmain[data-part="3"]:disabled .down,
+.scrollmain[data-part="3"]:hover:not(:active) .down, .scrollmain[data-part="3"]:active .down,
+.scrollsub[data-part="3"] .down, .scrollsub[data-part="3"]:disabled .down,
+.scrollsub[data-part="3"]:hover:not(:active) .down, .scrollsub[data-part="3"]:active .down {
+    display: block;
+}
+.scrollmain span::before, .scrollmain span::after, .scrollsub span::before, .scrollsub span::after {
+    content: ""; position: absolute; width: 20px; height: 20px;
+}
+.scrollsub span::before, .scrollsub span::after { width: 18px; height: 18px; }
+.scrollmain .up::before {
+    clip-path: path("M8.5 2.5H11.5L18 12.5Q19 16 15.5 16.5H4.5Q1 16 2 12.5Z");
+}
+.scrollmain .up::after {
+    top: 4px; height: 12px;
+    clip-path: path("M4.5 -.5H5.5H11.5L16.5 8Q17.5 11 15 11.5H5Q2.5 11 3.5 8L8.5 -.5Z");
+}
+.scrollmain .down::before {
+    clip-path: path("M4 2.5H16Q19.5 3 18.5 6.5L12 17H8L1.5 6.5Q0.5 3 4 2.5Z");
+}
+.scrollmain .down::after {
+    top: 4px; height: 13px;
+    clip-path: path("M4.5 0H15.5Q17.5 .5 16.5 3L11.5 12.5H8.5L3.5 3Q2.5 .5 4.5 0Z");
+}
+.scrollsub .up::before { clip-path: path("M7.5 2H10.5L16 10.5Q17 14 14 14.5H4Q1 14 2 10.5Z"); }
+.scrollsub .up::after {
+    top: 3px; height: 11px; clip-path: path("M7.5 .5H10.5L15 8Q16 10.5 13.5 11H4.5Q2 10.5 3 8Z");
+}
+.scrollsub .down::before { clip-path: path("M4 2.5H14Q17 3 16 6L10.5 15.5H7.5L2 6Q1 3 4 2.5Z"); }
+.scrollsub .down::after {
+    top: 3.5px; height: 12px; clip-path: path("M3.5 .5H14.5Q16 1 15 3L10.5 11H7.5L3 3Q2 1 3.5 .5Z");
+}
+.scrollmain[data-part="0"] [class]::before, .scrollmain[data-part="3"] [class]::before,
+.scrollsub[data-part="0"] [class]::before, .scrollsub[data-part="3"] [class]::before {
+    background: #00488ab4;
+}
+.scrollmain[data-part="0"] [class]::after, .scrollsub[data-part="0"] [class]::after {
+    background:
+        linear-gradient(#5fb8f1, #349be0 11%, #0060ae 20%, #0071b4 26%, #008ac8 41%, #0e82df 52%, #1c9eff 81%, #1ba0f3 92%, #04a1e7 106%);
+}
+.scrollmain[data-part="3"] [class]::after, .scrollsub[data-part="3"] [class]::after {
+    background:
+        linear-gradient(#4d95ba 3%, #61bef7 14% 23%, #3298d0 16%, #067dc9 26% 37%, #008fc8 57%, #069bd1 64%, #08a4cc 89%, #018bc5);
+}
+.scrollmain[data-part="0"]:disabled [class]::before,
+.scrollmain[data-part="3"]:disabled [class]::before,
+.scrollsub[data-part="0"]:disabled [class]::before,
+.scrollsub[data-part="3"]:disabled [class]::before {
+    background: #06448258;
+}
+.scrollmain[data-part="0"]:disabled [class]::after,
+.scrollsub[data-part="0"]:disabled [class]::after {
+    background:
+        linear-gradient(#1d5794, #0f5c8e 8%, #044c88 20%, #035190 33%, #0757a2 48%, #0a62b3 67%, #0c61b6 69%, #0d69c4 91%, #0d68bf 87%);
+}
+.scrollmain[data-part="3"]:disabled [class]::after,
+.scrollsub[data-part="3"]:disabled [class]::after {
+    background:
+        linear-gradient(#125786 1%, #0e5999 8% 19%, #0c549d 19%, #04529f 22% 20%, #065bb0 51%, #0861b3 65%, #0b66c3 88%, #0067c4);
+}
+.scrollmain[data-part="0"]:hover:not(:active) [class]::before,
+.scrollmain[data-part="3"]:hover:not(:active) [class]::before,
+.scrollsub[data-part="0"]:hover:not(:active) [class]::before,
+.scrollsub[data-part="3"]:hover:not(:active) [class]::before {
+    background: #095893c0;
+}
+.scrollmain[data-part="0"]:hover:not(:active) [class]::after,
+.scrollsub[data-part="0"]:hover:not(:active) [class]::after {
+    background:
+        linear-gradient(#98c2da, #59bcf6 12%, #1395ec 18%, #0f97ea 28%, #2baaef 47%, #35aff5 52%, #52c5fd 76%, #4abce5 103%, #47a2e5 48%);
+}
+.scrollmain[data-part="3"]:hover:not(:active) [class]::after,
+.scrollsub[data-part="3"]:hover:not(:active) [class]::after {
+    background:
+        linear-gradient(#44c6ea 9%, #7ccbf8 13% 16%, #43b5f0 1%, #12a0e9 26% 37%, #12a6e9 46%, #26b6eb 64%, #2cc1e8 88%, #009acd);
+}
+.scrollmain[data-part="0"]:active [class]::before,
+.scrollmain[data-part="3"]:active [class]::before, .scrollsub[data-part="0"]:active [class]::before,
+.scrollsub[data-part="3"]:active [class]::before {
+    background: #01448cc0;
+}
+.scrollmain[data-part="0"]:active [class]::after, .scrollsub[data-part="0"]:active [class]::after {
+    background:
+        linear-gradient(#52c4fe, #1380c1 18%, #0078b1 20%, #0076b6 30%, #088ed3 46%, #13a0ec 62%, #1aaefb 74%, #1bb8ff 93%, #15abea 92%);
+}
+.scrollmain[data-part="3"]:active [class]::after, .scrollsub[data-part="3"]:active [class]::after {
+    background:
+        linear-gradient(#4794c2 0%, #61bce4 0% 12%, #3198d2 17%, #067fbd 25% 38%, #068dc4 48%, #069bd2 64%, #07aad9 88%, #0427bb);
+}
+
+/* The thumb and its two grooves */
+.scrollmain[data-part="2"]::before, .scrollmain[data-part="2"]:disabled::before,
+.scrollmain[data-part="2"]:hover:not(:active)::before, .scrollmain[data-part="2"]:active::before,
+.scrollsub[data-part="2"]::before, .scrollsub[data-part="2"]:disabled::before,
+.scrollsub[data-part="2"]:hover:not(:active)::before, .scrollsub[data-part="2"]:active::before {
+    inset: 0; box-sizing: border-box; border: 1px solid #002a6880; border-radius: 4px;
+    background-clip: padding-box;
+}
+.scrollmain[data-part="2"]::after, .scrollmain[data-part="2"]:disabled::after,
+.scrollmain[data-part="2"]:hover:not(:active)::after, .scrollmain[data-part="2"]:active::after,
+.scrollsub[data-part="2"]::after, .scrollsub[data-part="2"]:disabled::after,
+.scrollsub[data-part="2"]:hover:not(:active)::after, .scrollsub[data-part="2"]:active::after {
+    left: 5px; top: 13px; width: 10px; height: 7px;
+}
+.scrollsub[data-part="2"]::after, .scrollsub[data-part="2"]:disabled::after,
+.scrollsub[data-part="2"]:hover:not(:active)::after, .scrollsub[data-part="2"]:active::after {
+    left: 4px; top: 5px;
+}
+.scrollmain[data-part="2"]::before {
+    background-image:
+        linear-gradient(#5abeff, #43b2f9 1.5px, #28b2f1 2.5px, #1cb3ef 4px, #0fa6f5 11.5px, #099ef9 15.5px, #0496fc 19.5px, #0090ff 23.5px 28.5px, #009eff 30px, #00b4ff);
+    box-shadow: inset 3px 0 2px -2.5px #0dc8fc, inset -3px 0 2px -2.5px #09cbfc;
+}
+.scrollsub[data-part="2"]::before {
+    background-image:
+        linear-gradient(#28a5e8, #2888e2 1.5px, #297fe0 2.5px, #257ada 7.5px, #1e73ce 11.5px, #1b71ca 13.5px, #1a6fc9 14px, #199bd5);
+    box-shadow: inset 4px 0 2px -3px #27a4e5, inset -4px 0 2px -3px #27a4e4;
+}
+.scrollmain[data-part="2"]::after, .scrollsub[data-part="2"]::after {
+    background-image:
+        linear-gradient(#0a61a8 1px, #32b7e5 1px 2px, #3fd8ff 2px 3px, #0000 3px 4px, #1c76a6 4px 5px, #1db0e5 5px 6px, #17bdff 6px);
+}
+.scrollmain[data-part="2"]:disabled::before {
+    background-image:
+        linear-gradient(#1672db, #096aaa 2px, #06669d 2px, #06649b 5px, #085e9e 10.5px, #0b59a4 15.5px, #0e56a9 19.5px, #1053ad 23.5px);
+}
+.scrollsub[data-part="2"]:disabled::before {
+    background-image:
+        linear-gradient(#1975e7, #06669e 1.5px, #06639c 2.5px, #06619c 4.5px, #0d57a7 9.5px, #0f54ab 11.5px, #1053ad 13px);
+}
+.scrollmain[data-part="2"]:disabled::after, .scrollsub[data-part="2"]:disabled::after {
+    background-image:
+        linear-gradient(#025998 1px, #0a6ba6 1px 2px, #1476b3 2px 3px, #0000 3px 4px, #166e9a 4px 5px, #238aa6 5px 6px, #106bbb 6px);
+}
+.scrollmain[data-part="2"]:hover:not(:active)::before {
+    background-image:
+        linear-gradient(#77c9fc, #77c5fc 2px, #77d1fd 2.5px, #74d8fe 4px, #5cc6fe 12px, #4dbafe 15.5px, #40b0fe 19px, #34a6fe 24px 29px, #34bafe 30.5px, #34bafe);
+    box-shadow: inset 2px 0 1px -3px #40c7fe, inset 1.5px 0 1px -3px #40c7fe;
+}
+.scrollsub[data-part="2"]:hover:not(:active)::before {
+    background-image:
+        linear-gradient(#75bcfb, #79d4fd 1px, #73d5fe 2.5px, #6dd1fe 4px, #53bffe 7.5px, #38aafe 11.5px, #32a4fe 14.5px, #34adfe 14px, #34c1fe);
+    box-shadow: inset 3px 0 2px -3px #40f7fe, inset -3px 0 2px -3px #40f7fe;
+}
+.scrollmain[data-part="2"]:hover:not(:active)::after,
+.scrollsub[data-part="2"]:hover:not(:active)::after {
+    background-image:
+        linear-gradient(#1a75b0 1px, #66c4e5 1px 1.5px, #84e6ff 2px 2.5px, #00001800 3px 4px, #2686b0 4px 5px, #4cbce4 5px 6px, #54cefe 6px);
+}
+.scrollmain[data-part="2"]:active::before {
+    background-image:
+        linear-gradient(#2facf7, #209aeb 1.5px, #109bdc 2.5px, #0a9cd8 3.5px, #0591d8 12px, #0389d9 15.5px, #0382da 19.5px, #027cdb 23.5px 28.5px, #028bde 30px, #02a9e8);
+    box-shadow: inset 3px 0 2px -2px #05ade6, inset -3px 0 2px -2px #05aee6;
+}
+.scrollsub[data-part="2"]:active::before {
+    background-image:
+        linear-gradient(#19a2ff, #0083b1 2px, #0480b3 2px, #027db0 3.5px, #0271ae 7.5px, #0266ae 10.5px, #0263ae 13.5px, #0663ae 14px, #0293c7);
+    box-shadow: inset 4px 0 2px -3px #049cc8, inset -4px 0 2px -3px #049cc8;
+}
+.scrollmain[data-part="2"]:active::after, .scrollsub[data-part="2"]:active::after {
+    background-image:
+        linear-gradient(#01609c 1px, #32bae5 1px 1.5px, #3fd8ff 2px 2.5px, #00150000 3px 4px, #13739c 4px 5px, #1db0e5 5px 6px, #17bdff 6px);
+}
+.scrollsub[data-part="3"] [class]::after {
+    background:
+        linear-gradient(#3fa1e4 8%, #3497ff 5% 16%, #0e7bff 21%, #0072fd 26% 33%, #0175d7 60%, #0785d6 72%, #0591da 90%, #0c6cbb);
+}
+.scrollmain[data-part="3"]::before {
+    background-image:
+        linear-gradient(#52b5fd 1px, #1775c1 1px, #00549c 2px, #004894 25%, #0669cb 45%, #0b6ed6 60%, #0f74e1 80%, #0f7ce3 94%, #0f8ae6 94%);
+}

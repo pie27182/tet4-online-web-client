@@ -210,11 +210,11 @@ export class Lobby {
             element.style.left = `${index % 2 * ROW[0]}px`;
             element.onclick = ({ target }) => {
                 const number = this.roomRows[index].room;
-                if (target.dataset.name.includes("_join")) this.join(number);
+                if (target.closest("[data-name]").dataset.name.includes("_join")) this.join(number);
                 else this.select(number);
             };
             element.ondblclick = ({ target }) => {
-                if (!target.dataset.name.includes("_join")) this.join(this.roomRows[index].room);
+                if (!target.closest("[data-name]").dataset.name.includes("_join")) this.join(this.roomRows[index].room);
             };
             view.append(element);
         }

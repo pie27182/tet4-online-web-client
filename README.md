@@ -59,7 +59,8 @@ settle.
 | File | What it does |
 |---|---|
 | `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
-| `skins/*.txt`, `site/*.css` | native controls and their labels, replacing the matching images during conversion |
+| `site/look/`, `words.js`, `draw.js` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
+| `skins/*.txt`, `site/frames.css`, `room.css` | simpler drawings for what has no exact one yet |
 | `site/main.js` | sign-in, and the way into the lobby |
 | `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
 | `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
@@ -68,4 +69,4 @@ settle.
 | `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |
 | `site/sound.js`, `options.js`, `ticks.js` | sounds and music; what the player chose; the clock of a game |
 
-How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri](site/fonts/LICENSE.txt).
+How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Galmuri and Noto Sans KR](site/fonts/LICENSE.txt).

@@ -1,0 +1,71 @@
+// Buttons, panels and windows that the page draws itself, in place of the original's pictures: how one
+// looks is in look/, by the picture's name, and what is written on it is in words.js.
+//
+// A picture that has no entry in words.js is shown as it is. look/README.md says how to draw one.
+
+import { WORDS } from "./words.js";
+
+/** The name under which a picture is drawn, if it is: that of its file. */
+export function drawing(picture) {
+    const name = picture?.match(/([^/]*)\.\w+$/)[1].replaceAll(" ", "");
+    return name in WORDS ? name : undefined;
+}
+
+/** Gives an element the look of a picture, with the words as text that can be selected. */
+export function draw(pack, picture, element) {
+    const name = drawing(picture), [from, to] = pack.files[picture] ?? [0, 0];
+    element.classList.add("drawn", name);
+    // Of some pictures a piece is shown as it is: a logo, a figure. The others have no bytes.
+    if (to > from) element.style.setProperty("--picture", `url(${pack.address(picture)})`);
+    element.prepend(...WORDS[name].map(([words, x, y, kind = ""]) => {
+        const span = document.createElement("span");
+        span.className = kind;
+        span.style.left = `${x}px`;
+        span.style.top = `${y}px`;
+        span.textContent = words;
+        return span;
+    }));
+}
+
+// Pulling the mouse over a button's words selects them: that is no click.
+document.addEventListener("click", (event) => {
+    if (event.detail && !getSelection().isCollapsed) event.stopPropagation();
+}, true);
+
+// Plain words lie over the rows and buttons that they belong to; the mouse has to reach those as well.
+for (const kind of ["click", "dblclick", "contextmenu", "wheel"]) {
+    document.addEventListener(kind, (event) => {
+        const words = event.target.closest?.("#game .Text, #game .Tile span");
+        if (!words || !event.isTrusted) return;
+        const { clientX: x, clientY: y } = event;
+        const choice = [...document.querySelectorAll("#game .btnradio")].find((button) => {
+            const box = button.getBoundingClientRect();
+            return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+        });
+        const below = choice ?? document.elementsFromPoint(x, y)
+            .find((element) => !element.closest(".Text") && !words.contains(element));
+        if (!below || below.contains(words)) return;
+        event.stopPropagation();
+        if (!below.dispatchEvent(new event.constructor(kind, event))) event.preventDefault();
+    }, { capture: true, passive: false });
+}
+
+// The words stand apart from each other. A pull that leaves them would lose them, so it ends at their edge.
+let pulled, from, pressed, mouse;
+document.addEventListener("pointerdown", ({ target, button, clientX }) => {
+    pressed = mouse = clientX;
+    pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span, #game .face span");
+    from = null;
+}, true);
+document.addEventListener("pointermove", ({ clientX }) => { mouse = clientX; hold(); }, true);
+document.addEventListener("pointerup", () => { hold(); pulled = null; }, true);
+document.addEventListener("selectionchange", hold);
+
+function hold() {
+    if (!pulled) return;
+    const selection = getSelection(), { left, right } = pulled.getBoundingClientRect();
+    from ??= pulled.contains(selection.anchorNode) ? [selection.anchorNode, selection.anchorOffset] : [pulled, 0];
+    const inside = mouse >= left && mouse < right && pulled.contains(selection.focusNode);
+    if (inside || selection.isCollapsed && mouse === pressed) return;
+    selection.setBaseAndExtent(...from, pulled, mouse < (left + right) / 2 ? 0 : pulled.childNodes.length);
+}
