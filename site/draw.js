@@ -51,20 +51,21 @@ for (const kind of ["click", "dblclick", "contextmenu", "wheel"]) {
 }
 
 // The words stand apart from each other. A pull that leaves them would lose them, so it ends at their edge.
-let pulled, from, mouse = 0;
-document.addEventListener("pointerdown", ({ target, button }) => {
+let pulled, from, pressed, mouse;
+document.addEventListener("pointerdown", ({ target, button, clientX }) => {
+    pressed = mouse = clientX;
     pulled = button === 0 && target.closest?.("#game .Text, #game .drawn span, #game .face span");
     from = null;
 }, true);
-document.addEventListener("pointermove", ({ clientX }) => { mouse = clientX; }, true);
+document.addEventListener("pointermove", ({ clientX }) => { mouse = clientX; hold(); }, true);
 document.addEventListener("pointerup", () => { hold(); pulled = null; }, true);
 document.addEventListener("selectionchange", hold);
 
 function hold() {
     if (!pulled) return;
-    const { anchorNode, anchorOffset, focusNode } = getSelection();
-    if (!from && pulled.contains(anchorNode)) from = [anchorNode, anchorOffset];
-    if (!from || pulled.contains(focusNode)) return;
-    const { left, width } = pulled.getBoundingClientRect();
-    getSelection().setBaseAndExtent(...from, pulled, mouse < left + width / 2 ? 0 : pulled.childNodes.length);
+    const selection = getSelection(), { left, right } = pulled.getBoundingClientRect();
+    from ??= pulled.contains(selection.anchorNode) ? [selection.anchorNode, selection.anchorOffset] : [pulled, 0];
+    const inside = mouse >= left && mouse < right && pulled.contains(selection.focusNode);
+    if (inside || selection.isCollapsed && mouse === pressed) return;
+    selection.setBaseAndExtent(...from, pulled, mouse < (left + right) / 2 ? 0 : pulled.childNodes.length);
 }
