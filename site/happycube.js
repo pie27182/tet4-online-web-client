@@ -1,6 +1,7 @@
 // The Happy Cube dialog: how many cubes and hammers are left, and the prize from the hammer.
 
 import { Screen } from "./screen.js";
+import { t, write } from "./language.js";
 import { HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.js";
 
 const PANELS = ["happycube_panel_info", "happycube_panel_open", "happycube_panel_result"];
@@ -49,6 +50,7 @@ export class HappyCubeDialog {
         root.style.left = `${this.panelLeft}px`;
         root.style.top = `${this.panelTop}px`;
         const close = screen.get("happycube_btn_close");
+        close.setAttribute("aria-label", t("닫기"));
         close.style.left = `${this.panelLeft + 373}px`;
         close.style.top = `${this.panelTop + 5}px`;
         close.onclick = () => this.requestClose();
@@ -56,9 +58,14 @@ export class HappyCubeDialog {
         const click = screen.get("happycube_click_rect");
         Object.assign(click.style, { width: "140px", height: "140px", cursor: "pointer",
                                      zIndex: "20" });
-        click.onclick = () => this.clickCube();
-        click.onmouseenter = () => this.setOpenMessage(true);
-        click.onmouseleave = () => this.setOpenMessage(false);
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "cube-action";
+        write(action, "해피큐브 열기");
+        action.onclick = () => this.clickCube();
+        action.onfocus = action.onmouseenter = () => this.setOpenMessage(true);
+        action.onblur = action.onmouseleave = () => this.setOpenMessage(false);
+        click.append(action);
         screen.click("happycube_btn_open", () => this.requestOpen());
         screen.click("happycube_btn_buyhammer", () => this.buyHammer());
         screen.click("happycube_result_btn_openagain", () => {

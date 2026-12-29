@@ -73,12 +73,12 @@
     background: var(--ui-card); border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius); box-shadow: 0 4px 12px #0005;
 }
-#game .shop-overlay .Button:has(.commerce-label) {
+#game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label) {
     background: var(--ui-button-art) center / cover, var(--ui-button);
     color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
 }
-#game .shop-overlay .Button:has(.commerce-label):hover { background-color: var(--ui-button-hover); }
-#game .shop-overlay .Button:has(.commerce-label):disabled { opacity: .5; }
+#game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label):hover { background-color: var(--ui-button-hover); }
+#game :is(.shop-overlay, .cube-overlay) .Button:has(.commerce-label):disabled { opacity: .5; }
 #game .commerce-label {
     display: grid; inset: 0; place-items: center; pointer-events: none;
 }
@@ -104,3 +104,27 @@
     background: var(--ui-card); border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius);
 }
+
+#game .cube-overlay .Tile:has(> .cube-heading) {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    box-shadow: 0 8px 26px #0007;
+}
+#game .cube-overlay .Tile:has(> .cube-heading)::before {
+    inset: 0 0 auto; height: 32px;
+    background: var(--ui-panel); border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+}
+#game .cube-heading { color: var(--ui-text); }
+#game .cube-copy { color: var(--ui-ink); }
+#game .cube-center, #game .cube-hint {
+    inset: 0; display: grid; place-items: center; white-space: normal; text-align: center;
+}
+.popup_happycube_openmessage, .popup_happycube_infomsg {
+    background: var(--ui-panel); border-radius: var(--ui-radius); color: var(--ui-text);
+}
+.popup_happycube_openmessage[data-part="0"] { background: var(--ui-button-hover); }
+#game .cube-action {
+    inset: 0; width: 100%; height: 100%; color: transparent; cursor: pointer;
+}
+#game .cube-action:focus-visible { outline: 2px solid var(--ui-button); }
