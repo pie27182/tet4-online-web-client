@@ -28,16 +28,23 @@ const PIECES = [                            // rows of the box, colour, side of 
     { name: "J", rows: ["1000", "1110"], colour: 6, side: 3, places: USUAL },
     { name: "Z", rows: ["1100", "0110"], colour: 1, side: 3, places: USUAL },
     { name: "S", rows: ["0110", "1100"], colour: 4, side: 3, places: USUAL },
+    // Painting's four more pieces (0x6434a0, colours 0x643708 + 1); 8 and 9 spawn one
+    // column further right, as their offsets at 0x643550 say.
+    { name: "1", rows: ["0000", "0100"], colour: 61, side: 3, places: USUAL },
+    { name: "2", rows: ["1100", "0000"], colour: 62, side: 3, places: USUAL, dx: 1 },
+    { name: "3", rows: ["1000", "1100"], colour: 63, side: 3, places: USUAL, dx: 1 },
+    { name: "4", rows: ["0000", "1110"], colour: 64, side: 3, places: USUAL },
 ];
+export const PIECE_TYPES = PIECES.length;
 export const T = 0;
 
 export class Piece {
     constructor(type) {
-        const { rows, colour } = PIECES[type];
+        const { rows, colour, dx = 0 } = PIECES[type];
         this.type = type;
         this.rotation = 0;
         this.box = [...rows.join("").padEnd(16, "0")].map((cell) => Number(cell) && colour);
-        this.left = 3;                      // where the box is
+        this.left = 3 + dx;                 // where the box is
         this.top = -2 + Number(!rows[1].includes("1"));
     }
 
@@ -128,11 +135,15 @@ export class Field {
 
     /** One more row of garbage from below. False if cells had to go out at the top. */
     rise(hole) {
+        const row = Array.from({ length: COLUMNS }, (_, column) => column === hole ? 0 : GARBAGE);
+        return this.riseRow(row);
+    }
+
+    /** One more row of one's own cells from below (Survival's pattern lines). */
+    riseRow(cells) {
         const lost = this.cells.subarray(0, COLUMNS).some(Boolean);
         this.cells.copyWithin(0, COLUMNS);
-        for (let column = 0; column < COLUMNS; column++) {
-            this.set(column, ROWS - 1, column === hole ? 0 : GARBAGE);
-        }
+        this.cells.set(cells, COLUMNS * (HIDDEN + ROWS - 1));
         return !lost;
     }
 

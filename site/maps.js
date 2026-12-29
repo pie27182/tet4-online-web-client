@@ -3,7 +3,12 @@ import { t } from "./language.js";
 import { Screen } from "./screen.js";
 
 const COMMON = [30028, 30029, 30031, 30032];     // no map, then the three random choices
-export const RANDOM_NAMES = { Y: COMMON, N: COMMON, R: [174, 175, 176, 177] };
+export const RANDOM_NAMES = {
+    Y: COMMON, N: COMMON, R: [174, 175, 176, 177],
+    S: [181], H: [174, 175, 176, 177],
+};
+/** How many places before the maps of a mode are random choices. */
+export const randomPlaces = (mode) => (RANDOM_NAMES[mode] ?? COMMON).length;
 const KINDS = [0, 5239, 5238, 5237];            // new, recommended, popular
 const ROWS = 8;
 
@@ -19,8 +24,9 @@ export class MapList extends Screen {
         super(pack, [...rows, scroll], ...items.group_map.at);
         this.room = room;
         items.group_map.element.append(this.element);
+        this.places = randomPlaces(room.modeLetter);
         this.bar = this.items.map_scroll.bar;
-        this.bar.range(COMMON.length + room.maps.length - ROWS, 1, ROWS);
+        this.bar.range(this.places + room.maps.length - ROWS, 1, ROWS);
         this.bar.changed = () => this.draw();
         this.rows = rows.map(({ name }, at) => {
             const button = this.get(name);
@@ -44,11 +50,13 @@ export class MapList extends Screen {
     }
 
     draw() {
-        const { maps, lobby, mapPlace } = this.room, { texts } = lobby.pack;
+        const { maps, lobby, mapPlace, rules } = this.room, { texts } = lobby.pack;
+        const names = RANDOM_NAMES[rules?.[0]] ?? COMMON;
         this.rows.forEach((button, at) => {
-            const place = this.first + at, map = maps[place - COMMON.length];
+            const place = this.first + at, map = maps[place - this.places];
             const label = map?.kind ? `[${t(texts[KINDS[map.kind]])}]` : "   *   ";
-            button.firstChild.textContent = label + "   " + t(map?.name ?? texts[COMMON[place]]);
+            button.firstChild.textContent = label + "   "
+                + t(map?.name ?? texts[names[place] ?? names[0]]);
             button.classList.toggle("checked", place === mapPlace);
             button.setAttribute("aria-pressed", String(place === mapPlace));
         });

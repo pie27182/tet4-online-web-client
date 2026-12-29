@@ -4,7 +4,7 @@ import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
 import { relabel, write } from "./language.js";
-import { RANDOM_NAMES } from "./maps.js";
+import { RANDOM_NAMES, randomPlaces } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
 import { Single } from "./single.js";
@@ -313,9 +313,10 @@ export class Lobby {
             screen.text(`ch_RoomInfo_Record${seat}`, `${plays}전 ${wins}승 ${losses}패 ${
                 plays && Math.floor(100 * wins / plays)}%`);
         }
-        const place = Number(room.options.slice(7, 10)), maps = this.pack.maps[room.options[0]];
-        const map = maps[place - RANDOM_MAPS];
-        const special = RANDOM_NAMES[room.options[0]] ?? RANDOM_NAMES.R;
+        const mode = room.options[0], maps = this.pack.maps[mode];
+        const place = Number(room.options.slice(7, 10));
+        const map = maps?.[place - randomPlaces(mode)];
+        const special = RANDOM_NAMES[mode] ?? RANDOM_NAMES.R;
         screen.text("ch_RoomInfo_MapName", map?.name ?? this.pack.texts[special[place]]);
         screen.text("ch_RoomInfo_Speed", Number(room.options.slice(10)) + 1);
         screen.show("ch_RoomInfo_MapIcon", !map);
@@ -383,7 +384,10 @@ export class Lobby {
         else {
             const { room, title, options, limit } = { ...values, ...reply };
             if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
-            await this.enterRoom(new Room(await this.roomPack, this), reply);
+            const pack = await this.roomPack;
+            const layout = { R: "race", S: "survival", H: "painting" }[options?.[0]];
+            await this.enterRoom(new Room(pack, this, pack.screens[layout] ?? pack.screens.room,
+                                          undefined, options), reply);
         }
     }
 
@@ -676,8 +680,6 @@ const MEMBER_KEYS = {
 };
 const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
-const RANDOM_MAPS = 4;                      // places of a mode's list before its maps
-
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 
 const setLanguage = () => document.querySelector("#game").lang = options.english ? "en" : "ko";
