@@ -5,10 +5,12 @@ import { Animation } from "./animation.js";
 import { options } from "./options.js";
 import { play as sound, playMusic } from "./sound.js";
 import { Room, releaseFocus } from "./room.js";
+import { levelOf } from "./rules.js";
 import { Tips } from "./tips.js";
 import {
     MARATHON, FORTY, ULTRA, MARATHON_LINES, FORTY_LINES, ULTRA_CS,
     EFFECTS, landingScore, startTrack, trackChange, speedForMode, ultraGameCount, ultraLocked,
+    marathonLevel,
     gateDigits, timeDigits, countdown, elapsedDigits, formatRecord, rankingText,
     resultPercent, finishState, recordChanged, lineDisplay, modeHud, reportMeta, flyingDigits,
     flyingX, flyingY,
@@ -327,13 +329,18 @@ export class Single extends Room {
     }
 
     raiseLevel(lines) {
-        if (this.mode !== MARATHON) return;
-        const before = this.mainLevel;
-        super.raiseLevel(lines);
-        const level = this.mainLevel;
-        if (level > before) {
-            const track = trackChange(level);
-            if (track) playMusic(track);
+        if (this.mode !== MARATHON || !this.play) return;
+        // Single vf00 passes the raw line total to the gravity manager (0x461130),
+        // clamped to 0..14, and changes music at raw levels 5, 8 and 12.
+        const gravity = marathonLevel(lines);
+        this.play.level = gravity;
+        const track = trackChange(gravity);
+        if (track) playMusic(track);
+        // The matrix's vf14 (0x57c660) keeps the shown/scoring level at lines / 10.
+        const shown = Math.min(levelOf(lines), 14);
+        if (shown > (this.mainLevel ?? 0)) {
+            this.mainLevel = shown;
+            this.showLevel();
         }
     }
 

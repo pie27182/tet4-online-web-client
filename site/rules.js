@@ -21,30 +21,56 @@ const LONG = [
     [[1, 1], [3, 1], [0, 1], [3, 2], [0, 2]],
     [[1, 1], [1, 1], [1, 1], [1, 3], [1, 0]],
 ];
+const SMALL_3 = [                            // types 8, 9 and 10: the exact table at 0x643550
+    [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+    [[0, 0], [0, 1], [1, 0], [1, 1], [1, 1]],
+    [[0, 0], [-1, 1], [1, 1], [0, 2], [0, 2]],
+    [[0, 0], [-1, 0], [0, 1], [-1, 1], [-1, 1]],
+];
+const SMALL_4 = [
+    [[0, 1], [0, 1], [1, 2], [1, 2], [1, 2]],
+    [[0, 1], [1, 1], [0, 2], [0, 2], [0, 2]],
+    [[0, 1], [1, 2], [0, 1], [0, 1], [0, 1]],
+    [[0, 1], [0, 2], [1, 1], [1, 1], [1, 1]],
+];
+const SMALL_5 = [
+    [[1, 1], [2, 1], [0, 1], [1, 1], [1, 1]],
+    [[1, 1], [1, 1], [1, 1], [1, 0], [1, 2]],
+    [[1, 1], [0, 1], [2, 1], [1, 1], [1, 1]],
+    [[1, 1], [1, 1], [1, 1], [1, 2], [1, 0]],
+];
+// The kicks of the eleven standard/small shapes (0x643550, 40 bytes per type).
+const KICKS = [
+    USUAL, SQUARE, LONG, USUAL, USUAL, USUAL, USUAL,
+    [[[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]],
+     [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]],
+     [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]],
+     [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]],
+    SMALL_3, SMALL_4, SMALL_5,
+];
 
 const PIECES = [                            // rows of the box, colour, side of the box
-    { name: "T", rows: ["0100", "1110"], colour: 7, side: 3, places: USUAL },
-    { name: "O", rows: ["0110", "0110"], colour: 3, side: 3, places: SQUARE },
-    { name: "I", rows: ["0000", "1111"], colour: 5, side: 4, places: LONG },
-    { name: "L", rows: ["0010", "1110"], colour: 2, side: 3, places: USUAL },
-    { name: "J", rows: ["1000", "1110"], colour: 6, side: 3, places: USUAL },
-    { name: "Z", rows: ["1100", "0110"], colour: 1, side: 3, places: USUAL },
-    { name: "S", rows: ["0110", "1100"], colour: 4, side: 3, places: USUAL },
+    { name: "T", rows: ["0100", "1110"], colour: 7, side: 3, places: KICKS[0] },
+    { name: "O", rows: ["0110", "0110"], colour: 3, side: 3, places: KICKS[1] },
+    { name: "I", rows: ["0000", "1111"], colour: 5, side: 4, places: KICKS[2] },
+    { name: "L", rows: ["0010", "1110"], colour: 2, side: 3, places: KICKS[3] },
+    { name: "J", rows: ["1000", "1110"], colour: 6, side: 3, places: KICKS[4] },
+    { name: "Z", rows: ["1100", "0110"], colour: 1, side: 3, places: KICKS[5] },
+    { name: "S", rows: ["0110", "1100"], colour: 4, side: 3, places: KICKS[6] },
     // The four small shapes of the original's table at 0x6434a0 (colours 0x643708 + 1);
     // 8 and 9 spawn one column further right, as their offsets at 0x643550 say.
-    { name: "1", rows: ["0000", "0100"], colour: 61, side: 3, places: USUAL },
-    { name: "2", rows: ["1100", "0000"], colour: 62, side: 2, places: USUAL, dx: 1 },
-    { name: "3", rows: ["1000", "1100"], colour: 63, side: 2, places: USUAL, dx: 1 },
-    { name: "4", rows: ["0000", "1110"], colour: 64, side: 3, places: USUAL },
+    { name: "1", rows: ["0000", "0100"], colour: 61, side: 3, places: KICKS[7] },
+    { name: "2", rows: ["1100", "0000"], colour: 62, side: 2, places: KICKS[8], dx: 1 },
+    { name: "3", rows: ["1000", "1100"], colour: 63, side: 2, places: KICKS[9], dx: 1 },
+    { name: "4", rows: ["0000", "1110"], colour: 64, side: 3, places: KICKS[10] },
     // The ten tons (0x4e6530): four wide, two high, colour tile 0x31, cannot turn.
     { name: "10t", rows: ["1111", "1111"], colour: 49, side: 4, places: LONG, heavy: true },
 ];
 // The box offsets of each rotation (0x643550/0x643551), used by the hard-drop score:
 // landingRow - piece.y + 1 is rows - offsetY + 1 in box-top terms.
 export const OFFSET_Y = [
-    [1, 1, 1, 1], [1, 2, 2, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1],
-    [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0], [1, 1, 1, 1],
-    [1, 1, 1, 1], [1, 1, 1, 1],
+    ...KICKS.map((places) => places.map((rotation) => rotation[0][1])),
+    [1, 1, 1, 1],                          // ten tons has no rotation entry
 ];
 export const PIECE_TYPES = PIECES.length;
 export const T = 0;
@@ -59,6 +85,7 @@ export class Piece {
         this.type = type;
         this.rotation = 0;
         this.offsetY = OFFSET_Y[type]?.[0] ?? 1;
+        this.rotated = false;
         this.box = box ? Array.from(box)
             : [...rows.join("").padEnd(16, "0")].map((cell) => Number(cell) && colour);
         this.left = 3 + dx;                 // where the box is
@@ -183,8 +210,8 @@ export class Field {
     }
 
     /** A T that was turned into its place: 2, or 1 if it did not need much for it, or 0. */
-    spin({ type, left, top, rotation, turn }) {
-        if (type !== T || !turn) return 0;
+    spin({ type, left, top, rotation, turn, rotated }) {
+        if (type !== T || !turn || !rotated) return 0;
         const corners = [[0, 0], [2, 0], [0, 2], [2, 2]];
         if (corners.filter(([x, y]) => !this.isFree(left + x, top + y)).length < 3) return 0;
         return (turn === 2 || turn === 3) && rotation !== 2 ? 1 : 2;

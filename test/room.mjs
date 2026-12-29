@@ -24,6 +24,52 @@ test("numpad layouts and the reverse option follow the room's key chart", () => 
     assert.equal(tap("Numpad7"), "clockwise");
     assert.equal(tap("KeyX"), "counterclockwise");
     assert.equal(tap("ArrowLeft"), "left");
+
+    // Custom bindings still obey the reverse rotation checkbox.
+    const custom = new Keys((action) => actions.push(action), {
+        reverse: true,
+        keys: { left: ["KeyA"], clockwise: ["KeyQ"], counterclockwise: ["KeyE"] },
+    });
+    assert.equal(custom.action("KeyQ"), "counterclockwise");
+    assert.equal(custom.action("KeyE"), "clockwise");
+    assert.equal(custom.action("KeyA"), "left");
+});
+
+test("held sideways keys repeat at most once per update with DAS and ARR", () => {
+    const actions = [];
+    const keys = new Keys((action) => { actions.push(action); return true; },
+        { speeds: { das: 100, arr: 33, sdf: 33 } });
+    keys.press({ code: "ArrowLeft" });
+    actions.length = 0;                     // remove the initial keydown move
+    keys.update(99);
+    assert.deepEqual(actions, []);
+    keys.update(1);                         // DAS elapsed: first repeat, next in ARR
+    assert.deepEqual(actions, ["left"]);
+    keys.update(32);
+    assert.deepEqual(actions, ["left"]);
+    keys.update(1);
+    assert.deepEqual(actions, ["left", "left"]);
+    keys.update(100);                       // one repeat only, phase kept by modulo
+    assert.deepEqual(actions, ["left", "left", "left"]);
+    keys.update(31);                        // 100 % 33 = 1 => 32 ms remain
+    assert.equal(actions.length, 3);
+    keys.update(1);
+    assert.equal(actions.length, 4);
+    keys.update(33);
+    assert.equal(actions.length, 5);
+
+    const zero = [];
+    const warp = new Keys((action) => { zero.push(action); return true; },
+        { speeds: { das: 0, arr: 0, sdf: 33 } });
+    warp.press({ code: "ArrowLeft" });
+    warp.release({ code: "ArrowLeft" });
+    zero.length = 0;
+    warp.press({ code: "ArrowLeft" });
+    assert.equal(zero.length, 12);          // 0x6595c4 initial DAS=0 burst
+    zero.length = 0;
+    warp.update(1);
+    warp.update(1);
+    assert.equal(zero.length, 2);           // but only one per update that follows
 });
 
 test("the first hold and a drop advance the preview, swapping does not", () => {

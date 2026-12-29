@@ -29,6 +29,7 @@ export class Keys {
         this.options = options;
         this.held = [];                     // [key, action], the last pressed at the end
         this.repeats = new Map();           // by action: milliseconds until the next time
+        this.repeating = new Set();         // actions that have passed DAS
     }
 
     /** The player's own keys (keys-window.js) take the place of the original's; the number pad
@@ -36,8 +37,7 @@ export class Keys {
     action(code) {
         const { numpad = 0, reverse, keys } = this.options;
         const own = keys && Object.keys(keys).find((action) => keys[action].includes(code));
-        if (own) return own;
-        const action = (keys && !code.startsWith("Numpad") ? undefined : KEYS[code]) ?? NUMPAD[numpad][code];
+        const action = own || ((keys && !code.startsWith("Numpad") ? undefined : KEYS[code]) ?? NUMPAD[numpad][code]);
         return reverse && REVERSED[action] || action;
     }
 
@@ -60,7 +60,10 @@ export class Keys {
         if (!action || repeat) return !!action;
         this.held.push([code, action]);
         const das = this.times()[0];
-        if (action === "left" || action === "right") this.repeats.set(action, das);
+        if (action === "left" || action === "right") {
+            this.repeats.set(action, das);
+            this.repeating.delete(action);
+        }
         if (action !== "down") {
             // Launcher hook 0x6595c4 sends left/right twelve times when DAS is 0.
             const count = (action === "left" || action === "right") && das === 0 ? 12 : 1;
@@ -73,11 +76,15 @@ export class Keys {
         const before = this.sideways();
         this.held = this.held.filter(([key]) => key !== code);
         const side = this.sideways();
-        if (side && side !== before) this.repeats.set(side, this.times()[0]);
+        if (side && side !== before) {
+            this.repeats.set(side, this.times()[0]);
+            this.repeating.delete(side);
+        }
     }
 
     releaseAll() {
         this.held = [];
+        this.repeating.clear();
     }
 
     sideways() {
@@ -87,14 +94,25 @@ export class Keys {
     update(time) {
         const action = this.sideways();
         if (!action) return;
-        let left = this.repeats.get(action) - time;
-        const [, interval] = this.times();
-        while (left <= 0) {
-            const moved = this.act(action);
-            left += interval;
-            if (!interval && !moved) left = 1;       // at the wall
-            if (!this.held.length) return;
+        const [das, interval] = this.times();
+        let left = (this.repeats.get(action) ?? das) - time;
+        if (left > 0) {
+            this.repeats.set(action, left);
+            return;
         }
-        this.repeats.set(action, left);
+        const repeating = this.repeating.has(action);
+        this.act(action);                   // Desktop emits at most one repeat per input update.
+        if (!repeating) {
+            // 0x4c8ca0 / 0x659650: the DAS repeat sets its next start to the current time.
+            this.repeating.add(action);
+            this.repeats.set(action, interval);
+            return;
+        }
+        if (!interval) {
+            this.repeats.set(action, 0);
+            return;
+        }
+        const overshoot = -left;
+        this.repeats.set(action, interval - (overshoot % interval));
     }
 }

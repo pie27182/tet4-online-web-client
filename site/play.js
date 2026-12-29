@@ -89,6 +89,9 @@ export class Play {
         piece.ground = piece.delays = 0;
         piece.grounded = false;
         if (this.field.fits(piece)) return this.events.moved();
+        // 0x57fd20 ignores a blocked spawn for the ten tons (piece+0x5d);
+        // it stays in play and crushes the overlapping columns when it locks.
+        if (piece.type === TON10) return this.events.moved();
         this.piece = null;
         this.field.put(piece);
         this.events.stuck(piece);
@@ -143,6 +146,7 @@ export class Play {
             const from = piece.top;
             piece.top = this.field.landing(piece);
             piece.turn = 0;
+            piece.rotated = false;
             dropped = piece.top - from;
             this.events.moved();
         }
@@ -161,6 +165,7 @@ export class Play {
         if (this.isDown()) return false;
         piece.top++;
         piece.turn = 0;
+        piece.rotated = false;
         this.events.moved();
         return true;
     }
@@ -182,6 +187,7 @@ export class Play {
         const { piece } = this, { box, left, top } = piece;
         if (!this.field.fits({ box, left: left + columns, top })) return false;
         piece.left += columns;
+        piece.rotated = false;
         this.moved(0);
         return true;
     }
@@ -191,6 +197,7 @@ export class Play {
         for (const { number, ...turned } of this.piece.turned(clockwise)) {
             if (!this.field.fits(turned)) continue;
             Object.assign(this.piece, turned);
+            this.piece.rotated = true;
             this.moved(number + 1);
             return true;
         }
@@ -243,12 +250,13 @@ export class Play {
         piece.rotation = 0;
         // A hold swap changes the existing matrix in place (0x4e6ec0).
         piece.turn = old.turn;
+        piece.rotated = old.rotated;
         piece.active = old.active;
         piece.lowest = old.lowest;
         piece.ground = old.ground;
         piece.delays = old.delays;
         piece.grounded = old.grounded;
-        if (this.field.fits(piece)) return this.events.moved();
+        if (this.field.fits(piece) || piece.type === TON10) return this.events.moved();
         this.piece = null;
         this.field.put(piece);
         this.events.stuck(piece);
@@ -257,8 +265,9 @@ export class Play {
     drop() {
         const { piece } = this, row = this.field.landing(piece);
         const rows = row - piece.top;
-        const hardRows = rows ? Math.max(0, rows - (piece.offsetY ?? 1) + 1) : 0;
-        if (rows) piece.turn = 0;
+        // 0x58047a: (landing top - piece anchor y) + 1, even when already grounded.
+        const hardRows = rows - (piece.offsetY ?? 1) + 1;
+        if (rows) { piece.turn = 0; piece.rotated = false; }
         piece.top = row;
         this.land(rows, hardRows);
         return true;

@@ -78,9 +78,50 @@ test("a failed CCW turn leaves kick index 5 (0x4e6ae0)", () => {
     play.piece.turn = 2;
     assert.equal(play.turn(false), false);
     assert.equal(play.piece.turn, 5);
+    assert.equal(play.field.spin(play.piece), 0);       // failed CCW is not a rotation
     play.piece.turn = 2;
     assert.equal(play.turn(true), false);
     assert.equal(play.piece.turn, 2);
+});
+
+
+test("Painting small shapes use their exact 0x643550 kick tables", () => {
+    // Type 8, horizontal domino at the wall: try 1 moves up rather than left.
+    const field = new Field();
+    field.set(1, 6, 1);
+    const play = new Play(field, { moved() {}, held() {}, landed() {}, stuck() {} });
+    play.enter(8, null, false);
+    const piece = play.piece;
+    piece.left = 0; piece.top = 5;
+    assert.equal(play.turn(true), true);
+    assert.deepEqual([piece.left, piece.top, piece.rotation], [0, 4, 1]);
+    // Type 10's kick 3/4 offsets, which differ from the usual three-wide table.
+    const turned = [...new Piece(10).turned(true)].map(({ left, top }) =>
+        [left - new Piece(10).left, top - new Piece(10).top]);
+    assert.deepEqual(turned,
+        [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+    // The single block has only (1,1) in all rotations.
+    const single = new Piece(7);
+    for (const one of single.turned(true)) {
+        assert.equal(one.left, single.left);
+        assert.equal(one.top, single.top);
+    }
+});
+
+test("a successful turn sets rotated, and horizontal/gravity moves clear it", () => {
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {}, stuck() {} });
+    play.enter(T, null, false);
+    const piece = play.piece;
+    piece.active = true;
+    assert.equal(piece.rotated, false);
+    assert.equal(play.turn(true), true);
+    assert.equal(piece.rotated, true);
+    assert.equal(play.move(-1), true);
+    assert.equal(piece.rotated, false);
+    assert.equal(play.turn(true), true);
+    assert.equal(piece.rotated, true);
+    assert.equal(play.down(), true);
+    assert.equal(piece.rotated, false);
 });
 
 test("sent seconds use the original float32 multipliers (0x4e2110, 0x4e22e0)", () => {
@@ -233,12 +274,14 @@ test("a T turned into its place spins at three corners, mini from kicks 2 and 3"
     field.set(3, -2, 5);
     field.set(5, -2, 5);
     field.set(3, 0, 5);
-    const piece = { type: T, left: 3, top: -2, rotation: 0, turn: 1 };
+    const piece = { type: T, left: 3, top: -2, rotation: 0, turn: 1, rotated: true };
     assert.equal(field.spin(piece), 2);
     assert.equal(field.spin({ ...piece, turn: 2 }), 1);
     assert.equal(field.spin({ ...piece, turn: 3 }), 1);
     assert.equal(field.spin({ ...piece, turn: 2, rotation: 2 }), 2);
     assert.equal(field.spin({ ...piece, turn: 4 }), 2);
+    assert.equal(field.spin({ ...piece, turn: 5 }), 2);     // full spin, never mini
+    assert.equal(field.spin({ ...piece, rotated: false }), 0);
     assert.equal(field.spin({ ...piece, turn: 0 }), 0);
     assert.equal(field.spin({ ...piece, type: 1 }), 0);
     field.set(3, 0, 0);

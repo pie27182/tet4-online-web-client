@@ -443,26 +443,47 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
     const list = (Array.isArray(members) ? members : Object.values(members))
         .filter((member) => member && member.playing !== false);
     const teamMode = myTeam > 0;
-    let pool;
-    if (ITEM_RULES[item][0] === 0) {
-        pool = list.filter((member) => member.seat !== me.seat
+    if (!list.length) return null;
+    const kind = ITEM_RULES[item][0];
+    const heightOf = (member) => stackHeight(member.field ?? new Field());
+    if (rule === 3) {
+        // 0x4e44c0: another active player (not me) outside my team.
+        const pool = list.filter((member) => member.seat !== me.seat
             && !(teamMode && member.team === myTeam));
-    } else {
-        pool = teamMode ? list.filter((member) => member.team === myTeam) : [me];
-        // The mirror (12) prefers a team mate without a mirror already on.
-        if (teamMode && item === 12) {
-            const plain = pool.filter((member) => !(member.mirror > 0));
-            if (plain.length) pool = plain;
-        }
+        if (!pool.length) return null;
+        return pool[Math.floor(rng() * pool.length)].seat;
     }
+    if (teamMode && item === 12) {
+        // 0x4e48f4: Mirror first picks the highest stack among team mates without a
+        // mirror; only if none has one does it pick among mirrors. Both start at 0.
+        let plain = null, plainHeight = 0, mirrored = null, mirroredHeight = 0;
+        for (const member of list) {
+            if (member.team !== myTeam) continue;
+            const height = heightOf(member);
+            const tie = rng() < 0.5 ? 1 : 0;
+            if (!(member.mirror > 0)) {
+                if (height > plainHeight - tie) {
+                    plain = member; plainHeight = height;
+                }
+            } else if (height > mirroredHeight - tie) {
+                mirrored = member; mirroredHeight = height;
+            }
+        }
+        return (plain ?? mirrored)?.seat ?? null;
+    }
+    const pool = kind === 0
+        ? list.filter((member) => member.seat !== me.seat
+            && !(teamMode && member.team === myTeam))
+        : teamMode ? list.filter((member) => member.team === myTeam) : [me];
     if (!pool.length) return null;
-    if (rule === 3) return pool[Math.floor(rng() * pool.length)].seat;
-    let best = null, bestHeight = rule === 1 ? Infinity : -Infinity;
+    let best = null;
+    // 0x4e4620..0x4e48e8: the first candidate starts from 20 for the lowest-stack
+    // rule, and from 0 (bad items) or -1 (good team items) for the highest-stack rule.
+    let bestHeight = rule === 1 ? 20 : kind === 0 ? 0 : -1;
     for (const member of pool) {
-        let height = stackHeight(member.field ?? new Field());
-        // Team supportive rule 2 gives the user's own stack a 4 row bonus (0x4e4400).
-        if (teamMode && rule === 2 && ITEM_RULES[item][0] === 1 && item !== 12 &&
-            member.seat === me.seat) height += 4;
+        let height = heightOf(member);
+        // Team supportive rule 2 gives the user's own stack a 4 row bonus.
+        if (teamMode && rule === 2 && kind === 1 && member.seat === me.seat) height += 4;
         const tie = rng() < 0.5 ? 1 : 0;
         if (rule === 1 ? height < bestHeight + tie : height > bestHeight - tie) {
             best = member;

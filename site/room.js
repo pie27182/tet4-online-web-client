@@ -1017,7 +1017,14 @@ export class Room {
     }
 
     tick(now) {
-        if (!this.play) return;             // a worker tick can arrive after the result
+        if (!this.play) {
+            // In Painting a host who is out still owns the shadow deadline and the
+            // remaining players' finish checks; keep its clock running until the result.
+            if (!(this.inGame && this.modeLetter === "H" && this.painting)) return;
+            this.last = now;
+            this.tickShadow(now);
+            return;
+        }
         const time = now - this.last;
         this.last = now;
         if (this.countdown > 0) {
@@ -1093,9 +1100,11 @@ export class Room {
                 me.landedOnce = true;
                 this.updateItemVisuals(me);
             }
+            // Desktop sends the matrix anchor coordinates (piece+4/+8 = 4,-1 at spawn);
+            // the browser's box top-left is one less in both axes.
             this.report("Room_OrderTypeTon10Tetris",
-                        { _1: piece.left >>> 0, _2: piece.top >>> 0 });
-            tenTons(field, piece.left, piece.top);
+                        { _1: (piece.left + 1) >>> 0, _2: (piece.top + 1) >>> 0 });
+            tenTons(field, piece.left + 1, piece.top + 1);
             this.settleHappyGroup(false);
             board.draw(field);
             sound("tt3ton10drop");
@@ -2171,7 +2180,7 @@ export class Room {
         this.play = null;
         this.frozen = false;
         this.keys.releaseAll();
-        ticks.postMessage(false);
+        if (!(this.inGame && this.modeLetter === "H" && this.painting)) ticks.postMessage(false);
         this.screen.items.hsv_start?.animation.stop();
         this.screen.items.hsv_skip?.animation.stop();
         this.drawPiece();
@@ -3115,9 +3124,10 @@ export class Room {
             member.mirror = 0;
             break;
         case 20:
+            // 0x4e3c43 case 0x14 clears these seven timers only; dark (+0xcc on the
+            // matrix) and mirror (+0x944) are untouched.
             member.speed = member.slow = member.shield = member.reverse = 0;
-            member.triple = member.amplify = member.blind = member.dark = 0;
-            member.darkAmp = false;
+            member.triple = member.amplify = member.blind = 0;
             if (isMe && play) { play.fast = play.slow = false; this.drawNext(); }
             this.playFieldAnim(member, "dispel");
             break;

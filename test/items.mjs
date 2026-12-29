@@ -202,10 +202,12 @@ test("ten tons crushes its columns, compacts sides and drops (0x57fab0)", () => 
         [0, 15, 8],                            // side column compacts left? already col0
         [2, 16, 9],                            // gap at col0/1? row16 has only col2
     ]);
-    tenTons(field, 3, 10);
-    // row 10 cells in 3..6 deleted, 5,5 stays; side cols compact at row16: col2 -> col0
+    // Desktop passes the matrix anchor x (4), which crushes columns 4..7; the
+    // visual four-wide box is one column to the left.
+    tenTons(field, 4, 10);
+    // row 10 cells in 4..7 (5 and 7) deleted, 5,5 stays; side cols compact at row16: col2 -> col0
     assert.equal(field.at(0, 16), 0);          // after drop it moved down
-    // everything left falls into rows 19; row 19 should hold cols 0,1,2,5,7,8,9
+    // everything left falls into rows 19; row 19 holds cols 0,1,2 and the right-packed col8 -> 9
     const bottom = Array.from({ length: 10 }, (_, c) => field.at(c, 19));
     assert.equal(bottom[3], 0);
     assert.equal(bottom[4], 0);
@@ -214,9 +216,9 @@ test("ten tons crushes its columns, compacts sides and drops (0x57fab0)", () => 
     assert.equal(bottom[0], 9);                // row16 col2 compacted to col0, then fell
     assert.equal(bottom[1], 2);
     assert.equal(bottom[2], 3);
-    assert.equal(bottom[7], 0);                // right side compacts to the right
-    assert.equal(bottom[8], 6);
-    assert.equal(bottom[9], 5);
+    assert.equal(bottom[7], 0);                // cols 7 was crushed, not compacted
+    assert.equal(bottom[8], 0);                // right side compacts to the right: 8 -> 9
+    assert.equal(bottom[9], 6);
 });
 
 test("switchField moves visible field down so top 7 rows are free", () => {
@@ -327,6 +329,24 @@ test("choosing a target follows the four rules (0x4e4400)", () => {
     // bad with only teammates: no target
     const alone = { 0: team[0], 1: team[1] };
     assert.equal(chooseTarget(0, team[0], alone), null);
+
+    // Desktop rule bounds: lowest-stack starts at 20; highest-stack starts at 0/ -1.
+    const full = make(1, 0, 20), meLow = make(0, 0, 1);
+    assert.equal(chooseTarget(0, meLow, { 0: meLow, 1: full }, { rng: () => 0.9 }), null);
+    assert.equal(chooseTarget(0, meLow, { 0: meLow, 1: full }, { rng: () => 0.1 }), 1);
+    const zeros = { 0: make(0, 1, 0), 1: make(1, 2, 0) };
+    assert.equal(chooseTarget(0, zeros[0], zeros, { rng: () => 0.9 }), null);
+    assert.equal(chooseTarget(0, zeros[0], zeros, { rng: () => 0.1 }), 1);
+});
+
+test("Mirror does not get the supportive team self bonus (0x4e48f4)", () => {
+    const make = (seat, team, height, mirror = 0) => {
+        const field = new Field();
+        for (let i = 0; i < height; i++) field.set(0, 19 - i, 1);
+        return { seat, team, field, playing: true, mirror };
+    };
+    const members = { 0: make(0, 1, 6), 1: make(1, 1, 8) };
+    assert.equal(chooseTarget(12, members[0], members, { rng: () => 0.9 }), 1);
 });
 
 test("triple adds the other targets before the chosen one (0x574ec0)", () => {
@@ -396,6 +416,28 @@ test("play keeps item cells and bombs in the next piece and through hold", () =>
     play.drop();
     assert.equal(cellsOfField(field).filter(([, , cell]) => cell === 49).length, before);
     assert.deepEqual(events.at(-1), [TON10, true]);
+});
+
+
+test("a blocked ten-tons spawn stays in play instead of ending the game", () => {
+    const field = new Field();
+    for (let x = 3; x < 7; x++) field.set(x, -2, 5);
+    const seen = { moved: 0, stuck: 0, landed: [] };
+    const play = new Play(field, {
+        moved() { seen.moved++; }, held() {}, stuck() { seen.stuck++; },
+        landed(piece, landing) { seen.landed.push([piece.type, landing.ton10]); },
+    }, 5, { items: true });
+    play.enter(TON10, null, false);
+    assert.ok(play.piece);
+    assert.equal(play.piece.type, TON10);
+    assert.equal(seen.stuck, 0);
+    assert.equal(seen.moved, 1);
+    // A normal piece colliding at spawn is still stuck.
+    const normal = new Play(field, { moved() {}, held() {},
+        stuck() { seen.stuck++; } });
+    normal.enter(1, null, false);
+    assert.equal(normal.piece, null);
+    assert.equal(seen.stuck, 1);
 });
 
 test("the Happy Cube O takes no item cell, but takes a bomb", () => {

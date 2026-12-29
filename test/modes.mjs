@@ -53,8 +53,9 @@ test("judge places sort pairs descending, group ties and give the first place 0"
         { name: "a", pair: [11, 0] }, { name: "b", pair: [11, 0] },
         { name: "c", pair: [9, 0] }, { name: "d", pair: [0xffff, 0] },
     ]);
+    // 0x5716a6: non-team places increment for every entry, so ties get 2, 3, ...
     assert.deepEqual(rows.map(({ name, place }) => [name, place]),
-        [["a", 1], ["b", 1], ["c", 2], ["d", 0]]);
+        [["a", 1], ["b", 2], ["c", 3], ["d", 0]]);
     // team mode copies the best pair of a team to all of its members
     const teams = judgePlaces([
         { name: "a", pair: [5, 0], team: 1 }, { name: "b", pair: [9, 0], team: 1 },
@@ -75,10 +76,17 @@ test("PlacesRace and PlacesPainting convert the special pairs like the client", 
     ]);
     // done -> 0xffff (place 0), zero (remaining 0, not me) -> 0xffff too;
     // me -> 12-1=11, other -> 12-2=10.
+    // The duplicate special pair also consumes a non-team place increment.
     assert.equal(race.find(({ name }) => name === "done").place, 0);
     assert.equal(race.find(({ name }) => name === "zero").place, 0);
-    assert.equal(race.find(({ name }) => name === "me").place, 1);
-    assert.equal(race.find(({ name }) => name === "other").place, 2);
+    assert.equal(race.find(({ name }) => name === "me").place, 2);
+    assert.equal(race.find(({ name }) => name === "other").place, 3);
+    const singleSpecial = placesRace([
+        { name: "done", pair: [0x10000, 0], rank: 1, remaining: 0, isMe: false },
+        { name: "me", pair: [0xffff, 0], rank: 2, remaining: 4, isMe: true },
+    ]);
+    assert.deepEqual(singleSpecial.map(({ name, place }) => [name, place]),
+        [["done", 0], ["me", 1]]);
 
     const painting = placesPainting([
         { name: "done", pair: [0x10000, 0], rank: 2 },

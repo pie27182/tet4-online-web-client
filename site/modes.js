@@ -89,11 +89,13 @@ export function judgePlaces(entries, teamMode = false) {
     let place = 0xff, pair = null;
     for (const at of order) {
         const entry = rows[at], now = entry.pair;
-        if (!pair || !SAME_PAIR(pair, now)) {
+        // Non-team Places increments for every entry (ties get successive places);
+        // team mode groups equal pairs under the same place (0x5716a0, 0x5716d0).
+        if (!teamMode || !pair || !SAME_PAIR(pair, now)) {
             place = (place + 1) & 0xff;
             pair = now;
-            entry.place = isSpecial(now) ? 0 : place;
-        } else entry.place = isSpecial(now) ? 0 : place;
+        }
+        entry.place = isSpecial(now) ? 0 : place;
     }
     return rows;
 }

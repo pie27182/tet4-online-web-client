@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Play } from "../site/play.js";
-import { Field } from "../site/rules.js";
+import { Field, levelOf } from "../site/rules.js";
 import {
     MARATHON, FORTY, ULTRA, POINTS, TRACKS, EFFECTS, SOUNDS, ULTRA_GAMES,
     landingScore, startTrack, marathonTrack, trackChange, speedForMode,
     ultraGameCount, ultraLocked, gateDigits, timeDigits, countdown, elapsedDigits,
     clock, recordTime, formatRecord, formatBest, formatResult, percent, resultPercent,
     rankingText, isNewRecord, finishState, recordChanged, lineDisplay, modeHud,
-    stackHeight, reportMeta, flyingDigits, flyingX, flyingY,
+    stackHeight, reportMeta, flyingDigits, flyingX, flyingY, marathonLevel,
 } from "../site/single-logic.js";
 
 test("landing points add combo and hard-drop points to the level's table", () => {
@@ -74,6 +74,19 @@ test("soft drop scores a point per row and a rotated O hard-drops one row less",
     const upright = seen.at(-1);
     assert.equal(upright.rows, 20);
     assert.equal(upright.hardRows, 19);
+
+    // Already grounded with offsetY 2: desktop computes rows - offsetY + 1 = -1.
+    const grounded = new Play(new Field(), {
+        moved() {}, held() {}, landed(_, landing) { seen.push(landing); },
+    });
+    grounded.enter(1, null, false);
+    grounded.act("clockwise");
+    grounded.piece.top = grounded.field.landing(grounded.piece);
+    grounded.drop();
+    const still = seen.at(-1);
+    assert.equal(still.rows, 0);
+    assert.equal(still.hardRows, -1);
+    assert.equal(landingScore(still.kind, 0, 0, still.hardRows).drop, -2);
 });
 
 test("the max combo count counts the first clearing piece (BasicData _13)", () => {
@@ -85,6 +98,20 @@ test("the max combo count counts the first clearing piece (BasicData _13)", () =
     assert.equal(play.tally.lines, 1);
     assert.equal(play.tally.combo, 0);              // reports use max combo count - 1
     assert.equal(play.tally.comboCount, 1);         // BasicData uses the count
+});
+
+test("Single Marathon gravity uses raw lines clamped to 14; shown/scoring level is lines/10", () => {
+    const lines = [0, 3, 4, 5, 7, 8, 11, 12, 13, 14, 49, 50, 100, 150];
+    assert.deepEqual(lines.map(marathonLevel),
+        [0, 3, 4, 5, 7, 8, 11, 12, 13, 14, 14, 14, 14, 14]);
+    assert.deepEqual(lines.map(levelOf),
+        [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 4, 5, 10, 14]);
+    assert.equal(trackChange(marathonLevel(5)), TRACKS[1]);
+    assert.equal(trackChange(marathonLevel(8)), TRACKS[2]);
+    assert.equal(trackChange(marathonLevel(12)), TRACKS[3]);
+    assert.equal(trackChange(marathonLevel(50)), null);
+    assert.equal(trackChange(marathonLevel(80)), null);
+    assert.equal(trackChange(marathonLevel(120)), null);
 });
 
 test("Marathon changes its track at levels 5, 8 and 12; other modes start among eight", () => {
