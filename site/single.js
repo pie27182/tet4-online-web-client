@@ -4,14 +4,14 @@
 import { Animation } from "./animation.js";
 import { options } from "./options.js";
 import { play as sound, playMusic } from "./sound.js";
-import { Room } from "./room.js";
+import { Room, releaseFocus } from "./room.js";
 import { Tips } from "./tips.js";
 import {
     MARATHON, FORTY, ULTRA, MARATHON_LINES, FORTY_LINES, ULTRA_CS,
     EFFECTS, landingScore, startTrack, trackChange, speedForMode, ultraGameCount, ultraLocked,
-    gateDigits, timeDigits, countdown, elapsedDigits, formatRecord, formatBest, formatResult, rankingText,
+    gateDigits, timeDigits, countdown, elapsedDigits, formatRecord, rankingText,
     resultPercent, finishState, recordChanged, lineDisplay, modeHud, reportMeta, flyingDigits,
-    flyingX, flyingY, clock,
+    flyingX, flyingY,
 } from "./single-logic.js";
 
 const RADIOS = ["s_radio_marathon", "s_radio_40lines", "s_radio_ulatra"];
@@ -24,11 +24,7 @@ const HIDDEN = [
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
     "ev_pcba_hold", "point_tp_todaynoti", "happyc_effect_f", "s_button_exit_reserve", "s_button_exit_cancel",
     "ton10_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
-    // numbers that are text here
-    "s_bestscore", "s_score_large", "s_ranking", "s_time_large", "s_besttime", "group_jumnum", "group_timenum",
 ];
-// [x, y, width]
-const NUMBERS = { best: [880, 283, 104], score: [797, 321, 170], result: [425, 378, 158] };
 const LINE_NAMES = ["s_line0", "s_line1", "s_line2"];
 const FLYING_ANIMATION = "tet4/images/single/score_num.hsv";
 
@@ -75,16 +71,6 @@ export class Single extends Room {
         }
         screen.show("tab_myrecord");
         this.makeOptions(TABS, () => {}, "tab_myrecord");
-        this.numbers = {};
-        for (const [name, [left, top, width]] of Object.entries(NUMBERS)) {
-            const element = this.numbers[name] = document.createElement("div");
-            element.className = `Text sg-number sg-${name}`;
-            Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
-            screen.element.append(element);
-        }
-        this.digits = document.createElement("span");
-        this.digits.className = "digits d36";
-        this.numbers.score.append(this.digits);
         // Five copies of the score animation, as clones of s_hsv_score in 0x45ece0.
         const template = screen.get("s_hsv_score");
         this.flying = Array.from({ length: 5 }, () => {
@@ -154,6 +140,13 @@ export class Single extends Room {
         screen.tile("s_tile_modetip", mode);
         screen.tile("s_tile_mode", mode);
         screen.tile("s_scoretime", modeHud(mode).scoretime);
+        const timed = mode === FORTY;
+        screen.show("s_score_large", !timed);
+        screen.show("s_bestscore", !timed);
+        screen.show("s_time_large", timed);
+        screen.show("s_besttime", timed);
+        screen.show("s_ranking_text", true);
+        screen.show("s_ranking", false);
         screen.show("s_tile_modeselect", true);
         screen.show("s_tile_modetip", true);
         screen.show("s_button_start", true);
@@ -175,6 +168,7 @@ export class Single extends Room {
         this.standing = null;
         this.newRecord = false;
         this.over = false;
+        this.shownScore = this.shownScoreDigits = undefined;
         this.refreshMode();
     }
 
@@ -191,6 +185,7 @@ export class Single extends Room {
         this.cleared = false;
         this.standing = null;
         this.newRecord = false;
+        this.shownScore = this.shownScoreDigits = undefined;
         this.me?.field.fill([]);
         this.me?.board.draw(this.me.field);
         this.previews[0](null);
@@ -275,13 +270,14 @@ export class Single extends Room {
         screen.show("s_tile_modeselect", false);
         for (const name of ["s_tile_modetip", "s_button_start", "s_gamespeed", "s_500popup"]) screen.show(name, false);
         this.overlay();
-        document.activeElement?.blur?.();
+        releaseFocus();
         this.score = 0;
         this.time = 0;
         this.value = 0;
         this.cleared = false;
         this.standing = null;
         this.newRecord = false;
+        this.shownScore = this.shownScoreDigits = undefined;
         this.resetTimeEffect();
         this.stopFlying();
         this.practising = true;             // the server hears nothing of the pieces
@@ -392,12 +388,12 @@ export class Single extends Room {
     showResult(on) {
         const { screen } = this;
         screen.show("group_single_result", on);
-        this.numbers.result.hidden = !on;
         for (const name of ["s_button_result_ok", "s_button_result_retry", "s_result_ranking", "s_result_percent"]) {
             screen.show(name, on);
         }
         if (!on) {
-            this.numbers.result.textContent = "";
+            screen.show("group_jumnum", false);
+            screen.show("group_timenum", false);
             screen.text("s_result_ranking", "");
             screen.text("s_result_percent", "");
             screen.items.s_result_effect.animation.stop();
@@ -407,7 +403,8 @@ export class Single extends Room {
         const record = this.standing ?? {};
         const resultMode = record.mode ?? this.mode;
         const result = record.result ?? (this.cleared ? this.value : 0);
-        this.numbers.result.textContent = formatResult(resultMode, result);
+        screen.show("group_jumnum", resultMode !== FORTY);
+        screen.show("group_timenum", resultMode === FORTY);
         this.drawResultDigits(resultMode, Math.max(Math.floor(result), 0));
         const isRecord = !!this.newRecord;
         screen.text("s_result_ranking", isRecord ? String(record.rank ?? 0) : "");
@@ -416,7 +413,7 @@ export class Single extends Room {
         screen.items.s_result_effect.animation.play(isRecord ? 0 : 1, 1, { stay: true });
     }
 
-    /** The original's ending digits, kept in step though the page writes them as text. */
+    /** The original's ending digits. */
     drawResultDigits(mode, value) {
         const { screen } = this;
         if (mode === FORTY) {
@@ -436,7 +433,7 @@ export class Single extends Room {
     // ---- What the panels show
 
     drawRecords() {
-        const { screen, records, mode, numbers } = this;
+        const { screen, records, mode } = this;
         const values = records.values ?? [], dates = records.dates ?? [];
         for (let at = 0; at < 5; at++) {
             const value = values[at] ?? 0;
@@ -444,7 +441,16 @@ export class Single extends Room {
             screen.text(`my_date_${at}`, value ? (dates[at] ?? "") : "");
         }
         const best = mode === FORTY ? (values[0] ?? 0) : Math.max(values[0] ?? 0, this.score ?? 0);
-        numbers.best.textContent = formatBest(mode, best);
+        if (mode === FORTY) {
+            timeDigits(best).forEach((digit, at) => screen.tile(`s_btime${at}`, digit));
+        } else {
+            const value = Math.max(0, Math.floor(Math.min(best, 9999999)));
+            for (let power = 0; power < 7; power++) {
+                const name = `s_score${power}`;
+                screen.show(name, value >= 10 ** power || power === 0);
+                if (value >= 10 ** power || power === 0) screen.tile(name, Math.floor(value / 10 ** power) % 10);
+            }
+        }
         screen.text("s_ranking_text", rankingText(records.rank ?? 0, records.ranked ?? 0));
     }
 
@@ -466,9 +472,24 @@ export class Single extends Room {
     }
 
     drawScore() {
-        const { mode } = this;
-        const text = mode === FORTY ? clock(Math.floor((this.time ?? 0) / 10)) : String(this.score ?? 0);
-        if (this.digits.textContent !== text) this.digits.dataset.words = this.digits.textContent = text;
+        const { screen, mode } = this;
+        if (mode === FORTY) {
+            const digits = timeDigits(Math.floor((this.time ?? 0) / 10));
+            const key = digits.join("");
+            if (key === this.shownScoreDigits) return;
+            this.shownScoreDigits = key;
+            digits.forEach((digit, at) => screen.tile(`s_time${at}`, digit));
+            return;
+        }
+        const value = Math.max(0, Math.floor(Math.min(this.score ?? 0, 9999999)));
+        if (value === this.shownScore) return;
+        this.shownScore = value;
+        for (let at = 0; at < 7; at++) {
+            const power = 6 - at, name = `score_number${at}`;
+            const shown = value >= 10 ** power || at === 6;
+            screen.show(name, shown);
+            if (shown) screen.tile(name, Math.floor(value / 10 ** power) % 10);
+        }
     }
 
     /** The remaining lines of 40 lines, with the yellow last ten (0x45c850). */

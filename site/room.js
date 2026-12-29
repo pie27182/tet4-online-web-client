@@ -64,6 +64,12 @@ const isHappyMark = (cell) => cell === HAPPY_CELL || cell === HAPPY_FACE;
 const plainCells = (cells) => Array.from(cells,
     (cell) => isHappyMark(cell) ? HAPPY_OMINO : cell);
 
+/** The game owns the keyboard once play begins: leave inputs and modal windows behind. */
+export function releaseFocus() {
+    document.activeElement?.blur?.();
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close?.();
+}
+
 export class Room {
     /** `seats`: how many players' fields the layout has. */
     constructor(pack, lobby, layout = pack.screens.room, seats = SEATS, roomOptions = "") {
@@ -569,6 +575,7 @@ export class Room {
         const edit = screen.get("chat_edit");
         edit.value = "";
         edit.onkeydown = ({ key, isComposing }) => {
+            if (key === "Escape") { edit.blur(); return; }
             if (key !== "Enter" || isComposing) return;
             const message = edit.value.trim();
             if (message && !this.lobby.social?.chatCommandInRoom(this, message, edit)) {
@@ -861,6 +868,7 @@ export class Room {
     // ---- A game
 
     start({ map, players, teams, place, random, cells }) {
+        releaseFocus();
         this.hideResult();
         if (this.practising) this.finish();
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
@@ -930,6 +938,7 @@ export class Room {
     practise() {
         const { me } = this;
         if (this.play || me.state === PLAYING || this.watch.own || this.starting) return;
+        releaseFocus();
         this.hideResult();
         this.practising = true;
         const mode = this.modeLetter;
@@ -961,6 +970,7 @@ export class Room {
 
     /** The countdown and the player's own game. */
     begin(field = this.me.field, practice = null) {
+        releaseFocus();
         const useful = this.lobby.day, mode = this.modeLetter;
         this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);

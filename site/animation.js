@@ -93,7 +93,8 @@ export class Animation {
     state(layer, step) {
         const [number, until] = at(layer, "picture", Math.floor(step));
         const picture = this.pictures[number];
-        if (!layer.shown || !picture || until >= 0 && until < Math.floor(step)) return null;
+        const shown = layer.motions?.shown?.length ? Number(at(layer, "shown", step)) : layer.shown;
+        if (!shown || !picture || until >= 0 && until < Math.floor(step)) return null;
         const [x, y] = at(layer, "place", step), [width, height] = at(layer, "scale", step);
         const [pivotX, pivotY] = at(layer, "pivot", step), [effect, alpha] = at(layer, "look", step);
         return {

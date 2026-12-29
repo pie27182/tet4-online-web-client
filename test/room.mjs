@@ -190,3 +190,33 @@ test("Animation.load stays a promise after the pictures are decoded", async () =
         globalThis.createImageBitmap = old;
     }
 });
+
+test("animation layers with visibility keys hide after their last shown step", async () => {
+    const { Animation } = await import("../site/animation.js");
+    const layer = { shown: true, picture: [0, -1], place: [0, 0], pivot: [0, 0],
+                    scale: [1, 1], rotation: [0], look: [1, 255],
+                    motions: { shown: [[0, -1, 1], [36, -1, 0]] } };
+    const animation = new Animation({ animations: { test: {
+        first: 0, pivots: [[0, 0]],
+        parts: [{ name: "p", step: 100, steps: 40, layers: [layer] }],
+    } } }, "test", null);
+    animation.pictures = [{ width: 1, height: 1 }];
+    assert.ok(animation.state(layer, 0));
+    assert.ok(animation.state(layer, 35));
+    assert.equal(animation.state(layer, 36), null);
+});
+
+test("digit strips use the original pictures rather than browser fonts", async () => {
+    const { WORDS } = await import("../site/words.js");
+    const strips = [
+        "iconnumber", "ending_number", "endingl_gagenumminus", "endingl_gagenumplus",
+        "event_num", "happyc_num01", "happyc_num02", "happycube_countnum", "hold_01num",
+        "pansoono_gage_back_num", "pansoono_popback_num", "pansoono_popback_numl",
+        "sha_number", "tet_number_time_2", "speed_number", "tet_number_time",
+        "tet_numberlevel", "tet_numberline", "score_mylistnumber", "sg_endingpop_num01",
+        "sg_endingpop_num02", "sg_mylistnumber", "sg_number_time_02", "sg_scorenumber",
+        "sg_ul_num", "tet_number_only", "tet_number_only_me", "endingl_num01",
+        "plus_num", "hold_02",
+    ];
+    for (const name of strips) assert.equal(name in WORDS, false, name);
+});
