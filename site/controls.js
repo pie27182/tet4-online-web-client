@@ -1,6 +1,7 @@
 // Scroll bars and windows with many lines of text, which work as those of the original.
 
 import { draw, drawing } from "./draw.js";
+import { write } from "./language.js";
 
 // The letters for changing text: from this size on, in the only size in which they are sharp.
 const LETTERS = [[24, "24px", "Galmuri"], [18, "20px", "Small, Galmuri9"], [13, "15px", "Big, Galmuri14"],
@@ -139,7 +140,7 @@ export class TextWindow {
         const line = document.createElement("div");
         setFont(line, this.fonts[font]);
         line.style.lineHeight = `${this.row}px`;
-        line.textContent = text;
+        write(line, text);
         this.lines.append(line);
         if (this.lines.childElementCount > MOST_LINES) this.lines.firstChild.remove();
         this.toEnd();

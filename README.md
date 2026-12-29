@@ -9,6 +9,7 @@ messages as the players with the Windows client. Plain JavaScript, no framework,
 | | |
 |---|---|
 | Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
+| Language | Korean, or English with the button beside the sound |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser |

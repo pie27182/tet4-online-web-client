@@ -4,6 +4,7 @@ import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
 import { openKeys } from "./keys-window.js";
+import { relabel, write } from "./language.js";
 import { RANDOM_NAMES } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
@@ -592,8 +593,14 @@ export class Lobby {
                 this.lobbyMusic();
             });
         }
-        for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - TOP_WIDTH}px`;
+        for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - 2 * TOP_WIDTH}px`;
         this.topButton("키설정", 0, openKeys);
+        this.topButton("English", 1, () => {
+            choose({ english: !options.english });
+            relabel(screen.element);
+            setLanguage();
+        });
+        setLanguage();
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -629,7 +636,7 @@ export class Lobby {
         button.className = "drawn btnaccuse top-button";
         button.style.left = `${SOUND_LEFT - TOP_WIDTH * (place + 1)}px`;
         span.className = "strong";
-        span.textContent = words;
+        write(span, words);
         button.append(span);
         button.onclick = action;
         this.screen.element.append(button);
@@ -668,6 +675,8 @@ const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const RANDOM_MAPS = 4;                      // places of a mode's list before its maps
 
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
+
+const setLanguage = () => document.querySelector("#game").lang = options.english ? "en" : "ko";
 
 /** As much of a text as fits into so many bytes. */
 function cut(text, bytes) {

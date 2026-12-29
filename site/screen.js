@@ -9,6 +9,7 @@
 import { Animation } from "./animation.js";
 import { ScrollBar, SlideBar, TextWindow, setFont } from "./controls.js";
 import { draw, drawing, show } from "./draw.js";
+import { write } from "./language.js";
 
 /** What convert.py has put into a file: the screens, animations and pictures. */
 export async function loadPack(name) {
@@ -84,7 +85,7 @@ export class Screen {
     }
 
     text(name, text) {
-        this.get(name).textContent = text;
+        write(this.get(name), text);
     }
 
     /** Which of its picture's parts an object shows. */
@@ -163,7 +164,7 @@ function text(item, element) {
     if (item.font.format & 4) element.style.lineHeight = `${item.size[1]}px`;
     element.classList.toggle("line", !!(item.font.format & 32));
     element.classList.toggle("dots", !!item.dots);
-    element.textContent = item.text ?? "";
+    write(element, item.text ?? "");
 }
 
 const KINDS = {

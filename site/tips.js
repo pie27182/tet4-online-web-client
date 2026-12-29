@@ -1,3 +1,5 @@
+import { t } from "./language.js";
+
 // The tips beside the field; painting has its own, not written yet. The original has them as pictures; here they are text.
 // *blue*, _pink_, ^white and larger^.
 
@@ -34,7 +36,7 @@ export class Tips {
     show(number, time = NEXT) {
         const { length } = this.tips;
         this.shown = (number + length) % length;
-        this.element.replaceChildren(...this.tips[this.shown].split(/([*_^][^*_^]+[*_^])/).map((text) => {
+        this.element.replaceChildren(...t(this.tips[this.shown]).split(/([*_^][^*_^]+[*_^])/).map((text) => {
             const span = document.createElement("span");
             span.className = MARKS[text[0]] ?? "";
             span.textContent = MARKS[text[0]] ? text.slice(1, -1) : text;

@@ -21,6 +21,7 @@ FONTS = {"Tiny": "Galmuri7", "Small": "Galmuri9", "Big": "Galmuri14", "Caption":
 
 def main() -> None:
     texts = re.findall(r'\["((?:[^"\\]|\\.)*)"', (SITE / "words.js").read_text("utf-8"))
+    texts += [(SITE / "single.js").read_text("utf-8"), "한국어"]
     texts.append((SITE / "tips.js").read_text("utf-8"))
     for name, source in FONTS.items():
         options = subset.Options(flavor="woff2", layout_features=["kern"], hinting=False,
