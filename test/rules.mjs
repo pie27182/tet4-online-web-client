@@ -175,6 +175,59 @@ test("soft drop passes the configured SDF to gravity (0x6593a6)", () => {
     assert.equal(play.piece.top, row + 1);
 });
 
+test("lock starts at first contact below row zero and resets on ground moves (0x4e70f0, 0x57c620)", () => {
+    const play = new Play(new Field(), { moved() {}, landed() {} });
+    play.enter(T);
+    const piece = play.piece;
+    piece.active = true;
+    piece.top = play.field.landing(piece);
+    play.update(500);                                        // first contact does not spend the delay
+    assert.equal(piece.ground, 0);
+    for (let count = 0; count < 15; count++) {
+        play.update(499);
+        assert.equal(play.move(count % 2 ? 1 : -1), true);
+    }
+    assert.equal(piece.delays, 15);
+    play.update(1);
+    assert.equal(play.piece, null);
+});
+
+test("a hold swap keeps the matrix's contact and lock counters (0x4e6ec0)", () => {
+    const field = new Field();
+    const play = new Play(field, { moved() {}, held() {}, landed() {} });
+    play.enter(T);
+    const piece = play.piece;
+    play.held = T;
+    piece.top = 1;
+    piece.active = true;
+    play.mayHold = true;
+    for (let x = 0; x < 10; x++) field.set(x, 3, GARBAGE);
+    play.update(1);
+    play.update(499);
+    assert.equal(piece.ground, 499);
+    assert.equal(play.hold(), true);
+    const held = play.piece;
+    assert.equal(held.lowest, 2);
+    assert.equal(held.grounded, true);
+    assert.equal(held.ground, 499);
+    // Moving away from the floor on the next tick retains the counter in the air.
+    play.update(1);
+    assert.equal(held.grounded, false);
+    assert.equal(held.ground, 499);
+});
+
+test("holding Down through a lock accelerates the next piece without a new keydown", () => {
+    const play = new Play(new Field(), { moved() {}, landed() {} });
+    const keys = new Keys((action) => play.act(action), { speeds: { sdf: 5 } });
+    play.begin();
+    keys.press({ code: "ArrowDown" });
+    play.drop();
+    play.update(1, keys.softDrop());
+    const row = play.piece.top;
+    play.update(1, keys.softDrop());
+    assert.equal(play.piece.top, row + 1);
+});
+
 test("a T turned into its place spins at three corners, mini from kicks 2 and 3", () => {
     const field = new Field();
     field.set(3, -2, 5);

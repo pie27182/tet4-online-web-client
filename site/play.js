@@ -85,7 +85,7 @@ export class Play {
             this.fresh = false;
         }
         piece.active = false;
-        piece.lowest = -Infinity;
+        piece.lowest = 0;
         piece.ground = piece.delays = 0;
         piece.grounded = false;
         if (this.field.fits(piece)) return this.events.moved();
@@ -117,9 +117,10 @@ export class Play {
             this.fresh = false;
         }
         if (this.isDown()) {
-            // First contact at a lower row starts a fresh lock delay (0x4e70f0).
-            if (!piece.grounded && piece.top > piece.lowest) {
-                piece.lowest = piece.top;
+            // 0x4e70f0 compares the matrix Y, which includes the rotation's box offset.
+            const row = piece.top + piece.offsetY;
+            if (!piece.grounded && row > piece.lowest) {
+                piece.lowest = row;
                 piece.ground = piece.delays = 0;
             } else {
                 piece.ground += time;
@@ -240,11 +241,13 @@ export class Play {
             piece.box = piece.box.map((cell) => cell === 0x2e ? cell : cell ? HAPPY_CELL : 0);
         }
         piece.rotation = 0;
-        piece.turn = old?.turn ?? 0;
-        piece.active = old?.active ?? false;
-        piece.lowest = -Infinity;
-        piece.ground = piece.delays = 0;
-        piece.grounded = false;
+        // A hold swap changes the existing matrix in place (0x4e6ec0).
+        piece.turn = old.turn;
+        piece.active = old.active;
+        piece.lowest = old.lowest;
+        piece.ground = old.ground;
+        piece.delays = old.delays;
+        piece.grounded = old.grounded;
         if (this.field.fits(piece)) return this.events.moved();
         this.piece = null;
         this.field.put(piece);
