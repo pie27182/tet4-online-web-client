@@ -58,12 +58,20 @@ SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
 
 def drawn_by_the_page() -> set[str]:
     """The names of the pictures that the page draws itself, except those of which it shows a piece."""
-    names = re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M)
     look = "".join(path.read_text("utf-8") for path in (SITE / "look").glob("*.css"))
+    look = re.sub(r"\\3(\d) ", r"\1", look)               # names that begin with a digit
     pieces = re.findall(r"([^{}]*){[^{}]*var\(--picture\)", look)
-    return set(names) - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
+    return KNOWN - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)}
 
 
+def drawn_name(path: str) -> str:
+    """As in site/draw.js."""
+    folder, name = Path(path).parent.name, Path(path).stem
+    names = [each.replace(" ", "") for each in (f"{folder}-{name}", name)]
+    return names[0] if names[0] in KNOWN else names[1]
+
+
+KNOWN = set(re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M))
 DRAWN = drawn_by_the_page()
 
 
@@ -132,7 +140,7 @@ def main() -> None:
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
                     pictures |= {f"{path}/{number}": frame for number, frame in enumerate(frames)}
-                elif Path(path).stem.replace(" ", "") in DRAWN:
+                elif drawn_name(path) in DRAWN:
                     drawn[path] = b"", *Image.open(io.BytesIO(data)).size
                 else:
                     pictures[path] = data

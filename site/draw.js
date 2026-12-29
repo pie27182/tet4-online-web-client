@@ -5,10 +5,10 @@
 
 import { WORDS } from "./words.js";
 
-/** The name under which a picture is drawn, if it is: that of its file. */
+/** The name under which a picture is drawn, if it is: that of its file, or FOLDER-FILE if two have one name. */
 export function drawing(picture) {
-    const name = picture?.match(/([^/]*)\.\w+$/)[1].replaceAll(" ", "");
-    return name in WORDS ? name : undefined;
+    const [folder, name] = picture?.replaceAll(" ", "").match(/([^/]*)\/([^/]*)\.\w+$/)?.slice(1) ?? [];
+    return [`${folder}-${name}`, name].find((known) => known in WORDS);
 }
 
 /** Gives an element the look of a picture, with the words as text that can be selected. */
