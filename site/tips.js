@@ -16,15 +16,28 @@ const TIPS = [
     "*아이템*은 ~ 키를 누를때마다\n_공격형_과 *수비형*에 따라\n자동으로 적절하게 사용됩니다.",
     "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
 ];
-const FOR_ROOMS = [4, 7, 8, 9];             // maps and items
+// The second part of the original's tip picture (tip_text.hsv): its pages for Single Mode.
+const SINGLE_TIPS = [
+    "*테트리미노*는\n시계방향 (↑키), 또는\n반시계 방향 (ctrl키) 으로\n회전할 수 있습니다.",
+    "*홀드키*(Shift키) 를 눌러\n테트리미노를 저장했다가\n필요한 순간에 사용할 수 있습니다.",
+    "*고스트옵션*(G키) 을 사용하면\n테트리미노가 낙하할 지점을\n미리 알 수 있습니다.",
+    "*마라톤 모드*에서는\n*10개*의 라인을 클리어할 때마다\n게임속도가 레벨업 됩니다.",
+    "*울트라 모드*는 2분 동안\n최대한 많은 점수를 내야\n하는 게임 모드입니다.",
+    "*울트라 모드*에서는\n게임 속도가 *1레벨*로\n고정 되어 있습니다.",
+    "*40라인 모드*는\n최대한 빠른 시간 내에 40라인을\n없애는 게임 모드입니다.",
+    "*40라인 모드*에서는\n게임시작 전에 게임 속도를\n선택할 수 있으며,\n게임 도중 변화하지 않습니다.",
+    "*T-스핀* 기술을\n성공 시키면 더 높은 점수를\n획득 할 수 있습니다.",
+    "*테트리스 또는 T-스핀*을\n연속으로 하면 50%의\n추가 점수를 획득할 수 있습니다.",
+    "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
+];
 const NEXT = 3300, AFTER_CLICK = 5000;      // milliseconds, from the client (0x40e5f0)
 const MARKS = { "*": "blue", "_": "pink", "^": "large" };
 
 export class Tips {
-    /** `alone`: without those for rooms. */
+    /** `alone`: the pages of Single Mode (tip_text.hsv, part 1). */
     constructor(screen, alone) {
         this.screen = screen;
-        this.tips = alone ? TIPS.filter((_, at) => !FOR_ROOMS.includes(at)) : TIPS;
+        this.tips = alone ? SINGLE_TIPS : TIPS;
         this.element = screen.get("hsv_tip");
         this.element.classList.add("tips");
         this.element.hidden = false;
