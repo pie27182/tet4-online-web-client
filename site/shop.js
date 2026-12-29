@@ -316,6 +316,7 @@ export class Shop {
         // My Items: club buttons
         screen.click("autopayitem_btn_reservewithdraw", () => this.openReserve());
         screen.click("autopayitem_btn_cancelwithdraw", () => this.openCancel());
+        screen.click("autopayitem_btn_changepaymethod", () => this.changeLiquid());
         screen.click("autopayitem_btn_upgraderoyalclub", () => this.openBuyGroup("PM0HT10001"));
         screen.click("autopayiteminfo_btn_freeclubjoin", () => this.openBuyGroup("PM0HT10002"));
         screen.click("autopayiteminfo_btn_royalclubjoin", () => this.openBuyGroup("PM0HT10001"));
@@ -524,8 +525,18 @@ export class Shop {
         }
     }
 
+    changeLiquid() {
+        const club = this.clubView?.club;
+        if (!club) return;
+        this.channel.send("Shop_RequestChangeLiqidMethodToS", { id: club.id });
+    }
+
     onChangeLiquid(info) {
-        if (Number(info.result) !== 0) this.say("결제 수단을 변경할 수 없습니다.");
+        if (Number(info.result) === 0 && info.url) {
+            window.open(info.url, "_blank", "noopener");
+            return;
+        }
+        this.say("결제 수단을 변경할 수 없습니다.");
     }
 
     // ---- The shop list
@@ -1029,7 +1040,7 @@ export class Shop {
                 club.paid_by === "TP" ? "TP" : "WON"));
             screen.show("autopayitem_detailinfo", true);
             screen.show("autopayitem_prepayprice", false);
-            screen.show("autopayitem_btn_changepaymethod", false);
+            screen.show("autopayitem_btn_changepaymethod", true);
             const upgradable = club.code === "PM0HT10002D030";
             screen.show("autopayitem_upgrade", upgradable);
             if (upgradable) screen.show("autopayitem_upgrade_guide", false);
