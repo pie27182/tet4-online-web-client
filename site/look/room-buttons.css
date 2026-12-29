@@ -38,18 +38,104 @@
 .tet_btn_personal:disabled span { color: #389fcc; }
 .tet_btn_personal:hover span { color: #4be4ff; }
 
-/* 창의 탭: the blue tabs of a window, the upper half glossy */
-.tap_keysetting, .tap_map, .tap_myinfor, .tap_option, .tap_tip { background: linear-gradient(#00000000 1px, #102c76 1px 2px, #5478b8 2px 3px, #3b65b4 0px 13px, #2a57ac 13px, #2a58af 28.5px, #3e68b2 29px 30px, #15357f 30px 31px, #2b509a 30.5px); }
-.tap_keysetting::before, .tap_map::before, .tap_myinfor::before, .tap_option::before, .tap_tip::before { inset: 1.5px 0 2.5px; border: solid #18317b; border-width: 0 0.5px; box-shadow: inset 1px 0 #e1e9cc26, inset -1px 0 #f3f3f31a; }
-.tap_keysetting:disabled, .tap_map:disabled, .tap_myinfor:disabled, .tap_option:disabled, .tap_tip:disabled { background: linear-gradient(#0000 1px, #132f75 1px 2px, #4363a3 2px 3px, #3459a2 3px 13px, #224895 13px, #234a99 29px, #294f9b 29px 30px, #173980 30px 31px, #2b5098 31px); }
-.tap_keysetting:hover:not(:active), .tap_map:hover:not(:active), .tap_myinfor:hover:not(:active), .tap_option:hover:not(:active), .tap_tip:hover:not(:active) { background: linear-gradient(#102c74 1px, #5478b8 1px 2px, #3b65b4 2px 12px, #2955a9 12px, #2a58ae 29px, #3e68b2 29px 30px, #173980 30px 31px, #2b5098 31px); }
-.tap_keysetting.checked, .tap_map.checked, .tap_myinfor.checked, .tap_option.checked, .tap_tip.checked, .tap_keysetting.checked:hover:not(:active), .tap_map.checked:hover:not(:active), .tap_myinfor.checked:hover:not(:active), .tap_option.checked:hover:not(:active), .tap_tip.checked:hover:not(:active) { background: linear-gradient(#000c0000 1px, #143175 0px 2px, #3c5b9c 1px 3px, #31549b 2px 13px, #204590 12px, #204594 25px, #204695 27px); }
-.tap_keysetting span, .tap_map span, .tap_myinfor span, .tap_option span, .tap_tip span { color: #ffffff; }
-.tap_keysetting:disabled span, .tap_map:disabled span, .tap_myinfor:disabled span, .tap_option:disabled span, .tap_tip:disabled span { color: #1d4484; }
-.tap_keysetting:hover:not(:active) span, .tap_map:hover:not(:active) span, .tap_myinfor:hover:not(:active) span, .tap_option:hover:not(:active) span, .tap_tip:hover:not(:active) span { translate: 0 -1px; }
-.tap_keysetting.checked:hover span, .tap_map.checked:hover span, .tap_myinfor.checked:hover span, .tap_option.checked:hover span, .tap_tip.checked:hover span { translate: none; }
-.tap_keysetting.checked:disabled, .tap_map.checked:disabled, .tap_myinfor.checked:disabled, .tap_option.checked:disabled, .tap_tip.checked:disabled { background: linear-gradient(#0000 1px, #143175 1px 2px, #3c5b9b 2px 3px, #31549b 3px 13px, #1f428d 13px, #204491 28px, #204592 28px); }
-.tap_keysetting.checked:disabled span, .tap_map.checked:disabled span, .tap_myinfor.checked:disabled span, .tap_option.checked:disabled span, .tap_tip.checked:disabled span { color: #ffffff; }
+/* 창의 탭: the blue tabs of a window, with a light left edge and a dark right one */
+.tap_keysetting, .tap_map, .tap_myinfor, .tap_option {
+    background:
+        linear-gradient(#0000 0 1px, #102d7a 1px 2px, #6185be 2px 3px, #4e75bc 3px 14px, #3f69b7 14px 29px, #4d75bb 29px 30px, #153580 30px 31px, #2d549f 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #102c7a 1px 2px, #547abd 2px 3px, #3c66b9 3px 13px, #2a56ae 13px 14px, #2b59b3 14px 29px, #3f6ab8 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+.tap_keysetting::before, .tap_map::before, .tap_myinfor::before, .tap_option::before {
+    left: 0; top: 0; width: 1px; height: 31px;
+    background: linear-gradient(#0000 0 1px, #102d79 1px 2px, #6496c8 2px 3px, #558ac7 3px 13px, #487ebf 13px 14px, #487fc0 14px 17px, #4980c3 17px 29px, #548ac5 29px 30px, #153580 30px 31px);
+}
+.tap_keysetting::after, .tap_map::after, .tap_myinfor::after, .tap_option::after {
+    right: 0; top: 0; width: 1px; height: 31px;
+    background: linear-gradient(#0000 0 1px, #12307b 1px 2px, #1f3d86 2px 3px, #183885 3px 4px, #183785 4px 13px, #193886 13px 17px, #193989 17px 29px, #1a3c8b 29px 30px, #173984 30px 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):disabled {
+    background:
+        linear-gradient(#0000 0 1px, #14327c 1px 2px, #4769aa 2px 3px, #3b5ea9 3px 14px, #2a50a3 14px 29px, #2e55a5 29px 30px, #153580 30px 31px, #2d549f 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #14317c 1px 2px, #4365a9 2px 3px, #355aa8 3px 13px, #234a9c 13px 14px, #244ca1 14px 29px, #2a51a3 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):disabled::before {
+    background: linear-gradient(#0000 0 1px, #14327b 1px 2px, #4f80b8 2px 3px, #4577b8 3px 13px, #376aaf 13px 14px, #386bb0 14px 17px, #386cb2 17px 29px, #3c70b4 29px 30px, #153580 30px 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):disabled::after {
+    background: linear-gradient(#0000 0 1px, #14337c 1px 2px, #24458d 2px 3px, #1d3f8c 3px 13px, #1e3f8d 13px 17px, #1e408f 17px 29px, #1e4391 29px 30px, #173984 30px 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):hover:not(:active) {
+    background:
+        linear-gradient(#102d7a 0 1px, #6185be 1px 2px, #4e75bc 2px 12px, #3e67b3 12px 13px, #3f69b7 13px 29px, #4d75bb 29px 30px, #153580 30px 31px, #2d549f 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#102c7a 0 1px, #547abd 1px 2px, #3c66b9 2px 12px, #2a56ae 12px 13px, #2b59b3 13px 29px, #3f6ab8 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):hover:not(:active)::before {
+    background: linear-gradient(#102d79 0 1px, #6496c8 1px 2px, #558ac7 2px 12px, #487ebf 12px 13px, #487fc0 13px 16px, #4980c3 16px 28px, #548ac5 28px 29px, #153580 29px 30px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option):hover:not(:active)::after {
+    background: linear-gradient(#12307b 0 1px, #1f3d86 1px 2px, #183885 2px 3px, #183785 3px 4px, #183784 4px 12px, #193886 12px 16px, #193989 16px 29px, #1a3c8b 29px 30px, #173984 30px 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked,
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked:is(:hover, :disabled, :active) {
+    background: linear-gradient(#0000 0 1px, #15337d 1px 2px, #3c5da2 2px 3px, #3255a2 3px 13px, #204495 13px 14px, #204596 14px 15px, #214598 15px 16px, #214699 16px 17px, #21469a 17px 24px, #21469b 24px 27px, #21479b 27px 31px, #21479c 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked::before,
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked:is(:hover, :disabled, :active)::before {
+    background: linear-gradient(#0000 0 1px, #15347c 1px 2px, #4676b1 2px 3px, #3e70b1 3px 13px, #3062a8 13px 14px, #3163aa 14px 17px, #3164ac 17px 30px, #224b9e 30px 31px);
+}
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked::after,
+:is(.tap_keysetting, .tap_map, .tap_myinfor, .tap_option).checked:is(:hover, :disabled, :active)::after {
+    background: linear-gradient(#0000 0 1px, #15347d 1px 2px, #26498f 2px 3px, #1e418e 3px 13px, #1f418f 13px 17px, #1f4291 17px 29px, #204695 29px 30px, #21479c 30px 31px);
+}
+.tap_keysetting span, .tap_map span, .tap_myinfor span, .tap_option span { color: #ffffff; }
+.tap_keysetting:disabled span, .tap_map:disabled span, .tap_myinfor:disabled span, .tap_option:disabled span { color: #1d4484; }
+.tap_keysetting:hover:not(:active) span, .tap_map:hover:not(:active) span, .tap_myinfor:hover:not(:active) span, .tap_option:hover:not(:active) span { translate: 0 -1px; }
+.tap_keysetting.checked:hover span, .tap_map.checked:hover span, .tap_myinfor.checked:hover span, .tap_option.checked:hover span { translate: none; }
+.tap_keysetting.checked:disabled span, .tap_map.checked:disabled span, .tap_myinfor.checked:disabled span, .tap_option.checked:disabled span { color: #ffffff; }
+
+/* 팁 tab: dark outer edges and a light line just inside them */
+.tap_tip {
+    background:
+        linear-gradient(#0000 0 1px, #122f78 1px 2px, #1f3d84 2px 3px, #183781 3px 13px, #183883 13px 14px, #193986 14px 29px, #183986 29px 30px, #173983 30px 31px) right top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #102d77 1px 2px, #6184bd 2px 3px, #4e75ba 3px 13px, #3e66b0 13px 14px, #3f69b5 14px 29px, #4d75b7 29px 30px, #153580 30px 31px, #2d549e 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #102c77 1px 2px, #5479ba 2px 3px, #3b66b7 3px 13px, #2956ab 13px 14px, #2a58ae 14px 17px, #2a59b1 17px 29px, #3e69b5 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+.tap_tip::before {
+    left: 0; top: 0; width: 1px; height: 32px;
+    background: linear-gradient(#0000 0 1px, #123074 1px 2px, #102c74 2px 30px, #112e73 30px 31px, #143273 31px);
+}
+.tap_tip::after {
+    right: auto; left: 1px; top: 0; width: 1px; height: 32px;
+    background: linear-gradient(#0000 0 1px, #102c73 1px 2px, #6688ba 2px 3px, #5478b7 3px 13px, #446bae 13px 14px, #456db1 14px 29px, #547ab4 29px 30px, #15347c 30px 31px, #2d549b 31px);
+}
+.tap_tip:disabled {
+    background:
+        linear-gradient(#0000 0 1px, #143279 1px 2px, #244589 2px 3px, #1d3e87 3px 13px, #1d3f89 13px 14px, #1d408c 14px 29px, #1d408c 29px 30px, #173983 30px 31px, #2b509b 31px) right top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #143178 1px 2px, #4768a7 2px 3px, #3b5da7 3px 13px, #294e9b 13px 14px, #2950a0 14px 29px, #2d54a0 29px 30px, #153580 30px 31px, #2d549e 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #143078 1px 2px, #4364a7 2px 3px, #345aa6 3px 13px, #224a99 13px 14px, #234b9b 14px 17px, #234c9e 17px 29px, #2950a0 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+.tap_tip:disabled::before { background: linear-gradient(#0000 0 1px, #143375 1px 2px, #133075 2px 30px, #133275 30px 31px, #143375 31px); }
+.tap_tip:disabled::after { background: linear-gradient(#0000 0 1px, #133074 1px 2px, #4d6ca3 2px 3px, #4363a2 3px 13px, #325597 13px 14px, #33569a 14px 29px, #375b9b 29px 30px, #15347c 30px 31px, #2d549b 31px); }
+.tap_tip:hover:not(:active) {
+    background:
+        linear-gradient(#122f78 0 1px, #1f3d84 1px 2px, #183781 2px 12px, #183883 12px 13px, #193986 13px 29px, #183986 29px 30px, #173983 30px 31px, #2b509b 31px) right top / 1px 32px no-repeat,
+        linear-gradient(#102d77 0 1px, #6184bd 1px 2px, #4e75ba 2px 12px, #3e66b0 12px 13px, #3f69b5 13px 29px, #4d75b7 29px 30px, #153580 30px 31px, #2d549e 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#102c77 0 1px, #5479ba 1px 2px, #3b65b7 2px 12px, #2956ab 12px 13px, #2a58ae 13px 16px, #2a59b1 16px 29px, #3e69b5 29px 30px, #153580 30px 31px, #2b509b 31px);
+}
+.tap_tip:hover:not(:active)::before { background: linear-gradient(#123074 0 1px, #102c74 1px 30px, #112e73 30px 31px, #143273 31px); }
+.tap_tip:hover:not(:active)::after { background: linear-gradient(#102c73 0 1px, #6688ba 1px 2px, #5478b7 2px 12px, #446bae 12px 13px, #456db1 13px 29px, #547ab4 29px 30px, #15347c 30px 31px, #2d549b 31px); }
+.tap_tip.checked, .tap_tip.checked:is(:hover, :disabled, :active) {
+    background:
+        linear-gradient(#0000 0 1px, #15337a 1px 2px, #26488c 2px 3px, #1e4089 3px 13px, #1e418a 13px 14px, #1f428e 14px 30px, #204697 30px 31px, #204698 31px) right top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #153379 1px 2px, #3c5c9e 2px 3px, #32559e 3px 13px, #204492 13px 14px, #204697 14px 31px, #204698 31px) right 1px top / 1px 32px no-repeat,
+        linear-gradient(#0000 0 1px, #153279 1px 2px, #3c5c9e 2px 3px, #31549e 3px 13px, #1f4491 13px 14px, #204593 14px 17px, #204696 17px 31px, #204698 31px);
+}
+.tap_tip.checked::before, .tap_tip.checked:is(:hover, :disabled, :active)::before { background: linear-gradient(#0000 0 1px, #153475 1px 2px, #143275 2px 30px, #143376 30px 31px, #143376 31px); }
+.tap_tip.checked::after, .tap_tip.checked:is(:hover, :disabled, :active)::after { background: linear-gradient(#0000 0 1px, #143274 1px 2px, #43619a 2px 3px, #3c5b9a 3px 13px, #2a4c8f 13px 14px, #2b4d91 14px 29px, #2b4e91 29px 30px, #2b4e92 30px 31px); }
+.tap_tip span { color: #ffffff; }
+.tap_tip:disabled span { color: #1d4484; }
+.tap_tip:hover:not(:active) span { translate: 0 -1px; }
+.tap_tip.checked:hover span { translate: none; }
+.tap_tip.checked:disabled span { color: #ffffff; }
 
 /* 창 단추: the pale window buttons */
 .btnaccuse { box-shadow: inset 1px 0 #00000126, inset -1px 0 #00000126; }
@@ -67,8 +153,13 @@
 .btnquehc:disabled span { color: #6a90ac; }
 .btnquehc:active span { translate: 0 1px; }
 /* 위의 작은 단추: icon and words on nothing, a box under the mouse */
-.tet_topbtn_alarm:hover::before, .tet_topbtn_capture:hover::before, .tet_topbtn_option:hover::before { inset: 0 1px 1px 0; border: 1px solid #7fd0ff55; background: radial-gradient(closest-side, #00000038, #0000000a); }
-.tet_topbtn_alarm:active::before, .tet_topbtn_capture:active::before, .tet_topbtn_option:active::before { border: 0; inset: 1px 1px 0 0; background: linear-gradient(#78c4f070, #6bafd764 5px, #5387a552 10px, #4c7c9837 14px, #578fae19); }
+:is(.tet_topbtn_alarm, .tet_topbtn_capture, .tet_topbtn_option):hover:not(:active)::before,
+:is(.tet_topbtn_alarm, .tet_topbtn_capture, .tet_topbtn_option):active::before {
+    inset: 0 1px 1px 0; border: 1px solid; border-image: linear-gradient(#78c4f070, #65a6cb16 90%, #0000) 1;
+    background: radial-gradient(closest-side, #00000038, #0000000a);
+}
+:is(.tet_topbtn_alarm, .tet_topbtn_capture, .tet_topbtn_option):active::before { translate: 1px 1px; }
+.drawn.tet_topbtn_alarm:hover:not(:active)::before, .drawn.tet_topbtn_alarm:active::before { border-image: linear-gradient(#78c4f04b, #65a6cb16 92%, #0000) 1; background: radial-gradient(closest-side, #00000022, #00000009); }
 .tet_topbtn_alarm span, .tet_topbtn_capture span, .tet_topbtn_option span { color: #4f9bf8; }
 .tet_topbtn_alarm:hover span, .tet_topbtn_capture:hover span, .tet_topbtn_option:hover span { color: #ffffff; }
 .tet_topbtn_alarm:disabled span, .tet_topbtn_capture:disabled span, .tet_topbtn_option:disabled span { color: #1d4484; }

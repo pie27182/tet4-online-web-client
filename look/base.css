@@ -1,9 +1,16 @@
 /* What style.css gives to drawn elements, for the test page */
 :where(#game) :where(div, button) { position: absolute; }
 :where(#game) :where(button) { border: 0; padding: 0; background: none; outline: none; }
-.drawn { isolation: isolate; --state: 0; }
+.drawn { isolation: isolate; --state: 0; --edge: #0000; --ring: #0000; }
 :where(.drawn)::before, :where(.drawn)::after { content: ""; position: absolute; z-index: -1; }
 :where(.drawn span) { position: absolute; font: 12px/1 Mona; white-space: pre; transform-origin: 0 0; }
+.drawn .piece { background: var(--picture) calc(var(--width, 0px) * -1 * (var(--checked, 0) + var(--state)) - var(--x)) calc(-1 * var(--y)); }
+#game .drawn .word {
+    text-shadow: 1px 0 var(--edge), -1px 0 var(--edge), 0 1px var(--edge), 0 -1px var(--edge), 0 0 2px var(--ring);
+}
+#game .drawn .big { font: 16px/1 Big; word-spacing: -4px; }
+#game .drawn .strong { font-weight: bold; }
+#game .drawn .small { font: 10px/1 Small; }
 .drawn:hover { --state: 2; }
 .drawn:active { --state: 3; }
 .drawn:disabled { --state: 1; }

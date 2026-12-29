@@ -82,9 +82,11 @@ export async function open(fontFiles = true) {
     await page.setContent(`<!doctype html><style>
 @font-face { font-family: Mona; src: url(http://look.test/fonts/MonaS12TextKR.woff2); }
 @font-face { font-family: Mona; src: url(http://look.test/fonts/MonaS12TextKR-Bold.woff2); font-weight: bold; }
+@font-face { font-family: Small; src: url(http://look.test/fonts/MonaS10.woff2); }
+@font-face { font-family: Big; src: url(http://look.test/fonts/NeoDunggeunmo.woff2); }
 html, body { margin: 0; background: transparent; }
 </style><style id="look"></style><div id="game" style="position:relative;width:1600px;height:1200px;overflow:hidden"></div>`);
-    await page.evaluate(() => Promise.all([document.fonts.load("12px Mona", "입장"), document.fonts.load("bold 12px Mona", "입장")]));
+    await page.evaluate(() => Promise.all([document.fonts.load("12px Mona", "입장"), document.fonts.load("bold 12px Mona", "입장"), document.fonts.load("10px Small", "입장"), document.fonts.load("16px Big", "입장")]));
     return { browser, page };
 }
 /** Draws elements side by side and gives the picture of each. each = { html, width, height } */

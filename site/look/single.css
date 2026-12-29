@@ -23,24 +23,72 @@
     border-radius: 4px; box-shadow: 0 0 0 1px #33425466;
 }
 
-/* The three modes */
-#game :is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) { width: 116px !important; height: 33px !important; cursor: pointer; background: #0c1c2a; }
-:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra)::before {
-    inset: 1px; border: 2px solid #24363a; border-radius: 5px; background: #0c1a29;
+/* The three modes: a dark rounded key, green when chosen or held, dark yellow words under the mouse */
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) {
+    max-width: 118px; max-height: 35px; cursor: pointer; border-radius: 4px;
+    background: linear-gradient(#0c1a28 0 4px, #0b1a29 4px 11px, #0c1a29 11px 22px, #0b1929 22px 32px);
+    box-shadow: inset 0 0 0 1px #0c1c2a, inset 0 0 0 3px #23363a;
 }
-:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra).checked::before { border-color: #86c832; box-shadow: 0 0 5px #86c83266; }
-
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra):hover:not(:active) {
+    background: linear-gradient(#0c1a28 0 4px, #0c1a29 4px 5px, #0c1625 5px 6px, #0d1726 6px 7px, #0c1729 7px 8px, #0d1929 8px 9px, #0e1a29 9px 22px, #0b1929 22px 27px, #0d1828 27px 29px, #0d1726 29px 30px, #0c1523 30px 31px, #0b1928 31px 32px);
+}
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra):is(:active, .checked),
+:is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra).checked:hover:not(:active) {
+    background: linear-gradient(#0c1422 0 5px, #0c1625 5px 6px, #0b1928 6px 8px, #0c1a29 8px 22px, #0b1929 22px 31px);
+    box-shadow: inset 0 0 0 1px #091925, inset 0 0 0 3px #7cbf45, inset 0 0 0 4px #0a131f;
+}
 :is(.sg_start_maraton, .sg_start_40line, .sg_start_woultra) span { color: #45c4b4; }
 .sg_mode_name span { color: #8a35d0; }
 .sg_mode_name { background: linear-gradient(#fafafa, #dedee4 48%, #cfcfd8 52%, #e9e9ee); box-shadow: inset 0 0 0 1px #fff; }
 
 .sg_btn_start, .btn_ok, .btn_rechallenge { cursor: pointer; }
 
-/* 확인, 다시도전: two rims, a plate that shines from both ends */
-.btn_ok, .btn_rechallenge { border-radius: 6px; box-shadow: inset 0 0 0 1px #00257906, inset 0 0 0 3px #9f9f9f66; }
-.btn_ok::before, .btn_rechallenge::before { inset: 4px 4px 5px; border: 1px solid #02166a; border-radius: 4px; background: linear-gradient(#7997f7, #3160f2 2px, #3161f4); }
-.btn_ok::after, .btn_rechallenge::after { inset: 7px 7px 8px; border: 1px solid #052d58; border-radius: 3px;
-    box-shadow: none; background: linear-gradient(#3e90f5, #337ff3 2px, #2d76f1 4px, #2c74ec 9px, #2e79f4 17px, #3f92f7) padding-box; }
+/* 확인, 다시도전: grey rim, blue frame and a face that shines from both ends */
+.btn_ok, .btn_rechallenge {
+    box-sizing: border-box; border: solid #00257906; border-width: 1px 1px 2px; border-radius: 7px;
+    box-shadow: inset 0 0 0 2px #9f9f9f66;
+}
+.btn_ok::before, .btn_rechallenge::before {
+    inset: 2px; box-sizing: border-box; border: 1px solid #0f131b66; border-radius: 6px;
+    background: linear-gradient(#3161f4 0 1px, #7998f8 1px 2px, #3161f4 2px) padding-box;
+    box-shadow: inset 0 0 0 1px #02166a;
+}
+.btn_ok::after {
+    inset: 6px; box-sizing: border-box; border: 1px solid #052e59; border-radius: 2px;
+    background: linear-gradient(90deg, #3f93f9 0 1px, #3483f8 1px 2px, #0000 2px calc(100% - 2px), #3483f8 calc(100% - 2px) calc(100% - 1px), #3f93f9 calc(100% - 1px)) padding-box,
+        linear-gradient(#4298f9 0 1px, #3787f9 1px 2px, #307df8 2px 3px, #2f7bf8 3px 17px, #3787f9 17px 18px, #4298f9 18px) padding-box;
+}
+.btn_ok:hover:not(:active) { border-color: #0024780d; box-shadow: inset 0 0 0 2px #9f9f9fa3; }
+.btn_ok:hover:not(:active)::before { border-color: #0f131aa3; }
+.btn_ok:hover:not(:active)::after {
+    background: linear-gradient(90deg, #42bcf9 0 1px, #37b2f9 1px 2px, #0000 2px calc(100% - 2px), #37b2f9 calc(100% - 2px) calc(100% - 1px), #42bcf9 calc(100% - 1px)) padding-box,
+        linear-gradient(#42bcf9 0 1px, #37b2f9 1px 2px, #30abf8 2px 3px, #2faaf8 3px 17px, #37b2f9 17px 18px, #42bdf9 18px) padding-box;
+}
+.btn_ok:disabled { opacity: .353; }
+.btn_rechallenge:disabled { opacity: .4; }
+.btn_ok:active::before, .btn_rechallenge:active::before {
+    inset: 4px 2px 2px 4px; border-color: #02166a;
+    background: linear-gradient(#7998f8 0 1px, #3161f4 1px) padding-box;
+    box-shadow: -1px -1px 0 1px #0f131a66;
+}
+.btn_ok:active::after, .btn_rechallenge:active::after {
+    inset: 7px 5px 5px 7px;
+    background: linear-gradient(#3496cb 0 1px, #3eb8f9 1px 2px, #37b2f9 2px 3px, #35aff8 3px 4px, #34aff8 4px 15px, #37b2f9 15px 16px, #3eb8f9 16px 17px, #308dc1 17px) padding-box;
+}
+.btn_ok:active span, .btn_rechallenge:active span { translate: 1px 1px; }
+/* 다시도전: the restart button has the same frame, a darker blue face and a green one under the mouse */
+.btn_rechallenge::before { background: linear-gradient(#3160f2 0 1px, #7997f7 1px 2px, #3160f2 2px) padding-box; }
+.btn_rechallenge::after {
+    inset: 6px; box-sizing: border-box; border: 1px solid #052d58; border-radius: 2px;
+    background: linear-gradient(#4094f4 0 1px, #3582f2 1px 2px, #2e78ef 2px 3px, #2c74ec 3px 4px, #2b72ea 4px 5px, #2b71e9 5px 6px, #2b71e8 6px 9px, #2b71e9 9px 10px, #2b72ea 10px 11px, #2b73ea 11px 12px, #2c75ee 12px 13px, #2d76f1 13px 14px, #2e77f3 14px 15px, #2e78f3 15px 16px, #2e79f5 16px 17px, #307cf6 17px 18px, #3786f8 18px 19px, #4298f9 19px) padding-box;
+}
+.btn_rechallenge:hover:not(:active)::after {
+    background: linear-gradient(#40c9f4 0 1px, #35bff1 1px 2px, #2eb9ee 2px 3px, #2cb5eb 3px 4px, #2bb3e9 4px 5px, #2bb2e8 5px 6px, #2bb2e7 6px 10px, #2bb2e8 10px 11px, #2bb3e9 11px 12px, #2bb4e9 12px 13px, #2cb7ed 13px 14px, #2dbaf0 14px 15px, #2ebcf2 15px 17px, #2ebef4 17px 18px, #30c0f5 18px 19px, #37c5f7 19px) padding-box;
+}
+.btn_rechallenge:active::before { background: linear-gradient(#7997f7 0 1px, #3160f2 1px) padding-box; }
+.btn_rechallenge:active::after {
+    background: linear-gradient(#339fc7 0 1px, #3cc6f3 1px 2px, #35bff1 2px 3px, #32bcee 3px 4px, #31baec 4px 5px, #31b9eb 5px 12px, #31baec 12px 13px, #31bbed 13px 14px, #32bef0 14px 15px, #32c0f2 15px 16px, #33c0f2 16px 17px, #33c2f4 17px 18px, #35c3f5 18px 19px, #37c5f7 19px 20px, #3ecaf7 20px 21px, #3098c1 21px) padding-box;
+}
 
 /* The panel of the score */
 .score_back {
