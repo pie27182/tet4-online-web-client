@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Keys } from "../site/keys.js";
+import { Play } from "../site/play.js";
+import {
+    Field, GARBAGE, MOST_LEVEL, NOTHING, Piece, T, cellsOf, fallTime,
+    holdLimit, kindOf, levelOf, sent, sentByCombo,
+} from "../site/rules.js";
+
+test("pieces keep the original order, colours and spawn places", () => {
+    const colours = Array.from({ length: 7 }, (_, type) => {
+        const piece = new Piece(type);
+        assert.equal(piece.left, 3);
+        assert.equal(piece.top, -2);
+        assert.equal([...cellsOf(piece.box)].length, 4);
+        return [...cellsOf(piece.box)][0][2];
+    });
+    assert.deepEqual(colours, [7, 3, 5, 2, 6, 1, 4]);        // T, O, I, L, J, Z, S
+});
+
+test("turns try all five kicks in order", () => {
+    const turned = [...new Piece(0).turned(true)];
+    assert.deepEqual(turned.map(({ number }) => number), [0, 1, 2, 3, 4]);
+    assert.equal(turned[0].rotation, 1);
+    const square = new Piece(1), before = [...cellsOf(square.box)]
+        .map(([x, y]) => [square.left + x, square.top + y]).sort().join(";");
+    for (const turnedSquare of square.turned(true)) {
+        const after = [...cellsOf(turnedSquare.box)]
+            .map(([x, y]) => [turnedSquare.left + x, turnedSquare.top + y]).sort().join(";");
+        assert.equal(after, before);                        // the square does not move
+    }
+});
+
+test("clears are numbered and chained like 0x4e1cd0", () => {
+    assert.equal(kindOf(0, 0, false), NOTHING);
+    assert.equal(kindOf(0, 1, false), 12);
+    assert.equal(kindOf(0, 2, false), 11);
+    assert.deepEqual([1, 2, 3, 4].map((lines) => kindOf(lines, 0, false)), [0, 1, 2, 3]);
+    assert.equal(kindOf(4, 0, true), 4);
+    assert.equal(kindOf(3, 0, true), 2);
+    assert.deepEqual([1, 2, 3].map((lines) => kindOf(lines, 2, false)), [5, 6, 7]);
+    assert.deepEqual([1, 2, 3].map((lines) => kindOf(lines, 2, true)), [8, 9, 10]);
+    assert.equal(kindOf(1, 1, false), 13);
+    assert.equal(kindOf(1, 1, true), 14);
+});
+
+test("the sent-line tables follow 0x6433c8 and 0x6433e4", () => {
+    const two = [0, 1, 2, 4, 5, 2, 4, 6, 3, 5, 7, 0, 0, 2, 3];
+    const six = [0, 0, 1, 2, 3, 1, 2, 3, 2, 3, 4, 0, 0, 1, 2];
+    for (let kind = 0; kind < two.length; kind++) {
+        assert.equal(sent(kind, 2, 0), two[kind]);
+        assert.equal(sent(kind, 6, 0), six[kind]);
+        assert.equal(sent(kind, 5, 0), six[kind]);
+    }
+    assert.equal(sent(1, 0, 0), 1);                          // fewer than two players clamp to two
+});
+
+test("sent seconds use the original float32 multipliers (0x4e2110, 0x4e22e0)", () => {
+    // kind 4 for two players is a back-to-back tetris: 5 base lines.
+    assert.equal(sent(4, 2, 59), 5);
+    assert.equal(sent(4, 2, 60), 5);                        // 5 * 1.1f = 5.5000001
+    assert.equal(sent(4, 2, 74.999), 5);
+    assert.equal(sent(4, 2, 75), 6);                        // 5 * 1.2f = 6.0000002
+    assert.equal(sent(4, 2, 90), 6);                        // 5 * 1.3f = 6.4999998
+    assert.equal(sent(4, 2, 105), 6);                       // 5 * 1.4f = 6.9999999, not 7
+    assert.equal(sent(4, 2, 120), 7);                       // 5 * 1.5 = 7.5
+    assert.equal(sent(4, 2, 135), 8);                       // 5 * 1.6f = 8.0000001
+    assert.equal(sent(4, 2, 999), 8);                       // capped at 1.6
+    assert.equal(sent(10, 2, 105), 9);                      // 7 * 1.4f = 9.7999997
+    assert.equal(sent(10, 2, 135), 11);                     // 7 * 1.6f = 11.2000002
+    assert.equal(sentByCombo(10, 2, 105), 5);               // 4 * 1.4f = 5.5999999
+    assert.equal(sentByCombo(10, 2, 135), 6);               // 4 * 1.6f = 6.4000001
+    assert.equal(sentByCombo(2, 2, 0), 0);
+    assert.equal(sentByCombo(3, 2, 0), 1);
+    assert.equal(sentByCombo(4, 2, 0), 1);
+    assert.equal(sentByCombo(20, 2, 0), 4);                 // count clamps at ten
+});
+
+test("falling times and levels match 0x4c0880", () => {
+    const times = [1000, 792, 617, 472, 355, 262, 189, 134, 93, 64, 42, 28, 18, 11, 7];
+    times.forEach((ms, level) => assert.equal(fallTime(level), ms));
+    assert.equal(MOST_LEVEL, 14);
+    assert.equal(levelOf(0), 0);
+    assert.equal(levelOf(139), 13);
+    assert.equal(levelOf(140), 14);
+    assert.equal(levelOf(10000), 14);
+});
+
+test("hold limits come from the room options and the item (0x591b40, 0x591bd0)", () => {
+    assert.equal(holdLimit("NNNNNNN"), 5);
+    assert.equal(holdLimit("NNNNNPN"), 6);
+    assert.equal(holdLimit("NNNNNSN"), 7);
+    assert.equal(holdLimit("NNNNNPN", true), 0xFFFFFFFF);
+    assert.equal(holdLimit("NNNNNSN", true), 0xFFFFFFFF);
+    assert.equal(holdLimit(""), 5);
+
+    const events = { moved() {}, held() {}, landed() {} };
+    const play = new Play(new Field(), events, holdLimit("NNNNNSN"));
+    play.begin();
+    for (let count = 0; count < 7; count++) {
+        assert.equal(play.hold(), true);
+        play.drop();
+        play.update(200);
+    }
+    assert.equal(play.holds.used, 7);
+    assert.equal(play.hold(), false);
+});
+
+test("soft drop passes the configured SDF to gravity (0x6593a6)", () => {
+    const keys = new Keys(() => {}, { speeds: { sdf: 5 } });
+    assert.equal(keys.softDrop(), undefined);
+    keys.press({ code: "ArrowDown" });
+    assert.equal(keys.softDrop(), 5);
+    keys.release({ code: "ArrowDown" });
+    assert.equal(keys.softDrop(), undefined);
+
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
+    const held = new Keys((action) => play.act(action), { speeds: { sdf: 5 } });
+    held.press({ code: "ArrowDown" });
+    play.begin();
+    let row = play.piece.top;
+    play.update(1, held.softDrop());                        // first update drops one row
+    assert.equal(play.piece.top, row + 1);
+    row = play.piece.top;
+    play.update(4, held.softDrop());
+    assert.equal(play.piece.top, row);                      // 5 ms has not passed yet
+    play.update(1, held.softDrop());
+    assert.equal(play.piece.top, row + 1);
+});
+
+test("a T turned into its place spins at three corners, mini from kicks 2 and 3", () => {
+    const field = new Field();
+    field.set(3, -2, 5);
+    field.set(5, -2, 5);
+    field.set(3, 0, 5);
+    const piece = { type: T, left: 3, top: -2, rotation: 0, turn: 1 };
+    assert.equal(field.spin(piece), 2);
+    assert.equal(field.spin({ ...piece, turn: 2 }), 1);
+    assert.equal(field.spin({ ...piece, turn: 3 }), 1);
+    assert.equal(field.spin({ ...piece, turn: 2, rotation: 2 }), 2);
+    assert.equal(field.spin({ ...piece, turn: 4 }), 2);
+    assert.equal(field.spin({ ...piece, turn: 0 }), 0);
+    assert.equal(field.spin({ ...piece, type: 1 }), 0);
+    field.set(3, 0, 0);
+    assert.equal(field.spin(piece), 0);                     // only two corners blocked
+});
+
+test("garbage rises from below and reports a cell leaving the top", () => {
+    const field = new Field();
+    assert.equal(field.rise(4), true);
+    for (let column = 0; column < 10; column++) {
+        assert.equal(field.at(column, 19), column === 4 ? 0 : GARBAGE);
+    }
+    field.set(2, -19, 3);
+    assert.equal(field.rise(4), true);
+    assert.equal(field.at(2, -20), 3);                      // rows move up
+    assert.equal(field.at(2, -19), 0);
+    assert.equal(field.rise(4), false);                     // now that cell leaves the top
+    assert.equal(field.at(2, -20), 0);
+});

@@ -10,7 +10,7 @@ import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
 import { NEXT, Play } from "./play.js";
-import { Field, NOTHING, Piece, cellsOf, levelOf, sent, sentByCombo } from "./rules.js";
+import { Field, NOTHING, Piece, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.js";
 import { Screen } from "./screen.js";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.js";
 import { Tips } from "./tips.js";
@@ -25,7 +25,6 @@ const [WAITING, PLAYING, OUT] = [0, 1, 2];
 const COUNTDOWN = 3255;                     // milliseconds from the start until pieces fall
 const SHUT_AFTER = 5000;                    // and until the lower next pieces are hidden
 const OPEN_NEXT = 2;                        // those that everyone sees
-const HOLDS = 5;
 const RESULT_TIME = 10000;
 const NEVER = 0xFFFFFFFF;
 
@@ -135,7 +134,7 @@ export class Room {
                 const own = items.find(({ member: name }) => name === this.lobby.name);
                 if (!own) return;
                 if (this.play && !this.practising) {
-                    this.play.holds.most = own.hold ? NEVER : HOLDS;
+                    this.play.holds.most = holdLimit(this.rules, own.hold);
                     this.shut = own.next ? Infinity : SHUT_AFTER;
                     this.drawHold();
                 }
@@ -482,7 +481,7 @@ export class Room {
         this.drawButtons();
         this.drawNumbers();
         this.drawNext(0);
-        this.drawLimit(this.lobby.day.hold ? NEVER : HOLDS);
+        this.drawLimit(holdLimit(this.rules, this.lobby.day?.hold));
         this.previews[0](null);
     }
 
@@ -608,7 +607,7 @@ export class Room {
         const useful = this.lobby.day;
         this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);
-        this.play = new Play(field, this.events, useful?.hold ? NEVER : HOLDS);
+        this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold));
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;

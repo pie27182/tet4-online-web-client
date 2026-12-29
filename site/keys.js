@@ -48,11 +48,11 @@ export class Keys {
         return [das ?? SPEEDS.das, arr ?? SPEEDS.arr];
     }
 
-    /** The launcher's SDF. Zero is instant; other configured intervals start at 10 ms. */
+    /** The launcher's SDF, the gravity threshold while down is held (0x6593a6). The 10 ms floor in
+     *  0x659370 belongs to the key's own repeat event, not to gravity. */
     softDrop() {
         if (!this.held.some(([, action]) => action === "down")) return;
-        const interval = this.options.speeds?.sdf ?? SPEEDS.sdf;
-        return interval === 0 ? 0 : Math.max(10, interval);
+        return this.options.speeds?.sdf ?? SPEEDS.sdf;
     }
 
     /** True if the key belongs to the game. */

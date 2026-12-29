@@ -173,15 +173,23 @@ const COMBO = [                             // by the number of pieces that clea
 ];
 const of = (table, players) => table[Math.min(Math.max(players, 2) - 2, table.length - 1)];
 
+// The original multiplies by these float32 constants in x87 and truncates towards zero
+// (0x4e2110, 0x4e22e0, constants 0x5f14b8..0x5f14cc, truncation 0x5b1850).
+const FACTORS = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6].map(Math.fround);
+
 /** From a minute on more is sent, every quarter of a minute. */
 function more(lines, seconds) {
-    const factor = seconds < 60 ? 10 : Math.min(11 + Math.floor((seconds - 60) / 15), 16);
-    return Math.trunc(lines * factor / 10);
+    const band = seconds < 60 ? 0 : Math.min(1 + Math.floor((seconds - 60) / 15), FACTORS.length - 1);
+    return Math.trunc(lines * FACTORS[band]);
 }
 
 export const sent = (kind, players, seconds) => more(of(SENT, players)[kind] ?? 0, seconds);
 export const sentByCombo = (count, players, seconds) =>
     more(of(COMBO, players)[Math.min(count, 10)], seconds);
+
+/** How many holds a room allows: 5, plus 6, super 7 (0x591b40, 0x591bd0); an item lifts it. */
+export const holdLimit = (rules, unlimited) =>
+    unlimited ? 0xFFFFFFFF : rules?.[5] === "S" ? 7 : rules?.[5] === "P" ? 6 : 5;
 
 // ---- Falling
 
