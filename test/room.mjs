@@ -168,3 +168,25 @@ test("a snapshot addresses one seat and keeps visible and hidden rows separate",
     assert.equal(data._13, 7);
     assert.ok(!snapshot({ field }, 2, false, false)._7.some(Boolean));
 });
+
+test("Animation.load stays a promise after the pictures are decoded", async () => {
+    const { Animation } = await import("../site/animation.js");
+    const old = globalThis.createImageBitmap;
+    globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
+    try {
+        const pack = { animations: { test: { first: 0, parts: [], pivots: [[0, 0]] } },
+                       file: () => new Blob([new Uint8Array([1])]) };
+        const animation = new Animation(pack, "test", null);
+        const first = animation.load();
+        assert.equal(typeof first.then, "function");
+        const pictures = await first;
+        assert.equal(pictures.length, 1);
+        assert.equal(animation.pictures, pictures);
+        const again = animation.load();
+        assert.equal(typeof again.then, "function");
+        assert.equal(await again, pictures);
+        assert.equal(await animation.load().catch((error) => { throw error; }), pictures);
+    } finally {
+        globalThis.createImageBitmap = old;
+    }
+});

@@ -484,6 +484,22 @@ test("a Happy Cube bag roll marks its O and takes no item cell", () => {
     assert.equal([...cellsOf(play.piece.box)].every(([, , cell]) => cell === HAPPY_CELL), true);
 });
 
+test("Happy Cube needs the game-start roll and only comes once a game", () => {
+    const plain = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                           { items: true, happy: false, random: () => 0 });
+    assert.equal(plain.happyQueue.some(Boolean), false);
+    plain.begin();
+    assert.equal(plain.piece.happy, undefined);
+    const lucky = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                           { items: true, happy: true, random: () => 0 });
+    assert.equal(lucky.happyQueue.filter(Boolean).length, 1);
+    assert.equal(lucky.happyUsed, true);
+    for (let at = 0; at < 30; at++) {
+        lucky.draw();
+        assert.equal(lucky.drawnHappy, false);     // no second bag may roll it again
+    }
+});
+
 test("item slots increase to twelve with the T20040 emblem", () => {
     assert.equal(itemSlots(new Set()), 6);
     assert.equal(itemSlots(new Set(["T20040"])), 12);

@@ -46,10 +46,7 @@ SKIPPED = {
     *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
     "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
-    "tet4/tet4channel/images/etc/test_ad.gif",                          # old lobby ad
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
-WINDOWS = {"channelmainwndbg_1024.png", "tet_multiback.png", "sg_back.png",
-           "shop_bg.png", "myitem_bg.png"}
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -105,7 +102,7 @@ def main() -> None:
             pictures, animations, drawn = {}, {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.
-                files.add("tet4/images/mapselebox.png")
+                files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
             if name == "shop":             # The shop's names, descriptions and item icons.
                 files.update(path for path in game if path.startswith("tet4/shop/icons/"))
             for path in sorted(files - SKIPPED):
@@ -267,8 +264,7 @@ def picture_name(node: ET.Element | None) -> str | None:
 
 def files_of(screen: list[dict]):
     for item in screen:
-        if item["type"] not in ("ScrollBar", "SlideBar"):
-            yield from (item[key] for key in ("picture", "thumb") if key in item)
+        yield from (item[key] for key in ("picture", "thumb") if key in item)
         yield from files_of(item.get("inside", []))
 
 
@@ -424,14 +420,6 @@ def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
         return data, *image.size
     opaque = image.format == "BMP" or image.mode == "RGB"
     image = image.convert("RGBA")
-    if Path(path).name in WINDOWS and image.size == (1024, 768):
-        image.paste(image.crop((136, 6, 264, 36)), (8, 6))           # old service mark in the title bar
-    if path.endswith("single/sg_back.png"):         # its title is painted on; the page writes it
-        left, _, right, _ = box = 300, 8, 676, 32
-        sides = Image.new("RGBA", (2, 24))
-        for x, side in enumerate((left - 1, right)):
-            sides.paste(image.crop((side, 8, side + 1, 32)), (x, 0))
-        image.paste(sides.resize((right - left, 24), Image.Resampling.BILINEAR), box)
     if opaque:
         others = ImageChops.difference(image.convert("RGB"),
                                        Image.new("RGB", image.size, SEE_THROUGH))

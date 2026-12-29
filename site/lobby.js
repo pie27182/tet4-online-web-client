@@ -4,7 +4,7 @@ import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
 import { HappyCubeDialog } from "./happycube.js";
-import { relabel, write } from "./language.js";
+import { relabel } from "./language.js";
 import { RANDOM_NAMES, randomPlaces } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
@@ -531,7 +531,6 @@ export class Lobby {
         this.room = room;
         if (!await room.enter(reply)) return;
         this.screen.element.hidden = true;
-        this.addPreferences(room.screen, 646, room);
         this.screen.element.after(room.screen.element);
     }
 
@@ -829,8 +828,10 @@ export class Lobby {
                 this.lobbyMusic();
             });
         }
-        for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - 2 * TOP_WIDTH}px`;
-        this.addPreferences(screen, SOUND_LEFT - 2 * TOP_WIDTH);
+        setLanguage();
+        addEventListener("keydown", this.hotkeys = (event) => {
+            if (event.key === "F2") { event.preventDefault(); this.openSettings(); }
+        });
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -868,35 +869,19 @@ export class Lobby {
         });
     }
 
-    addPreferences(screen, left, room = null) {
-        this.topButton(screen, left, "English", () => {
-            choose({ english: !options.english });
+    /** Opens the shared settings window; the original has it on its 옵션 buttons. */
+    openSettings(room = null) {
+        room?.keys.releaseAll();
+        openSettings(() => {
+            setVolumes();
+            room?.syncOptions();
+            room?.drawPiece();
             setLanguage();
             relabel(document.querySelector("#game"));
             this.social?.relabel();
             if (this.shop?.state.open) this.shop.refreshAll();
             if (room?.tips) room.tips.show(room.tips.shown);
         });
-        this.topButton(screen, left + TOP_WIDTH, "설정", () => {
-            room?.keys.releaseAll();
-            openSettings(() => {
-                setVolumes();
-                room?.syncOptions();
-                room?.drawPiece();
-            });
-        });
-        setLanguage();
-    }
-
-    topButton(screen, left, words, action) {
-        const button = document.createElement("button"), span = document.createElement("span");
-        button.className = "drawn btnaccuse top-button";
-        button.style.left = `${left}px`;
-        span.className = "strong";
-        write(span, words);
-        button.append(span);
-        button.onclick = action;
-        screen.element.append(button);
     }
 
     /** What an operator says. */
@@ -907,8 +892,7 @@ export class Lobby {
 
 // ---- What the drawing goes by
 
-const BESIDE_SOUND = ["ch_MainFrame_NickChange", "ch_MainFrame_TP", "ch_MainFrame_HappyCube"];
-const [SOUND_LEFT, TOP_WIDTH] = [831, 53];
+
 const SINGLE = "N000S";                     // the options of the room of Single Mode
 const SCROLL = 5;                           // steps of the bar for a row of rooms
 const ROW = [332, 98];                      // the size of a room in the list

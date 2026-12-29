@@ -185,10 +185,10 @@ const KINDS = {
         item.window = new TextWindow(item, element, bar && this.items[bar.name].bar);
     },
     ScrollBar(item, element) {
-        item.bar = new ScrollBar(item, element);
+        item.bar = new ScrollBar(item, element, this.pack);
     },
     SlideBar(item, element) {
-        item.bar = new SlideBar(item, element);
+        item.bar = new SlideBar(item, element, this.pack);
     },
     MakeHgsProject(item, element) {
         if (!(item.picture in this.pack.animations)) return;

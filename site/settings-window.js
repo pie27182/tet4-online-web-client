@@ -4,6 +4,7 @@ import { openKeys } from "./keys-window.js";
 import { choose, options } from "./options.js";
 
 const SWITCHES = {
+    english: ["English", "한국어"],
     music: ["배경음악", "Music"],
     effects: ["효과음", "Sound effects"],
     ghost: ["고스트 모드", "Ghost piece"],
@@ -41,7 +42,7 @@ export function openSettings(saved) {
         for (const name in SWITCHES) changes[name] = elements[name].checked;
         for (const name in LEVELS) changes[name] = elements[name].valueAsNumber;
         choose(changes);
-        saved();
+        saved(changes);
     };
     dialog.onclose = () => dialog.remove();
     document.body.append(dialog);

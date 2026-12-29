@@ -500,7 +500,7 @@ export class Room {
     }
 
     /** The panel of tabs, with the options and the keys. */
-    makeOptions(tabs, changed = () => {}) {
+    makeOptions(tabs, changed = () => {}, initial = "tab_tip") {
         const { screen } = this, names = Object.keys(tabs), groups = Object.values(tabs);
         screen.radio(names, (tab) => {
             sound("tab_clicked");          // CDrawTabWnd::onLUp_40ec60
@@ -508,8 +508,8 @@ export class Room {
             screen.show("pop_keysetting", tab === "tab_keysetting");
             changed(tab);
         });
-        screen.check(names, "tab_tip");
-        screen.showOnly(groups, "group_tip");
+        screen.check(names, initial);
+        screen.showOnly(groups, tabs[initial]);
         const pads = ["radio_keysetting_A", "radio_keysetting_B", "radio_keysetting_C"];
         screen.check(pads, pads[options.numpad]);
         screen.tile("pop_keysetting", options.numpad);
@@ -535,6 +535,9 @@ export class Room {
 
     makeButtons() {
         const { screen } = this;
+        if ("button_caption_option" in screen.items) {
+            screen.click("button_caption_option", () => this.lobby.openSettings(this));
+        }
         for (const name of HIDDEN) screen.show(name, false);
         screen.show("tab_myrecord", false);
         this.makeOptions(TABS, (tab) => {
@@ -2573,6 +2576,9 @@ export class Room {
         const ui = this.itemUI[at];
         if (!ui) return;
         const active = this.withItems && (this.inGame || this.practising);
+        if ("my_item_decr" in this.screen.items) {
+            this.screen.show("my_item_decr", active);  // the item keys under the field
+        }
         const playing = this.isPlayingMember(member);
         const show = active && playing;
         if (ui.key) ui.key.element.hidden = !(show && !member.landedOnce);
@@ -3117,6 +3123,14 @@ export class Room {
         default:
             return;
         }
+        const gauge = {
+            3: "speed", 4: member.darkAmp ? "dark5400" : "dark3600",
+            8: "reverse", 12: "mirror", 18: "slow", 19: "shield", 22: "triple",
+        }[item];
+        if (gauge) {
+            member._itemUI ??= {};
+            member._itemUI[gauge] = false;        // a new use starts its gauge again
+        }
         this.updateItemVisuals(member);
         effectSound();
         if (isMe) {
@@ -3181,21 +3195,11 @@ export class Room {
     makePreviews() {
         const { screen } = this, group = screen.get("group_my_game_info");
         const [groupX, groupY] = screen.items.group_my_game_info.at;
-        return PREVIEWS.map(([left, top, width, height, size], index) => {
+        return PREVIEWS.map(([left, top, width, height, size]) => {
             const canvas = canvasOf(width, height), context = canvas.getContext("2d");
-            const panel = document.createElement("div");
-            panel.className = "piece-preview";
-            Object.assign(panel.style, {
-                left: `${left + screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`,
-                top: `${top - groupY}px`, width: `${width}px`, height: `${height}px`,
-            });
-            if (index < 2) {
-                const label = document.createElement("span");
-                label.textContent = index ? "Next" : "Hold";  // these labels are English in both languages
-                panel.append(label);
-            }
-            panel.append(canvas);
-            group.append(panel);
+            canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
+            canvas.style.top = `${top - groupY}px`;
+            group.append(canvas);
             const path = size === 16 ? "tet4/images/happycube/happycubeblock_16.png"
                 : "tet4/images/happycube/happycubeblock_12.png";
             let happy = null;

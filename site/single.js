@@ -20,7 +20,7 @@ const WAITING_MUSIC = "te_bg_daegi";
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_myrecord: "group_myrecord",
                tab_keysetting: "group_keysetting" };
 const HIDDEN = [
-    ...EFFECTS, "tab_map", "s_congratulation", "s_0224_tpack_topBTN", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
+    ...EFFECTS, "tab_map", "s_0224_tpack_topBTN", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
     "ev_pcba_hold", "point_tp_todaynoti", "happyc_effect_f", "s_button_exit_reserve", "s_button_exit_cancel",
     "ton10_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
@@ -62,15 +62,19 @@ export class Single extends Room {
 
     drawHead() {
         const { screen } = this;
-        for (const name of ["group_main_ui", "room_title", "group_single_main_ui", "s_gametip"]) screen.show(name);
-        screen.text("room_title", "싱글모드 : 오늘도 내 최고 기록에 도전!!!!!");
+        for (const name of ["group_main_ui", "group_single_main_ui", "s_gametip"]) screen.show(name);
+        screen.show("room_title", false);
+        screen.show("s_congratulation", !this.lobby.day?.pc_room);
     }
 
     makeButtons() {
         const { screen } = this;
         for (const name of HIDDEN) screen.show(name, false);
+        for (const name of ["s_tile_mode", "group_single_time", "exe_text"]) {
+            if (name in screen.items) screen.get(name).style.zIndex = "2";
+        }
         screen.show("tab_myrecord");
-        this.makeOptions(TABS);
+        this.makeOptions(TABS, () => {}, "tab_myrecord");
         this.numbers = {};
         for (const [name, [left, top, width]] of Object.entries(NUMBERS)) {
             const element = this.numbers[name] = document.createElement("div");

@@ -74,7 +74,6 @@ export class Shop {
         this.setupPurchase();
         this.setupClub();
         this.setupButtons();
-        this.lobby.addPreferences(this.screen, 553);
         this.refreshHeader();
     }
 
@@ -1310,9 +1309,9 @@ export class Shop {
         this.screen.text("shop_myinfo_txt_playertitle", title);
         this.screen.text("shop_myinfo_txt_nickname", lobby.name || own.member || "");
         this.screen.text("shop_myinfo_txt_tetrispoint", formatPrice(this.points, "TP"));
-        this.screen.text("shop_myinfo_txt_hancoin", "");
-        this.screen.show("shop_myinfo_btn_refillhancoin", false);
-        this.screen.text("shop_myinfo_txt_mission", `${counts.done}개`);
+        this.screen.text("shop_myinfo_txt_hancoin", "0원");
+        this.screen.show("shop_myinfo_btn_refillhancoin", true);
+        this.screen.text("shop_myinfo_txt_mission", `${counts.done}회`);
         this.screen.text("shop_myinfo_txt_happycube", String(lobby.cubes ?? 0));
         this.screen.text("myitem_myinfo_txt_level", own.grade_name || "");
         this.screen.text("myitem_myinfo_txt_playertitle", title);

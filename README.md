@@ -35,9 +35,9 @@ The browser draws the main frames and controls with CSS, SVG and live text. The 
 illustrations, sounds and game data still require a local copy of the desktop client and Python 3.10
 or later.
 
-Convert locally and deploy only `site/`. The converter leaves the original game intact, removes
-the old service logo from five backgrounds and omits the animated ad and obsolete service notices.
-Replace old deployments with a fresh conversion so stale images are not served.
+Convert locally and deploy only `site/`. The converter leaves the original game intact, keeps its
+original artwork, and omits obsolete service notices. Replace old deployments with a fresh
+conversion so stale images are not served.
 
 1. Convert the game's files, once, and again after an update that changes `convert.py`, `site/words.js` or `site/look/`:
 

@@ -301,17 +301,3 @@
 .btn_nick_gamestart:disabled span { color: #e8eaf9; }
 .btn_nick_gamestart span { color: #ffffff;
 }
-
-/* Checkbox faces are anchored to the control, independent of the caption and target width. */
-#game :is(.common_check, .btncheckbox, .pop_back_option_che, .autopayprice_checkbtn_agree)::before {
-    left: 2px; top: 2px; width: 10px; height: 10px; box-sizing: border-box;
-    background: var(--ui-inset); border: 1px solid var(--ui-line); border-radius: 2px;
-}
-#game :is(.common_check, .btncheckbox, .pop_back_option_che, .autopayprice_checkbtn_agree).checked::after {
-    left: 5px; top: 3px; width: 3px; height: 6px;
-    border: solid var(--ui-accent); border-width: 0 2px 2px 0; rotate: 40deg;
-}
-#game :is(.common_check, .btncheckbox, .pop_back_option_che, .autopayprice_checkbtn_agree):focus-visible {
-    outline: 1px solid var(--ui-accent);
-}
-#game .autopayprice_checkbtn_agree .consent-label { color: var(--ui-ink); }

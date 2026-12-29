@@ -59,8 +59,9 @@ export class Animation {
         this.element = element;
     }
 
-    /** Its pictures, once they are decoded. */
+    /** Its pictures, once they are decoded. Always a promise, even when already loaded. */
     load() {
+        if (Array.isArray(this.pictures)) return Promise.resolve(this.pictures);
         return this.pictures ??= Promise.all(this.pivots.map((_, number) =>
             createImageBitmap(this.pack.file(`${this.name}/${number}`)))).then(
             (pictures) => this.pictures = pictures);
