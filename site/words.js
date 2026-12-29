@@ -4,6 +4,21 @@
 
 export const WORDS = {
     // Screen surfaces and shop chrome. CSS paints the surface, and these nodes carry its text.
+    popup_happycube_info: [["내 해피큐브", 16, 10, "cube-heading strong"],
+        ["해피큐브를 열어 아이템을 받으세요.", 24, 55, "cube-copy plain"],
+        ["보유 중인 해피큐브", 93, 358, "cube-copy small"],
+        ["보유 중인 해머", 93, 378, "cube-copy small"]],
+    popup_happycube_open: [["해피큐브 열기", 16, 10, "cube-heading strong"]],
+    popup_happycube_result: [["해피큐브 보상", 16, 10, "cube-heading strong"]],
+    popup_happycube_openmessage: [["해피큐브를 클릭해 주세요.", 0, 0, "cube-hint strong"]],
+    popup_happycube_infomsg: [["큐브를 열면 게임 아이템을 받을 수 있습니다.", 0, 0, "cube-hint plain"]],
+    popup_happycube_getitemmsg: [["아이템을 획득했습니다.", 0, 0, "cube-copy cube-center strong"]],
+    popup_happycube_checkmyitemmsg: [["받은 아이템은 내 아이템에서 확인할 수 있습니다.", 0, 0, "cube-copy cube-center small"]],
+    popup_happycube_btn_buyhammer: [["해머 구매", 0, 0, "commerce-label small"]],
+    popup_happycube_btn_open: [["열기", 0, 0, "commerce-label strong"]],
+    popup_happycube_btn_openagain: [["다시 열기", 0, 0, "commerce-label strong"]],
+    popup_happycube_btn_resultclose: [["닫기", 0, 0, "commerce-label strong"]],
+    popup_happycube_btn_close: [["×", 0, 0, "commerce-label strong"]],
     common_check: [],
     btncheckbox: [],
     pop_back_option_che: [],
