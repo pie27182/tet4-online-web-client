@@ -1,6 +1,7 @@
 // A field on the screen: its blocks, the piece that falls, and what flashes over them.
 
 import { Effects } from "./animation.js";
+import { canvasOf, drawBlock } from "./blocks.js";
 import { COLUMNS, NOTHING, ROWS, cellsOf } from "./rules.js";
 
 const GHOST = 0x37 / 0xFF;                  // how much one sees of it
@@ -34,50 +35,45 @@ export class Board {
         const { size } = this;
         this.effects = new Effects(this.items.effects.element, -MARGIN, -MARGIN - 9 * size,
                                    COLUMNS * size + 2 * MARGIN, (ROWS + 9) * size + 2 * MARGIN);
-        this.picture = createImageBitmap(screen.pack.file(this.items.block.picture));
-        this.picture.then((picture) => this.picture = picture);
     }
 
     /** A canvas for the rows from -1 on. */
     layer() {
-        const canvas = document.createElement("canvas"), { size } = this;
-        Object.assign(canvas, { width: COLUMNS * size, height: (ROWS + 1) * size });
+        const { size } = this, canvas = canvasOf(COLUMNS * size, (ROWS + 1) * size);
         canvas.style.top = `${-size}px`;
         this.items.blocks.element.append(canvas);
         this.items.blocks.element.hidden = false;
         return canvas.getContext("2d");
     }
 
-    async draw(field) {
-        const picture = await this.picture, context = this.settled, { size } = this;
+    draw(field) {
+        const context = this.settled, { size } = this;
         context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
         for (let row = this.large ? -1 : 0; row < ROWS; row++) {
             for (let column = 0; column < COLUMNS; column++) {
                 const cell = field.at(column, row);
-                if (cell) this.block(context, picture, cell, column, row);
+                if (cell) this.block(context, cell, column, row);
             }
         }
     }
 
-    block(context, picture, cell, column, row) {
-        const { size } = this;
-        context.drawImage(picture, cell * size, 0, size, size,
-                          column * size, (row + 1) * size, size, size);
+    block(context, cell, column, row) {
+        drawBlock(context, cell, this.size, column * this.size, (row + 1) * this.size);
     }
 
     /** The piece, and its ghost in the row where it would land. */
-    async drawPiece(piece, landing) {
-        const picture = await this.picture, context = this.falling, { size } = this;
+    drawPiece(piece, landing) {
+        const context = this.falling, { size } = this;
         context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
         if (!piece) return;
         const cells = [...cellsOf(piece.box)];
         context.globalAlpha = GHOST;
         if (landing !== undefined && landing !== piece.top) for (const [x, y, cell] of cells) {
-            this.block(context, picture, cell, piece.left + x, landing + y);
+            this.block(context, cell, piece.left + x, landing + y);
         }
         context.globalAlpha = 1;
         for (const [x, y, cell] of cells) {
-            this.block(context, picture, cell, piece.left + x, piece.top + y);
+            this.block(context, cell, piece.left + x, piece.top + y);
         }
     }
 

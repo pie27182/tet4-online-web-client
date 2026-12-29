@@ -42,6 +42,8 @@ GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 SKIPPED = {
     "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
+    "tet4/images/mino_main.png", "tet4/images/mino_sub.png",            # painted by site/blocks.js
+    "tet4/images/mino_next_10.png", "tet4/images/mino_next_16.png",
     "tet4/images/tip_text.hsv",                                         # text in site/tips.js
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
     "tet4/tet4channel/images/etc/test_ad.gif",                          # the animated lobby ad

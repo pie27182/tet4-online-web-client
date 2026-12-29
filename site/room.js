@@ -1,6 +1,7 @@
 // A room: its players and their fields, the chat, and the games that are played there. Each
 // player's client plays that player's own game and tells the others what happens in it.
 
+import { canvasOf, drawBlock } from "./blocks.js";
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
 import { MapList } from "./maps.js";
@@ -896,14 +897,11 @@ export class Room {
         const { screen } = this, group = screen.get("group_my_game_info");
         const [groupX, groupY] = screen.items.group_my_game_info.at;
         return PREVIEWS.map(([left, top, width, height, size]) => {
-            const canvas = Object.assign(document.createElement("canvas"), { width, height });
+            const canvas = canvasOf(width, height), context = canvas.getContext("2d");
             canvas.style.left = `${left - groupX}px`;
             canvas.style.top = `${top - groupY}px`;
             group.append(canvas);
-            const name = `mino_next_${size === 16 ? 16 : 10}`;
-            const picture = createImageBitmap(screen.pack.file(screen.items[name].picture));
-            return async (type, grey) => {
-                const blocks = await picture, context = canvas.getContext("2d");
+            return (type, grey) => {
                 context.clearRect(0, 0, width, height);
                 if (type === null || type === undefined) return;
                 const cells = [...cellsOf(new Piece(type).box)];
@@ -911,9 +909,9 @@ export class Room {
                 const x = Math.min(...columns), y = Math.min(...rows);
                 const across = Math.max(...columns) - x + 1, down = Math.max(...rows) - y + 1;
                 for (const [column, row, cell] of cells) {
-                    context.drawImage(blocks, (grey ? GREY : cell) * size, 0, size, size,
-                        Math.trunc((width - size * across) / 2) + size * (column - x),
-                        Math.trunc((height - size * down) / 2) + size * (row - y), size, size);
+                    drawBlock(context, grey ? GREY : cell, size,
+                              Math.trunc((width - size * across) / 2) + size * (column - x),
+                              Math.trunc((height - size * down) / 2) + size * (row - y));
                 }
             };
         });
