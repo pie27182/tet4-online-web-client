@@ -1,0 +1,47 @@
+/* Windows and lists of the social side: friends, profiles, invitations, whispers */
+
+/* The menu of a player's name, at the place it was clicked. */
+.social-context { position: absolute; }
+.social-context > button { width: 111px; pointer-events: auto; cursor: pointer; }
+.social-context > button .Text { left: 5px; width: 101px; pointer-events: none; }
+.social-context > button:hover { filter: brightness(1.12); }
+
+/* One row of the friends' list, and its columns. */
+.buddy-row { cursor: pointer; }
+.buddy-row.selected { outline: 1px solid #7afefc; outline-offset: -1px; }
+.buddy-row:hover { filter: brightness(1.12); }
+.buddy-place {
+    position: absolute; left: 104px; top: 4px; width: 40px; height: 14px;
+    font: 10px/14px Small; color: #ffff99; overflow: hidden; white-space: nowrap;
+    text-align: center; pointer-events: none;
+}
+
+/* The list container of missions, emblems and titles. */
+.social-list { position: absolute; overflow: hidden; }
+.social-row { cursor: pointer; }
+.social-row:hover { filter: brightness(1.04); }
+
+/* The lines of the invitation's player list. */
+.social-invite-line { cursor: pointer; padding: 0 3px; color: #333; white-space: pre; }
+.social-invite-line:hover { background: #dcecff; }
+.social-invite-line.selected { background: #cfe3ff; color: #164b91; }
+
+/* The filters of the profile pages sit over the painted labels of the background. */
+[data-name^="group_mission_sub_"], [data-name^="group_emblem_sub_"],
+[data-name^="group_called_sub_"] { cursor: pointer; }
+[data-name^="group_mission_sub_"]:hover, [data-name^="group_emblem_sub_"]:hover,
+[data-name^="group_called_sub_"]:hover { background: #ffffff55; }
+[data-name^="group_mission_sub_"].active, [data-name^="group_emblem_sub_"].active,
+[data-name^="group_called_sub_"].active { background: #fe983655; border-radius: 3px; }
+
+/* The operator's notice runs clipped through the field above the rooms. */
+[data-name="ch_channelnoticeback"] { overflow: hidden; }
+[data-name="ch_channelnoticemessage1"], [data-name="ch_channelnoticemessage2"] {
+    white-space: nowrap; overflow: visible; width: auto;
+}
+
+/* The little popups of the friends' tab stay over the lobby and a room. */
+[data-name="group_buddy_popup"] { position: absolute; }
+[data-name="group_buddy_popup"] button { cursor: pointer; }
+[data-name="ra_buddy_whisper01"], [data-name="ra_buddy_whisper02"],
+[data-name="ra_buddy_whisper03"] { cursor: pointer; }

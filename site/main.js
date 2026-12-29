@@ -69,35 +69,69 @@ function chooseNickname(channel) {
 }
 
 async function enter(name, ticket, pack) {
-    let lobby;
-    const { port, name: arena } = choose(await channels());
-    const channel = new Connection(port, {}, () => lobby ? lobby.lost() : location.reload());
-    const { login_result } = await channel.ask("AuthToS", {
-        key: { member: name, game_id: "TET4" }, ticket, method: "TicketAuthByMemberId",
-    }, "AuthToC");
-    if (login_result) throw new Error(`login_result ${login_result}`);
-    const known = await channel.ask("Channel_GetUserIdByMemberIdToS", { member: name },
-                                    "Channel_GetUserIdToC");
-    const member = known.login_result === NO_NICKNAME ? await chooseNickname(channel) : known.member;
+    let current = null;
     const stay = (event) => event.preventDefault();
     addEventListener("beforeunload", stay);         // Ctrl turns pieces, and W closes tabs
     const leave = () => {
         removeEventListener("beforeunload", stay);
         location.reload();
     };
-    lobby = new Lobby(pack, channel, arena, leave);
-    game.append(lobby.screen.element);
-    document.querySelector("#entry").hidden = true;
-    game.hidden = false;
-    startSound();
-    if (!await lobby.enter(member)) leave();
+    const open = async (selected, first) => {
+        let lobby;
+        const channel = new Connection(selected.port, {},
+            () => lobby ? lobby.lost() : location.reload());
+        const { login_result } = await channel.ask("AuthToS", {
+            key: { member: name, game_id: "TET4" }, ticket, method: "TicketAuthByMemberId",
+        }, "AuthToC");
+        if (login_result) throw new Error(`login_result ${login_result}`);
+        const known = await channel.ask("Channel_GetUserIdByMemberIdToS", { member: name },
+                                        "Channel_GetUserIdToC");
+        const nickname = known.login_result === NO_NICKNAME
+            ? await chooseNickname(channel) : known.member;
+        lobby = new Lobby(pack, channel, selected.name, leave, {
+            account: name, ticket, port: selected.port, subId: selected.sub,
+            switchChannel: async (other, then = null) => {
+                const old = current;
+                old?.close();
+                old?.screen.element.remove();
+                current = null;
+                try {
+                    current = await open(other, false);
+                    if (!current) leave();
+                    else {
+                        game.append(current.screen.element);
+                        current.screen.element.hidden = false;
+                        if (then) await then(current);
+                    }
+                } catch (error) {
+                    console.error(error);
+                    leave();
+                }
+            },
+        });
+        if (first) {
+            game.append(lobby.screen.element);
+            document.querySelector("#entry").hidden = true;
+            game.hidden = false;
+            startSound();
+        }
+        if (!await lobby.enter(nickname)) {
+            if (first) leave();
+            else lobby.close();
+            return null;
+        }
+        return lobby;
+    };
+    const selected = choose(await channels());
+    current = await open(selected, true);
+    if (!current) leave();
 }
 
 async function channels() {
     const answer = await ask(DIRECTORY, pack("CDS_ReqSelect", { transaction: 1, table: "COMMON" }));
     const [[, { rows }]] = unpack(answer.subarray(4));
-    return rows.map(([, , , , port, name, most, , players]) => (
-        { name, port: Number(port), full: players / most }));
+    return rows.map(([, sub, id, , port, name, most, , players]) => (
+        { name, sub, id, port: Number(port), full: players / most }));
 }
 
 /** As the original does: one of the three fullest between 10% and 75%, by chance, the more free
