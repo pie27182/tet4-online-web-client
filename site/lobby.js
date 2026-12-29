@@ -3,6 +3,7 @@
 import { encode } from "./codec.js";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.js";
 import { GRADES } from "./grades.js";
+import { openKeys } from "./keys-window.js";
 import { RANDOM_NAMES } from "./maps.js";
 import { choose, options } from "./options.js";
 import { Room } from "./room.js";
@@ -37,9 +38,6 @@ export class Lobby {
         this.makeMembers();
         this.makeChat();
         this.makeButtons();
-        const keys = this.screen.get("ch_channel_ad_img");
-        keys.lang = "en";
-        keys.textContent = "← →  Move     ↓  Soft drop     Space  Drop     Z / X  Rotate     C  Hold     G  Ghost";
     }
 
     /** What the original has hidden at first. */
@@ -580,6 +578,8 @@ export class Lobby {
                 this.lobbyMusic();
             });
         }
+        for (const name of BESIDE_SOUND) screen.get(name).style.left = `${screen.items[name].at[0] - TOP_WIDTH}px`;
+        this.topButton("키설정", 0, openKeys);
         let turn = 0;
         screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
         screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
@@ -608,6 +608,18 @@ export class Lobby {
         });
     }
 
+    /** One that the original does not have, left of the sound's. */
+    topButton(words, place, action) {
+        const button = document.createElement("button"), span = document.createElement("span");
+        button.className = "drawn btnaccuse top-button";
+        button.style.left = `${SOUND_LEFT - TOP_WIDTH * (place + 1)}px`;
+        span.className = "strong";
+        span.textContent = words;
+        button.append(span);
+        button.onclick = action;
+        this.screen.element.append(button);
+    }
+
     /** What an operator says. */
     announce(text) {
         this.hear("all", text, NOTICE_FONT);
@@ -616,6 +628,8 @@ export class Lobby {
 
 // ---- What the drawing goes by
 
+const BESIDE_SOUND = ["ch_MainFrame_NickChange", "ch_MainFrame_TP", "ch_MainFrame_HappyCube"];
+const [SOUND_LEFT, TOP_WIDTH] = [831, 53];
 const SCROLL = 5;                           // steps of the bar for a row of rooms
 const ROW = [332, 98];                      // the size of a room in the list
 const ROOM_ROW = /^ch_(Channel_RoomList1_|Icon_|ChannelRoomNumber|SelectedRoom)/;

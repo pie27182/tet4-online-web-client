@@ -19,7 +19,6 @@ Remaining work includes the less common dialogs, results, shop, single player an
   `Room_GaeaGameValueSvcKorToS` "HappyCubeEvent".
 - **Music:** find when the game sets the one-shot override at GameInfo + 0x214
   for track six. The ordinary draw has 19 slots.
-- **Launcher controls:** custom bindings and DAS, ARR and SDF from the desktop launcher.
 - **Maps and tips:** the no-item maps all have level 0. Check the level display in other modes
   and when the tips change by themselves.
 

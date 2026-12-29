@@ -4,6 +4,7 @@
 import { canvasOf, drawBlock } from "./blocks.js";
 import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
+import { openKeys } from "./keys-window.js";
 import { MapList } from "./maps.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
@@ -357,6 +358,11 @@ export class Room {
             screen.tile("pop_keysetting", options.numpad);
             screen.show("pop_keysetting");
         });
+        const own = document.createElement("button");
+        own.className = "window-button own-keys";
+        own.textContent = "내 키 설정";
+        own.onclick = () => { this.keys.releaseAll(); openKeys(); };
+        screen.get("group_keysetting").append(own);
         screen.click("button_keysetting_x", () => screen.show("pop_keysetting", false));
         for (const [name, option] of Object.entries(BOXES)) screen.checked(name, options[option]);
         screen.checks(Object.keys(BOXES), (name, on) => this.choose({ [BOXES[name]]: on }));
@@ -450,8 +456,8 @@ export class Room {
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
         if (code === "Space" && !this.play) this.askToStart();
-        if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
         if (this.keys.press(event)) event.preventDefault();
+        else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
     }
 
     // ---- Before a game
@@ -618,6 +624,7 @@ export class Room {
         const done = this.play.act(action);
         const name = done ? DONE[action] : FAILED[action];
         if (name) sound(name);
+        return done;
     }
 
     /** What happens in the player's own game. */

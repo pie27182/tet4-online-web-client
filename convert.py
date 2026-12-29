@@ -90,8 +90,7 @@ def main() -> None:
     for name, path, frame in (
             ("logo", images + "background/channelmainwndbg_1024.png", (44, 52, 200, 155)),
             ("credits", images + "background/channelmainwndbg_1024.png", (383, 48, 698, 83)),
-            ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120)),
-            ("mascot", images + "dlg/popupnotice2.png", (21, 62, 129, 184))):
+            ("secret", images + "dlg/popupnotice02.png", (15, 54, 99, 120))):
         with Image.open(game[path]) as image:
             image.crop(frame).save(out / f"{name}.webp", lossless=True)
     if "common/images/tet4.ico" in game:
