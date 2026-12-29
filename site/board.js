@@ -5,6 +5,8 @@ import { canvasOf, drawBlock } from "./blocks.js";
 import { COLUMNS, NOTHING, ROWS, cellsOf } from "./rules.js";
 
 const GHOST = 0x37 / 0xFF;                  // how much one sees of it
+const TARGET_ALPHA = 0.34;                  // Painting's picture behind the field
+const OUTSIDE = 0x44;                       // a falling block outside the picture
 export const GREY = 0x2F;                   // the blocks of one who is out
 const MARGIN = 40;                          // the effects go a little over the field's edge
 const MESSAGES = {                          // which part of an animation belongs to which kind
@@ -17,6 +19,7 @@ export class Board {
         const find = (name) => screen.find(group, name);
         this.screen = screen;
         this.large = large;
+        this.target = this.mask = null;
         this.items = Object.fromEntries(Object.entries({
             back: "field_back", field: "group_field_matrix", blocks: "group_matrix_mino",
             effects: "group_matrix_effect", block: "mino_field", landed: "hsv_fix",
@@ -53,9 +56,23 @@ export class Board {
         }
     }
 
+    /** Painting's target picture: a mask behind the blocks, not blocks of the field. */
+    setTarget(cells) {
+        this.target = cells?.length ? Array.from(cells) : null;
+        this.mask = this.target ? Uint8Array.from(this.target) : null;
+    }
+
     draw(field) {
         const context = this.settled, { size } = this;
         context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
+        if (this.target) {
+            context.globalAlpha = TARGET_ALPHA;
+            for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+                const cell = this.target[row * COLUMNS + column];
+                if (cell) this.block(context, cell, column, row);
+            }
+            context.globalAlpha = 1;
+        }
         for (let row = this.large ? -1 : 0; row < ROWS; row++) {
             for (let column = 0; column < COLUMNS; column++) {
                 const cell = field.at(column, row);
@@ -80,7 +97,10 @@ export class Board {
         }
         context.globalAlpha = 1;
         for (const [x, y, cell] of cells) {
-            this.block(context, cell, piece.left + x, piece.top + y);
+            const column = piece.left + x, row = piece.top + y;
+            const outside = this.mask && row >= 0 && row < ROWS && column >= 0 && column < COLUMNS
+                && !this.mask[row * COLUMNS + column];
+            this.block(context, outside ? OUTSIDE : cell, column, row);
         }
     }
 

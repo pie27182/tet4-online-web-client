@@ -6,7 +6,13 @@ import { Board, GREY } from "./board.js";
 import { Keys } from "./keys.js";
 import { openKeys } from "./keys-window.js";
 import { write } from "./language.js";
-import { MapList } from "./maps.js";
+import { MapList, RANDOM_NAMES, randomPlaces } from "./maps.js";
+import {
+    SHADOW_DELAY, SHADOW_PRACTICE_LIMIT, SHADOW_TIME_LIMIT, SurvivalPatterns, SurvivalTimer,
+    chooseLineUpVariant, countTargets, gageInfoFields, gageSeat, iAmClearFields, isTargetCell,
+    lineUpFields, paintingCanEnd, paintingPercent, paintingStatsOfField, parseGageInfo,
+    patternRows, shadowEndFields, skipCountFields,
+} from "./modes.js";
 import { Connection } from "./net.js";
 import { choose, options } from "./options.js";
 import { NEXT, Play } from "./play.js";
@@ -43,11 +49,25 @@ const [GARBAGE_TEXT, COMBO_TEXT, BY_COMBO] = [5705, 5101, 0x80];
 
 export class Room {
     /** `seats`: how many players' fields the layout has. */
-    constructor(pack, lobby, layout = pack.screens.room, seats = SEATS) {
+    constructor(pack, lobby, layout = pack.screens.room, seats = SEATS, roomOptions = "") {
         this.lobby = lobby;
+        this.modeLetter = roomOptions?.[0] ?? "N";
         this.screen = new Screen(pack, layout);
         this.boards = seats.map((at) => new Board(
             this.screen, at ? `group_field_sub${at}` : "group_field_main", !at));
+        if (this.modeLetter === "R" || this.modeLetter === "H") {
+            this.boards.forEach((board, at) => {
+                const group = at ? `group_field_sub${at}` : "group_field_main";
+                const remode = this.screen.find(group, "remode_random_map");
+                if (remode) board.items.random = remode;
+            });
+        }
+        if (this.modeLetter === "H") {
+            for (const name of ["my_number_time4", "my_number_time5", "my_number_time6",
+                                "my_number_time7", "my_number_time_ef"]) {
+                if (name in this.screen.items) this.screen.show(name, false);
+            }
+        }
         this.plates = seats.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action), options);
@@ -64,7 +84,9 @@ export class Room {
 
     async enter({ room, game_port }) {
         Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0,
-                              inGame: false, practising: false, leaving: false, mapsOpen: false });
+                              inGame: false, practising: false, leaving: false, mapsOpen: false,
+                              patterns: new SurvivalPatterns(), race: null, painting: null,
+                              timer: null, frozen: false });
         this.members = SEATS.map(() => null);
         this.channel = new Connection(game_port, this.handlers, () => this.close());
         try {
@@ -75,6 +97,17 @@ export class Room {
             return false;                   // the connection has ended, and the room with it
         }
         this.drawHead();
+        if (this.modeLetter === "R" || this.modeLetter === "H") {
+            this.map = this.lobby.pack.texts[174];
+            this.mapPlace = 0;
+            this.random = 1;
+            this.showMap(this.map, this.random);
+        } else if (this.modeLetter === "S") {
+            this.map = this.lobby.pack.texts[181];
+            this.mapPlace = 0;
+            this.random = 1;
+            this.showMap(this.map, this.random);
+        }
         this.drawPoints();
         this.tips = this.makeTips();
         this.wait();
@@ -121,6 +154,7 @@ export class Room {
                 this.window("chat_textwnd").add(`${name} : ${text}`, Number(name === this.lobby.name));
             },
             Room_OrderTypeMapSetTetrisToC: ({ name, random }) => this.showMap(name, random),
+            Room_OrderTypeMapSetTetris: (message) => this.setPattern(message),
             Room_OrderTypeSetSpeedLevelTetris: (message) => this.watch.receive(message),
             Room_OrderTypeBasicDataTetris: others((who, message) => this.receive(who, message)),
             Room_OrderTypeTeamSetAutoTetris: ({ seat, team }) => {
@@ -151,10 +185,31 @@ export class Room {
             }),
             Room_OrderTypeCheckCollapseTetris: others((who, { _1: kind }) => {
                 const rows = who.field.fullRows();
+                let targets = 0;
+                if (this.modeLetter === "R") {
+                    for (const row of rows) {
+                        if (row < 0 || row >= ROWS) continue;
+                        for (let column = 0; column < 10; column++) {
+                            if (isTargetCell(who.field.at(column, row))) targets++;
+                        }
+                    }
+                }
                 who.field.remove(rows);
                 who.board.draw(who.field);
                 who.board.showLines(rows, kind);
                 this.addLines(who, rows.length);
+                if (targets && this.race) {
+                    if (who.remaining !== undefined) {
+                        who.remaining = Math.max(0, who.remaining - targets);
+                    }
+                    if (this.race.teamMode && who.team) {
+                        for (const member of this.participants ?? []) {
+                            if (member.team === who.team) member.remaining = who.remaining;
+                        }
+                    }
+                    if (who.cleared !== undefined) who.cleared += targets;
+                    this.drawRace();
+                }
             }),
             Room_OrderTypeComboTetris: ({ seat, _1: count, _2: lines }) => {
                 this.say(COMBO_TEXT, seat + 1, count, lines);
@@ -167,12 +222,20 @@ export class Room {
                 }
                 if (member(seat)) this.attacked(member(seat), lines, hole);
             },
-            Room_OrderTypeLineUpTetris: ({ _2: seat, _3: hole, _4: lines }) => {
+            Room_OrderTypeLineUpTetris: (message) => {
+                if (this.modeLetter === "S") return this.survivalLineUp(message);
+                const { _2: seat, _3: hole, _4: lines } = message;
                 if (seat === this.seat || !member(seat)) return;
                 const { field, board } = member(seat);
                 for (let line = 0; line < lines; line++) field.rise(hole);
                 board.draw(field);
             },
+            Room_OrderTypeIAmClearTetris: (message) => this.somebodyFinished(message),
+            Room_OrderTypeGageInfoTetris: (message) => this.receiveGage(message),
+            Room_OrderTypeMapUpdateTetris: ({ seat, map }) => this.mapUpdate(seat, map),
+            RoomOrderTypeSetSkipCountTetris: ({ seat, _1: count }) => this.setSkipCount(seat, count),
+            RoomOrderTypeShadowEndTetris: ({ seat }) => this.shadowEnd(seat),
+            RoomOrderTypeShadowTimeoverTetris: () => this.shadowTimeover(),
             Room_OrderTypeRankOfMeTetris: others((who, { rank }) => {
                 if (this.inGame && who.state !== PLAYING) this.rank(who, rank);
             }),
@@ -336,6 +399,7 @@ export class Room {
         const { title, options: rules } = this.lobby.rooms.get(this.number);
         if (!rules) return;
         this.rules = rules;
+        this.modeLetter = rules[0] ?? this.modeLetter;
         this.screen.text("room_id", this.lobby.arena);
         this.screen.text("room_title", `${this.number}번 : ${title}`);
         this.screen.tile("room_mode", Math.max("NPS".indexOf(rules[5]), 0));
@@ -401,6 +465,7 @@ export class Room {
         });
         screen.click("button_exit_reserve", () => this.setLeaving(true));
         screen.click("button_exit_cancel", () => this.setLeaving(false));
+        if ("button_gameend" in screen.items) screen.click("button_gameend", () => this.paintingEnd(true));
         for (const team of TEAMS) screen.click(`button_team${team}`, () => {
             this.send("Room_OrderTypeChangeTeamTetris", { team });
         });
@@ -471,6 +536,16 @@ export class Room {
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
         if (code === "Space" && !this.play) this.askToStart();
+        if (this.modeLetter === "H" && this.play && this.countdown <= 0) {
+            if (code === "Digit6" && !event.repeat) {
+                this.skipPiece();
+                return event.preventDefault();
+            }
+            if (code === "F1" && !event.repeat) {
+                this.paintingEnd(false);
+                return event.preventDefault();
+            }
+        }
         if (this.keys.press(event)) event.preventDefault();
         else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
     }
@@ -478,6 +553,20 @@ export class Room {
     // ---- Before a game
 
     wait() {
+        if (this.modeLetter === "H") {
+            this.setGameEnd(false);
+            this.screen.items.hsv_skip?.animation?.stop();
+            this.painting = null;
+            this.frozen = false;
+            this.updatePaintingUI();
+        } else if (this.modeLetter === "S") {
+            this.timer = null;
+            this.showSurvivalTimer(false);
+        } else if (this.modeLetter === "R") {
+            this.race = null;
+            const bar = this.screen.items.progressive_R_guage;
+            if (bar) bar.element.style.height = "0px";
+        }
         this.drawButtons();
         this.drawNumbers();
         this.drawNext(0);
@@ -492,46 +581,118 @@ export class Room {
     /** Only the host does. A map's number is its place after the kinds of random maps. */
     chooseMap(place) {
         if (!this.isHost || this.inGame || this.starting) return;
-        const count = RANDOM_MAPS.length + this.maps.length;
+        const count = randomPlaces(this.modeLetter) + this.maps.length;
         this.mapPlace = (place + count) % count;
         this.screen.tile("map_wnd_title_noitem", this.mapPlace);
         this.sendMap();
     }
 
-    sendMap() {
+    /** The random kinds of a map place: N/Y 0..3, Race/Shadow 1..4, Survival 1 (all). */
+    get randomKind() {
         const place = this.mapPlace;
+        if (this.modeLetter === "S") return place === 0 ? 1 : 0;
+        if (this.modeLetter === "R" || this.modeLetter === "H") return place < 4 ? place + 1 : 0;
+        return place < RANDOM_MAPS.length ? place : 0;
+    }
+
+    sendMap() {
         this.send("Room_OrderTypeMapSetTetrisToS",
-                  { place, random: place < RANDOM_MAPS.length ? place : 0, _3: 1 });
+                  { place: this.mapPlace, random: this.randomKind, _3: 1 });
     }
 
     showMap(name, random) {
         this.map = name;
         this.random = random;
         const index = this.maps.findIndex((map) => map.name === name);
-        this.mapPlace = random || (index < 0 ? 0 : RANDOM_MAPS.length + index);
+        const places = randomPlaces(this.modeLetter);
+        if (this.modeLetter === "R" || this.modeLetter === "H" || this.modeLetter === "S") {
+            this.mapPlace = index >= 0 ? places + index : random > 0 ? random - 1 : 0;
+        } else this.mapPlace = random || (index < 0 ? 0 : places + index);
+        const title = {
+            R: "map_wnd_title_race", S: "map_wnd_title_survival", H: "map_wnd_title_shadow",
+        }[this.modeLetter] ?? "map_wnd_title_noitem";
+        this.screen.tile(title, this.mapPlace);
         this.screen.tile("map_wnd_title_noitem", this.mapPlace);
         this.mapList?.select();
+        if (this.modeLetter === "S" && !random && index >= 0) {
+            const cells = this.patterns.generate(index + 1, 0);
+            if (this.isHost && cells) {
+                this.send("Room_OrderTypeMapSetTetris", {
+                    seat: this.seat, name, cells: Array.from(cells), random: 0, _4: 1, _5: 1,
+                });
+            }
+        }
         if (this.inGame) return;
         for (const member of this.members) {
             if (member && !(member === this.me && this.practising)) this.clear(member);
         }
     }
 
+    /** Room_OrderTypeMapSetTetris: the host's Survival pattern cells, relayed to everyone. */
+    setPattern({ name, cells }) {
+        if (this.modeLetter !== "S") return;
+        this.patterns.store(name, cells, this.maps);
+        if (!this.inGame) {
+            for (const member of this.members) {
+                if (member && this.map === name && !(member === this.me && this.practising)) {
+                    this.clear(member);
+                }
+            }
+        }
+    }
+
     /** A field as it is before a game. */
     clear(member) {
-        const { board, field } = member, { element, name } = board.items.random;
-        field.fill(this.random ? [] : this.cellsOf(this.map));
-        board.draw(field);
-        element.hidden = !this.random;
-        this.screen.tile(name, Math.max(this.random - 1, 0));
+        const { board, field } = member, mode = this.modeLetter;
+        if (mode === "H") {
+            const cells = this.random ? [] : this.cellsOf(this.map);
+            field.fill([]);
+            board.setTarget(cells);
+            board.draw(field);
+        } else {
+            const cells = this.random ? [] : this.cellsOf(this.map);
+            field.fill(cells);
+            board.setTarget(null);
+            board.draw(field);
+        }
+        const random = board.items.random;
+        if (random) {
+            random.element.hidden = !this.random;
+            this.screen.tile(random.name, Math.max(this.random - 1, 0));
+        }
     }
 
     cellsOf(map) {
+        if (this.modeLetter === "S") return this.patterns.cellsOf(map, this.maps) ?? [];
         return this.maps.find(({ name }) => name === map)?.cells ?? [];
+    }
+
+    /** The maps of a random kind. Race and Shadow use the map level (0, 1, 2). */
+    randomMaps(kind) {
+        const mode = this.modeLetter;
+        if (mode === "S") return this.maps;
+        if (mode === "R" || mode === "H") {
+            if (kind === 1) return this.maps;
+            const maps = this.maps.filter((map) => map.level === kind - 2);
+            return maps.length ? maps : this.maps;
+        }
+        const kinds = RANDOM_MAPS[kind];
+        if (!kinds?.length) return [];
+        return this.maps.filter(({ kind: value }) => kinds.includes(value));
     }
 
     /** The name of the map to play on: a random one is chosen now. */
     pickMap() {
+        const mode = this.modeLetter;
+        if (mode === "S") {
+            if (!this.random) return this.map || this.maps[0]?.name;
+            return this.maps[Math.floor(Math.random() * this.maps.length)]?.name ?? this.map;
+        }
+        if (mode === "R" || mode === "H") {
+            if (!this.random) return this.map;
+            const maps = this.randomMaps(this.random);
+            return maps[Math.floor(Math.random() * maps.length)]?.name ?? this.map;
+        }
         const kinds = RANDOM_MAPS[this.random];
         if (!kinds.length) return this.map;
         const maps = this.maps.filter(({ kind }) => kinds.includes(kind));
@@ -551,8 +712,35 @@ export class Room {
         }
         this.starting = true;
         this.drawButtons();
+        let map = this.pickMap(), place = this.mapPlace, random = this.random, cells = [];
+        const mode = this.modeLetter;
+        if (mode === "S") {
+            let index = this.maps.findIndex(({ name }) => name === map);
+            if (index < 0 && !random && place >= 1 && place <= this.maps.length) index = place - 1;
+            if (index < 0 && this.maps.length) index = Math.floor(Math.random() * this.maps.length);
+            if (index >= 0) {
+                map = this.maps[index].name;
+                place = index + 1;
+                random = random ? 1 : 0;
+                const generated = this.patterns.generate(place, 0);
+                cells = Array.from(generated ?? this.patterns.cellsOf(map, this.maps) ?? []);
+            }
+        } else if (mode === "R" || mode === "H") {
+            let index = this.maps.findIndex(({ name }) => name === map);
+            if (index < 0) {
+                const candidates = random ? this.randomMaps(random) : this.maps;
+                const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                if (chosen) {
+                    map = chosen.name;
+                    index = this.maps.indexOf(chosen);
+                    if (!random) random = 1;
+                }
+            }
+            if (index >= 0) place = 4 + index;
+        }
+        this.generatedCells = cells;
         this.send("Room_OrderTypeLetsGameStartTetris", {
-            map: this.pickMap(), place: this.mapPlace, random: this.random,
+            map, place, random, cells, _5: 1,
             players: this.members.map((member) => member?.member ?? ""),
             teams: this.members.map((member) => member?.team ?? 0),
         });
@@ -560,19 +748,50 @@ export class Room {
 
     // ---- A game
 
-    start({ map, players, teams, place, random }) {
+    start({ map, players, teams, place, random, cells }) {
         this.hideResult();
         if (this.practising) this.finish();
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
                               mapPlace: place, random, map });
         this.watch.waiting = 0;
         this.screen.show("group_nextclose_ani", false);
+        const mode = this.modeLetter;
+        if (mode === "S") {
+            let pattern = cells?.length >= 200 ? Array.from(cells.slice(0, 200)) : null;
+            if (!pattern) pattern = this.patterns.cellsOf(map, this.maps);
+            if (!pattern || pattern.length < 200) {
+                let index = this.maps.findIndex((one) => one.name === map);
+                if (index < 0 && place >= 1) index = place - 1;
+                pattern = index >= 0 ? Array.from(this.patterns.generate(index + 1, 0) ?? []) : [];
+            }
+            this.patterns.store(map, pattern, this.maps);
+            this.mapCells = pattern;
+        } else if (mode === "H" || mode === "R") {
+            this.mapCells = this.cellsOf(map);
+            if (!this.mapCells.length) {
+                const chosen = this.pickMap();
+                if (chosen && chosen !== map) this.mapCells = this.cellsOf(chosen);
+            }
+        } else this.mapCells = this.cellsOf(map);
         for (const [seat, member] of this.members.entries()) {
             if (!member) continue;
             const plays = players.includes(member.member);
             Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat],
-                                    lines: 0, combo: 0, rank: undefined, figures: null, change: 0 });
-            member.field.fill(plays ? this.cellsOf(map) : []);
+                                    lines: 0, combo: 0, rank: undefined, figures: null, change: 0,
+                                    skips: 0, shadowDone: false, shadowTimeover: false,
+                                    finishAt: 0, endPressedAt: 0, remaining: 0, cleared: 0 });
+            if (plays) {
+                if (mode === "H") {
+                    member.field.fill([]);
+                    member.board.setTarget(this.mapCells);
+                } else {
+                    member.field.fill(this.mapCells);
+                    member.board.setTarget(null);
+                }
+            } else {
+                member.field.fill([]);
+                member.board.setTarget(null);
+            }
             member.board.draw(member.field);
             member.board.items.random.element.hidden = true;
             member.plate.show("rank", false);
@@ -580,6 +799,10 @@ export class Room {
         this.say(STARTED);
         this.drawPlates();
         this.participants = this.playing;
+        this.frozen = false;
+        if (mode === "R") this.initRace();
+        else if (mode === "S") this.initSurvival();
+        else if (mode === "H") this.initPainting();
         this.checkTimer = setTimeout(() => {
             if (this.isHost) this.send("Room_OrderTypeGameInfoToS");
         }, 3000);
@@ -593,21 +816,38 @@ export class Room {
         if (this.play || me.state === PLAYING || this.watch.own || this.starting) return;
         this.hideResult();
         this.practising = true;
+        const mode = this.modeLetter;
+        let name = this.pickMap();
+        if (mode === "S") {
+            const index = this.maps.findIndex((map) => map.name === name);
+            if (index >= 0) this.patterns.generate(index + 1, 0);
+        }
+        let cells = mode === "S" ? Array.from(this.cellsOf(name)) : this.cellsOf(name);
+        if (mode === "R" || mode === "H") {
+            if (!cells.length) { name = this.maps[0]?.name ?? name; cells = this.cellsOf(name); }
+        }
         const field = new Field();
-        field.fill(this.cellsOf(this.pickMap()));
+        if (mode === "H") {
+            me.board.setTarget(cells);
+            field.fill([]);
+        } else {
+            me.board.setTarget(null);
+            field.fill(cells);
+        }
         me.board.draw(field);
         me.board.items.random.element.hidden = true;
         this.say(PRACTICE);
-        this.begin(field);
+        this.begin(field, { practice: true, name, cells });
         this.drawButtons();
     }
 
     /** The countdown and the player's own game. */
-    begin(field = this.me.field) {
-        const useful = this.lobby.day;
+    begin(field = this.me.field, practice = null) {
+        const useful = this.lobby.day, mode = this.modeLetter;
         this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);
-        this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold));
+        this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold),
+                             { types: mode === "H" ? 11 : 7 });
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.shut = useful?.next ? Infinity : SHUT_AFTER;
@@ -615,6 +855,11 @@ export class Room {
         ticks.onmessage = () => this.tick(performance.now());
         ticks.postMessage(true);
         this.open = NEXT;
+        if (practice) this.initPracticeMode(practice);
+        if (mode === "S") this.showSurvivalTimer(true);
+        if (mode === "H") this.updatePaintingUI();
+        if (mode === "R" && !practice) this.sendGage();
+        if (mode === "R" && practice) this.drawRace();
         this.drawHold();
         this.drawNumbers();
         this.screen.items.hsv_start.animation.play(0, 1);
@@ -635,15 +880,28 @@ export class Room {
         this.last = now;
         if (this.countdown > 0) {
             this.countdown -= time;
+            if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
             if (this.countdown > 0) return;
             this.report("RoomOrderTypePostGameStartTetris");
             this.play.begin();
             return;
         }
         this.time += time;
+        if (this.modeLetter === "H" && this.painting) {
+            this.tickShadow(now);
+            if (!this.play) return;
+        }
+        if (this.frozen) {
+            this.drawTime();
+            return;
+        }
         if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
         this.keys.update(time);
         if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
+        if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
+        if (this.modeLetter === "R" && this.race) {
+            if (this.practising && this.time >= 180000) this.finish();
+        }
         this.drawTime();
     }
 
@@ -671,7 +929,16 @@ export class Room {
     }
 
     landed({ board }, piece, { rows, lines, spin, combo, kind }) {
-        const { field } = this.play;
+        const { field } = this.play, mode = this.modeLetter;
+        let raceBlocks = 0;
+        if (mode === "R" && lines.length) {
+            for (const row of lines) {
+                if (row < 0 || row >= ROWS) continue;
+                for (let column = 0; column < 10; column++) {
+                    if (isTargetCell(field.at(column, row))) raceBlocks++;
+                }
+            }
+        }
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
         board.showLanded(piece, rows);
         sound(rows ? "harddrop" : "lockdown");
@@ -682,20 +949,27 @@ export class Room {
             sound(CLEARED[kind][1]);
             this.report("Room_OrderTypeCheckCollapseTetris", { _1: kind, _2: Number(!!spin) });
         }
-        const players = this.playing.length, seconds = this.time / 1000;
-        this.attack(sent(kind, players, seconds), kind);
+        const ordinary = mode !== "R" && mode !== "S" && mode !== "H";
+        if (ordinary) {
+            const players = this.playing.length, seconds = this.time / 1000;
+            this.attack(sent(kind, players, seconds), kind);
+            if (combo > 2) {
+                const more = sentByCombo(combo, players, seconds);
+                this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
+                this.attack(more, BY_COMBO);
+            }
+        }
         if (combo > 1) board.showCombo(combo - 1);
         if (combo > 1) sound(`combo_0${Math.min(combo - 1, 8)}`);
-        if (combo > 2) {
-            const more = sentByCombo(combo, players, seconds);
-            this.report("Room_OrderTypeComboTetris", { _1: combo - 1, _2: more });
-            this.attack(more, BY_COMBO);
-        }
-        if (this.practising) this.raiseLevel(this.play.tally.lines);
-        else {
+        if (this.practising) {
+            if (mode === "S" && this.timer) this.timer.practiceLines += lines.length;
+            this.raiseLevel(this.play.tally.lines);
+        } else {
             this.me.combo = this.play.tally.combo;
             this.addLines(this.me, lines.length);
         }
+        if (mode === "R" && this.race) this.raceCleared(raceBlocks);
+        if (mode === "H" && this.painting && this.play) this.updatePainting();
         this.warn();
         this.drawNumbers();
     }
@@ -743,33 +1017,572 @@ export class Room {
         warn(column < 10);
     }
 
-    /** The player's own game is over; the others hear how it was. */
-    finish() {
-        if (!this.play) return;
-        const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
-        const minutes = Math.max(this.time, 1) / 60000;
-        this.stopPlay();
-        this.report("Room_OrderTypeIWillDieTetris", {
-            out: 1, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
-            time: Math.round(this.time), speed: lines / minutes, attack_speed: attacks / minutes,
+    // ---- Race
+
+    initRace(cells = this.mapCells) {
+        this.mapCells = cells ?? [];
+        const players = this.participants ?? [this.me];
+        const teamMode = players.length > 0 && players.some((one) => one.team)
+            && players.every((one) => one.team);
+        const goal = countTargets(this.mapCells);
+        let teamSize = 1;
+        if (teamMode) {
+            const counts = [0, 0, 0, 0];
+            for (const one of players) if (one.team >= 1 && one.team <= 3) counts[one.team]++;
+            teamSize = counts[1] || counts[2] || counts[3] || 1;
+        }
+        for (const member of players) {
+            member.raceGoal = goal * (teamMode ? teamSize : 1);
+            member.remaining = member.raceGoal;
+            member.fieldTargets = goal;
+            member.cleared = 0;
+            member.raceFinished = false;
+            member.finishAt = 0;
+            member.rank = 1;
+        }
+        this.race = {
+            goal, teamMode, total: this.me?.raceGoal ?? goal,
+            sentClear: false, seat: 0, f0: 0, f2: 0,
+        };
+        this.drawRace();
+    }
+
+    raceCleared(removed) {
+        const { race, me } = this;
+        if (!race || !me || !removed) return;
+        const key = race.teamMode ? me.team : me.seat;
+        for (const member of this.participants ?? [me]) {
+            if ((race.teamMode ? member.team : member.seat) !== key) continue;
+            member.remaining = Math.max(0, member.remaining - removed);
+        }
+        me.cleared = (me.cleared ?? 0) + removed;
+        me.fieldTargets = Math.max(0, (me.fieldTargets ?? race.goal) - removed);
+        this.drawRace();
+        if (me.remaining === 0) {
+            if (this.practising) {
+                this.finish();
+                return;
+            }
+            if (!race.sentClear && this.play) {
+                race.sentClear = true;
+                this.report("Room_OrderTypeIAmClearTetris",
+                            iAmClearFields(this.seat, me.cleared ?? 0, 1));
+            }
+        } else if (race.teamMode && me.fieldTargets === 0 && this.play) {
+            me.fieldTargets = race.goal;
+            this.report("Room_OrderTypeMapUpdateTetris", { seat: this.seat, map: "" });
+        }
+        this.sendGage();
+    }
+
+    sendGage() {
+        if (this.modeLetter !== "R" || !this.race || !this.me || this.practising) return;
+        const total = this.race.total ?? this.me.raceGoal ?? 0;
+        this.send("Room_OrderTypeGageInfoTetris",
+                  gageInfoFields(this.seat, total, this.me.remaining ?? total, this.me.team ?? 0));
+    }
+
+    receiveGage(message) {
+        if (this.modeLetter !== "R") return;
+        const { total, values } = parseGageInfo(message);
+        const seat = gageSeat(values);
+        if (seat < 0) return;
+        const sender = this.members[seat];
+        if (sender && sender.member === this.host && this.race) this.race.total = total;
+        if (!this.race) return;
+        this.drawRace(this.race.total, seat === this.seat ? values[seat] : undefined);
+    }
+
+    drawRace(total = this.race?.total, remaining = this.me?.remaining) {
+        if (this.modeLetter !== "R" || !this.race) return;
+        const { screen } = this;
+        const bar = screen.items.progressive_R_guage;
+        if (bar) {
+            const whole = total || 0, left = remaining ?? whole;
+            const fraction = whole > 0 ? Math.min(Math.max((whole - left) / whole, 0), 1) : 0;
+            bar.element.style.overflow = "hidden";
+            bar.element.style.height = `${Math.round(fraction * bar.size[1])}px`;
+        }
+        void remaining;
+    }
+
+    somebodyFinished(message) {
+        if (this.modeLetter === "R") {
+            if (!this.inGame) return;
+            const { seat, _0: cleared, _2: flag } = message;
+            const member = this.members[seat];
+            if (member) { member.raceFinished = true; member.finishAt = this.time; }
+            if (this.race) Object.assign(this.race, { seat, f0: cleared, f2: flag });
+            if (this.me?.state === PLAYING && this.play) this.finish({ out: 0 });
+        } else if (this.modeLetter === "H") {
+            if (!this.inGame || !this.painting) return;
+            for (const member of this.participants ?? []) {
+                if (member.state !== PLAYING) continue;
+                member.shadowDone = true;
+                member.finishAt = this.time;
+            }
+            this.painting.finished = true;
+            this.painting.finishAt = this.time;
+            if (this.me?.state === PLAYING && this.play) this.finish({ out: 1 });
+        }
+    }
+
+    mapUpdate(seat, map) {
+        if (this.modeLetter !== "R" || !this.race || this.practising) return;
+        if (this.me?.state !== PLAYING || !this.play) return;
+        const member = this.members[seat];
+        if (!member) return;
+        if (member.remaining === 0) {
+            this.report("Room_OrderTypeIAmClearTetris",
+                        iAmClearFields(this.seat, this.me.cleared ?? 0, 1));
+            return;
+        }
+        const cells = this.mapCells.length ? this.mapCells : this.cellsOf(this.map);
+        if (member === this.me) {
+            this.play.field.fill(cells);
+            if (this.play.piece && !this.play.field.fits(this.play.piece)) {
+                this.play.piece.top = this.play.field.landing(this.play.piece);
+            }
+            this.me.field.fill(cells);
+            this.me.board.draw(this.me.field);
+            this.drawPiece();
+        } else {
+            member.field.fill(cells);
+            member.board.draw(member.field);
+        }
+        member.fieldTargets = this.race.goal;
+        this.sendGage();
+    }
+
+    // ---- Survival
+
+    initSurvival() {
+        let index = this.maps.findIndex((one) => one.name === this.map);
+        if (index < 0) index = Math.max((this.mapPlace || 1) - 1, 0);
+        index = Math.min(Math.max(index, 0), 8);
+        this.survival = { slot: index };
+        this.patterns.current = index;
+        this.timer = new SurvivalTimer();
+        this.timer.reset();
+        this.showSurvivalTimer(true);
+    }
+
+    showSurvivalTimer(shown) {
+        const { screen } = this;
+        if (screen.items.S_timerback) screen.show("S_timerback", shown);
+        if (screen.items.S_timerimg) screen.show("S_timerimg", false);
+        if (screen.items.S_timerani) {
+            const animation = screen.items.S_timerani.animation;
+            if (shown) { animation?.play(0, 0); } else animation?.stop();
+        }
+        if (screen.items.S_timeroutani && !shown) {
+            screen.items.S_timeroutani.animation?.stop();
+            screen.show("S_timeroutani", false);
+        }
+    }
+
+    updateSurvivalMarker() {
+        const item = this.screen.items.S_timerimg, marker = this.timer?.marker;
+        if (!item) return;
+        const shown = !!marker?.shown && !!this.play && !!this.timer;
+        item.element.hidden = !shown;
+        if (!shown) return;
+        const relativeX = item.at[0] - 270, relativeY = item.at[1] - 56;
+        item.element.style.left = `${relativeX + marker.x - 426}px`;
+        item.element.style.top = `${relativeY + marker.y - 566}px`;
+    }
+
+    tickSurvival(time) {
+        if (!this.timer || !this.survival || !this.play) return;
+        const slot = this.survival.slot;
+        const period = this.patterns.slots[slot]?.period ?? 1;
+        const practice = !!this.practising;
+        this.timer.update(time / 1000, {
+            slot, practice, period,
+            getSum: () => (this.participants ?? []).reduce((sum, one) => sum + (one.lines ?? 0), 0),
+            getAlive: () => Math.max(this.playing.length, 1),
+            onLineUp: (info) => this.survivalLineUpTrigger(info),
+            onPulse: () => {
+                const animation = this.screen.items.S_timeroutani?.animation;
+                if (animation && !animation.running) animation.play(0, 1);
+            },
+            onLevel: () => {},
         });
+        if (this.play && this.timer) this.updateSurvivalMarker();
+    }
+
+    survivalLineUpTrigger({ slot, level, period, practice }) {
+        const state = this.patterns.slots[slot] ?? { flag: 0, variant: 0 };
+        const variant = chooseLineUpVariant(slot, state);
+        if (practice) {
+            this.applySurvivalPattern(slot, variant, period);
+            return;
+        }
+        if (!this.isHost) {
+            const host = this.members.find((one) => one?.member === this.host);
+            if (host && host.state === PLAYING) return;
+            const lowest = [...this.playing].sort((one, other) => one.seat - other.seat)[0];
+            if (lowest !== this.me) return;
+        }
+        this.report("Room_OrderTypeLineUpTetris",
+                    lineUpFields(slot, level, this.seat, variant, period));
+    }
+
+    applySurvivalPattern(slot, variant, period) {
+        const rows = patternRows(slot, variant, period);
+        for (const row of rows) {
+            if (!this.play) break;
+            this.play.riseRow(row);
+        }
+        if (this.play) {
+            this.me.board.draw(this.play.field);
+            this.drawPiece();
+        }
+        sound("lineattacked");
+        this.warn();
+    }
+
+    survivalLineUp(message) {
+        if (this.modeLetter !== "S" || !this.inGame) return;
+        const { _0: slot, _1: level, _2: seat, _3: variant, _4: period } = message;
+        if (!(slot >= 0 && slot <= 8)) return;
+        if (this.survival) this.survival.slot = slot;
+        if (this.patterns) this.patterns.current = slot;
+        const rows = patternRows(slot, variant, period);
+        for (const member of this.participants ?? []) {
+            if (member.state !== PLAYING) continue;
+            if (member === this.me && this.play) {
+                for (const row of rows) {
+                    if (!this.play) break;
+                    this.play.riseRow(row);
+                }
+                if (this.play) {
+                    this.me.board.draw(this.play.field);
+                    this.drawPiece();
+                }
+            } else {
+                for (const row of rows) member.field.riseRow(row);
+                member.board.draw(member.field);
+            }
+        }
+        if (this.play && this.me?.state === PLAYING) {
+            sound("lineattacked");
+            if (this.timer) this.timer.setLevel(this.survival?.slot ?? slot, level);
+            this.warn();
+        }
+    }
+
+    // ---- Painting
+
+    initPainting() {
+        this.mapCells = this.mapCells ?? [];
+        const mask = new Uint8Array(200);
+        let total = 0;
+        for (let at = 0; at < 200; at++) {
+            if (this.mapCells[at]) { mask[at] = 1; total++; }
+        }
+        this.mask = mask;
+        for (const member of this.participants ?? []) {
+            Object.assign(member, { skips: 0, shadowDone: false, shadowTimeover: false,
+                                    finishAt: 0, endPressedAt: 0 });
+            member.board.setTarget(this.mapCells);
+            member.board.draw(member.field);
+        }
+        const now = performance.now();
+        this.painting = {
+            mask, total, inside: 0, outside: 0, ratio: 0, percent: 0, skips: 0,
+            finished: false, clearedSent: false, timeoverSent: false,
+            startedAt: now, deadline: now + SHADOW_DELAY, finishAt: 0, practiceDeadline: 0,
+        };
+        this.setGameEnd(false);
+        this.updatePaintingUI();
+    }
+
+    initPracticeMode({ name, cells }) {
+        const mode = this.modeLetter, me = this.me;
+        if (mode === "R") {
+            this.map = name;
+            this.participants = [me];
+            this.initRace(cells);
+            this.drawRace();
+        } else if (mode === "S") {
+            this.map = name;
+            const index = Math.max(this.maps.findIndex((one) => one.name === name), 0);
+            this.survival = { slot: Math.min(index, 8) };
+            this.patterns.current = this.survival.slot;
+            this.timer = new SurvivalTimer();
+            this.timer.reset();
+            this.showSurvivalTimer(true);
+        } else if (mode === "H") {
+            this.mapCells = cells ?? [];
+            const mask = new Uint8Array(200);
+            let total = 0;
+            for (let at = 0; at < 200; at++) {
+                if (this.mapCells[at]) { mask[at] = 1; total++; }
+            }
+            this.mask = mask;
+            Object.assign(me, { skips: 0, shadowDone: false, shadowTimeover: false,
+                                finishAt: 0, endPressedAt: 0 });
+            const now = performance.now();
+            this.painting = {
+                mask, total, inside: 0, outside: 0, ratio: 0, percent: 0, skips: 0,
+                finished: false, clearedSent: false, timeoverSent: false,
+                startedAt: now, deadline: Infinity, finishAt: 0,
+                practiceDeadline: now + SHADOW_PRACTICE_LIMIT,
+            };
+            this.setGameEnd(false);
+            this.updatePaintingUI();
+        } else this.mapCells = cells ?? [];
+    }
+
+    updatePainting() {
+        if (!this.painting || !this.me) return;
+        const stats = paintingStatsOfField(this.play?.field ?? this.me.field, this.painting.mask);
+        Object.assign(this.painting, {
+            inside: stats.inside, outside: stats.outside, ratio: stats.ratio,
+            percent: paintingPercent(stats.ratio),
+        });
+        this.me.ratio = stats.ratio;
+        this.updatePaintingUI();
+        if (this.painting.finished) {
+            this.setGameEnd(false);
+            return;
+        }
+        this.setGameEnd(paintingCanEnd(stats.ratio));
+        if (stats.total > 0 && stats.inside >= stats.total && !this.painting.clearedSent) {
+            this.painting.clearedSent = true;
+            if (this.practising) {
+                this.finish();
+                return;
+            }
+            if (this.play) {
+                this.report("Room_OrderTypeIAmClearTetris",
+                            iAmClearFields(this.seat, this.play.tally.lines, 1));
+            }
+        }
+    }
+
+    updatePaintingUI() {
+        const { screen } = this;
+        const count = this.painting?.skips ?? 0;
+        const skipDigits = [Math.floor(count / 100) % 10, Math.floor(count / 10) % 10, count % 10];
+        const showSkip = [count >= 100, count >= 10, true];
+        skipDigits.forEach((digit, at) => {
+            const name = `shadow_num${at + 1}`;
+            if (!screen.items[name]) return;
+            screen.show(name, showSkip[at]);
+            screen.tile(name, digit);
+        });
+        const percent = Math.max(0, Math.min(this.painting?.percent ?? 0, 100));
+        const percentDigits = [Math.floor(percent / 100) % 10, Math.floor(percent / 10) % 10, percent % 10];
+        const showPercent = [percent >= 100, percent >= 10, true];
+        percentDigits.forEach((digit, at) => {
+            const name = `shadow_num${at + 4}`;
+            if (!screen.items[name]) return;
+            screen.show(name, showPercent[at]);
+            screen.tile(name, digit);
+        });
+        const bar = screen.items.progressive_mahch;
+        if (bar) {
+            bar.element.style.overflow = "hidden";
+            bar.element.style.width = `${Math.round(percent / 100 * bar.size[0])}px`;
+        }
+    }
+
+    setGameEnd(on) {
+        const { screen } = this;
+        if (screen.items.group_btn_gameend) screen.show("group_btn_gameend", !!on);
+        if (screen.items.button_gameend) screen.enable("button_gameend", !!on);
+        if (screen.items.gameend_noti) screen.tile("gameend_noti", on ? 1 : 0);
+        const animation = screen.items.gameend_hsv_1?.animation;
+        if (animation) {
+            if (on) {
+                if (!animation.running) animation.play(0, 0);
+            } else animation.stop();
+        }
+    }
+
+    paintingEnd(byButton = false) {
+        const { painting, me } = this;
+        if (this.modeLetter !== "H" || !painting || !me) return;
+        if (painting.finished) return;
+        if (!paintingCanEnd(painting.ratio)) return;
+        if (this.practising) {
+            this.finish();
+            return;
+        }
+        if (this.frozen || me.state !== PLAYING || !this.play) return;
+        if (byButton) me.endPressedAt = this.time;
+        if (this.play.piece) {
+            this.play.piece = null;
+            this.play.spawn = 0;
+            this.play.over = true;
+        }
+        this.frozen = true;
+        this.keys.releaseAll();
+        painting.finished = true;
+        painting.finishAt = this.time;
+        me.endPressedAt = me.endPressedAt || this.time;
+        this.setGameEnd(false);
+        this.drawPiece();
+        this.report("RoomOrderTypeShadowEndTetris", shadowEndFields(this.seat));
+    }
+
+    skipPiece() {
+        if (this.modeLetter !== "H" || this.painting?.finished || this.frozen) return;
+        const play = this.play, me = this.me;
+        if (!play?.piece || !me) return;
+        const count = me.skips ?? 0;
+        if (count >= 999) return;
+        me.skips = count + 1;
+        if (this.painting) this.painting.skips = me.skips;
+        const animation = this.screen.items.hsv_skip?.animation;
+        if (animation && !animation.running) animation.play(0, 1);
+        if (!this.practising) {
+            this.report("RoomOrderTypeSetSkipCountTetris", skipCountFields(this.seat, me.skips));
+        }
+        play.piece = null;
+        play.spawn = 0;
+        play.fresh = true;
+        this.updatePaintingUI();
+        play.next();
+        this.drawPiece();
+        this.drawNext();
+    }
+
+    setSkipCount(seat, count) {
+        if (this.modeLetter !== "H") return;
+        const member = this.members[seat];
+        if (!member) return;
+        member.skips = count;
+        if (seat === this.seat) {
+            if (this.painting) this.painting.skips = count;
+            this.me.skips = count;
+            this.updatePaintingUI();
+        }
+    }
+
+    shadowEnd(seat) {
+        if (this.modeLetter !== "H" || !this.inGame) return;
+        const member = this.members[seat];
+        if (!member) return;
+        member.shadowDone = true;
+        member.finishAt = this.time;
+        if (member === this.me) {
+            if (this.painting) {
+                this.painting.finished = true;
+                this.painting.finishAt = this.time;
+            }
+            this.setGameEnd(false);
+        }
+    }
+
+    shadowTimeoverCommand() {
+        const painting = this.painting;
+        if (!painting) return;
+        if (this.isHost && !painting.timeoverSent) {
+            for (const member of this.participants ?? []) {
+                if (member.state === PLAYING && !member.shadowDone) member.shadowTimeover = true;
+            }
+            painting.timeoverSent = true;
+            this.send("RoomOrderTypeShadowTimeoverTetris");
+        } else if (this.painting && this.me?.shadowTimeover && this.me.state === PLAYING && this.play) {
+            this.finish({ out: 1 });
+        }
+    }
+
+    tickShadow(now) {
+        const { painting, me } = this;
+        if (!painting || !me) return;
+        if (this.practising) {
+            if (painting.practiceDeadline && now >= painting.practiceDeadline) this.finish();
+            return;
+        }
+        if (!this.inGame) return;
+        if (now < painting.deadline) return;
+        const playing = (this.participants ?? []).filter((one) => one.state === PLAYING);
+        const allDone = playing.length > 0 && playing.every((one) => one.shadowDone || one.shadowTimeover);
+        const timeout = now - painting.deadline >= SHADOW_TIME_LIMIT;
+        if (timeout || allDone) this.shadowTimeoverCommand();
+        else if (painting.timeoverSent && me.shadowTimeover && me.state === PLAYING && this.play) {
+            this.finish({ out: 1 });
+        }
+    }
+
+    shadowTimeover() {
+        if (this.modeLetter !== "H" || !this.inGame) return;
+        const { me } = this;
+        if (me && me.state === PLAYING) me.shadowTimeover = true;
+        sound("lineattacked");
+    }
+
+    /** The player's own game is over; the others hear how it was. */
+    finish({ out = 1 } = {}) {
+        if (!this.play) return;
+        const mode = this.modeLetter, me = this.me;
+        const { lines, sent: attacks, tetrises, spins, combo } = this.play.tally;
+        const seconds = Math.max(this.time, 1);
+        const minutes = seconds / 60000;
+        let time = Math.round(this.time);
+        const figures = {
+            out, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
+            cleared: lines, time, speed: lines / minutes, attack_speed: attacks / minutes,
+            percent: 0, skips: 0,
+        };
+        if (mode === "R" && this.race && me) {
+            const total = this.race.total ?? me.raceGoal ?? 0;
+            const cleared = Math.max(0, total - (me.remaining ?? total));
+            time = me.raceFinished || me.finishAt ? Math.round(me.finishAt || this.time)
+                : Math.round(this.time);
+            Object.assign(figures, {
+                out, cleared, time, attack_lines: total,
+                speed: lines > 0 ? lines * 60000 / Math.max(time, 1) : 0, attack_speed: 0,
+                percent: 0, skips: 0,
+            });
+        } else if (mode === "S") {
+            Object.assign(figures, {
+                out, cleared: lines, attack_lines: attacks, time: Math.round(this.time),
+                speed: lines / minutes, attack_speed: attacks / minutes, percent: 0, skips: 0,
+            });
+        } else if (mode === "H" && this.painting && me) {
+            const stats = paintingStatsOfField(this.play?.field ?? me.field, this.painting.mask);
+            const ratio = Math.max(stats.ratio, 0);
+            if (me.shadowDone && me.finishAt) time = Math.round(me.finishAt);
+            else if (me.endPressedAt) time = Math.round(me.endPressedAt);
+            else time = Math.round(this.time);
+            Object.assign(figures, {
+                out: 1, cleared: lines, time, attack_lines: attacks,
+                percent: ratio, skips: me.skips ?? 0,
+                speed: lines / minutes, attack_speed: attacks / minutes,
+            });
+        }
+        this.stopPlay();
+        this.frozen = false;
+        this.report("Room_OrderTypeIWillDieTetris", figures);
         if (!this.practising) return;
         this.practising = false;
         this.say(PRACTICE_OVER);
         if (this.inGame) this.me.board.draw(this.me.field);
         else this.clear(this.me);
+        if (this.modeLetter === "H") { this.setGameEnd(false); this.painting = null; }
+        if (this.modeLetter === "S") { this.timer = null; this.showSurvivalTimer(false); }
+        if (this.modeLetter === "R") this.race = null;
         this.wait();
         playMusic(MUSIC.waiting);
     }
 
     stopPlay() {
         this.play = null;
+        this.frozen = false;
         this.keys.releaseAll();
         ticks.postMessage(false);
-        this.screen.items.hsv_start.animation.stop();
+        this.screen.items.hsv_start?.animation.stop();
+        this.screen.items.hsv_skip?.animation.stop();
         this.drawPiece();
         this.me?.board.warn(false);
         warn(false);
+        if (this.modeLetter === "S") this.showSurvivalTimer(false);
+        if (this.modeLetter === "H") this.setGameEnd(false);
     }
 
     isOut(member, figures) {
@@ -805,7 +1618,11 @@ export class Room {
         }
         if (!playing.length && this.isHost && this.participants.every((one) => one.team)) {
             const lines = this.participants.reduce((sum, one) => sum + (one.figures?.lines ?? 0), 0);
-            if (lines <= this.participants.length) this.send("Room_OrderTypeAbnormalEndTetris");
+            const raced = this.modeLetter === "R"
+                && this.participants.some((one) => one.figures?.cleared);
+            if (lines <= this.participants.length && !raced) {
+                this.send("Room_OrderTypeAbnormalEndTetris");
+            }
         }
         if (me?.state !== PLAYING || !this.play) return;
         if (playing.some((one) => one !== me && !(one.team && one.team === me.team))) return;
@@ -849,17 +1666,33 @@ export class Room {
         const show = (name, number, length, first = 1) => {
             const value = String(Math.min(Math.trunc(number), 10 ** length - 1)).padStart(length, "0");
             for (let at = 0; at < length; at++) {
-                this.screen.tile("my_result_" + name + (first + at), Number(value[at]));
+                const item = "my_result_" + name + (first + at);
+                if (item in this.screen.items) this.screen.tile(item, Number(value[at]));
             }
         };
+        if (this.modeLetter === "H") {
+            const { screen } = this;
+            if (screen.items.my_result_text_succ) {
+                screen.text("my_result_text_succ", ((figures.percent ?? 0) * 100).toFixed(1));
+            }
+            if (screen.items.my_result_text_time) {
+                const seconds = Math.floor(Math.max(0, figures.time ?? 0) / 1000);
+                const minutes = Math.floor(seconds / 60) % 60, rest = seconds % 60;
+                screen.text("my_result_text_time",
+                    `${String(0).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`);
+            }
+            if (screen.items.my_result_text_skip) {
+                screen.text("my_result_text_skip", String(figures.skips ?? 0));
+            }
+        }
         show("speed_", figures.speed * 100, 5, 0);
         show("attackspeed_", figures.attack_speed * 100, 5, 0);
         show("tetris_", figures.tetrises, 3);
         show("combo_", figures.max_combo, 2);
         show("tspin_", figures.tspins, 3);
         show("level", Math.abs(change), 3);
-        this.screen.show("my_result_+", change >= 0);
-        this.screen.show("my_result_-", change < 0);
+        if (this.screen.items["my_result_+"]) this.screen.show("my_result_+", change >= 0);
+        if (this.screen.items["my_result_-"]) this.screen.show("my_result_-", change < 0);
     }
 
     showResult(reports) {

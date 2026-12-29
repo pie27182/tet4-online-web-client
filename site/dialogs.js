@@ -159,7 +159,7 @@ const MODES = { ch_RoomCreate_Radio_Item: "Y", ch_RoomCreate_Radio_NoItem: "N",
                 ch_RoomCreate_Radio_Shadow: "H" };
 
 /** The modes that this client can play so far; it stays out of the rooms of the others. */
-export const PLAYABLE = "N";
+export const PLAYABLE = "NRSH";
 
 const OTHER = { single: "team", team: "single", plain: "map", map: "plain" };
 const QUICK_JOIN = {

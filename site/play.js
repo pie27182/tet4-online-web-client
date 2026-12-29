@@ -3,17 +3,18 @@
 //   const play = new Play(field, { seconds, level, landed, ... });
 //   play.begin(); play.act("left"); play.update(milliseconds since the last time);
 
-import { Piece, fallTime, kindOf } from "./rules.js";
+import { HIDDEN, Piece, fallTime, kindOf } from "./rules.js";
 
 const [LOCK_TIME, MOST_DELAYS, SPAWN_DELAY] = [500, 15, 200];     // Tet4 0x4c0750
 export const NEXT = 6;
 
 export class Play {
     /** `events` has a function for each thing that happens: next, moved, held, landed, stuck. */
-    constructor(field, events, holds = 5) {
+    constructor(field, events, holds = 5, { types = 7 } = {}) {
         this.field = field;
         this.events = events;
         this.holds = { used: 0, most: holds };
+        this.types = types;                     // 7, or 11 in Painting
         this.level = 0;
         this.bag = [];
         this.queue = Array.from({ length: NEXT }, () => this.draw());
@@ -24,9 +25,9 @@ export class Play {
         this.tally = { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 };
     }
 
-    /** All seven, in any order, then all seven again. */
+    /** All seven (or eleven), in any order, then all of them again. */
     draw() {
-        if (!this.bag.length) this.bag = [0, 1, 2, 3, 4, 5, 6];
+        if (!this.bag.length) this.bag = Array.from({ length: this.types }, (_, at) => at);
         return this.bag.splice(Math.floor(Math.random() * this.bag.length), 1)[0];
     }
 
@@ -199,13 +200,21 @@ export class Play {
     /** Garbage from below; the piece is pushed up if it is in its way. */
     rise(count, hole) {
         for (let line = 0; line < count; line++) {
-            if (!this.field.rise(hole)) return this.stop();
-            if (this.piece && !this.field.fits(this.piece)) {
-                this.piece.top--;
-                if (!this.field.fits(this.piece)) return this.stop();
-            }
+            if (!this.riseRow(Array.from({ length: 10 }, (_, column) => column === hole ? 0 : 15))) return;
         }
         if (this.piece) this.events.moved();
+    }
+
+    /** One row from below, as CTetMatrix_Survival::vf08 adds its pattern lines. */
+    riseRow(row) {
+        if (!this.field.riseRow(row)) return this.stop();
+        if (this.piece) {
+            while (!this.field.fits(this.piece)) {
+                if (this.piece.top <= -HIDDEN) return this.stop();
+                this.piece.top--;
+            }
+        }
+        return true;
     }
 
     stop() {
