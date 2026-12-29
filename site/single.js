@@ -73,6 +73,9 @@ export class Single extends Room {
             Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
             screen.element.append(element);
         }
+        this.digits = document.createElement("span");
+        this.digits.className = "digits d36";
+        this.numbers.score.append(this.digits);
         this.slider = Object.assign(document.createElement("input"),
                                     { type: "range", min: 1, max: 15, value: 1, className: "sg-speed" });
         this.slider.oninput = () => { this.speed = Number(this.slider.value); this.drawNumbers(); };
@@ -294,7 +297,7 @@ export class Single extends Room {
     drawScore() {
         const { numbers, mode } = this;
         const text = mode === FORTY ? clock((this.time ?? 0) / 10) : String(this.score ?? 0);
-        if (numbers.score.textContent !== text) numbers.score.textContent = text;
+        if (this.digits.textContent !== text) this.digits.dataset.words = this.digits.textContent = text;
     }
 
     /** Ultra counts down. */

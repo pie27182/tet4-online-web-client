@@ -1,14 +1,47 @@
-/* tet_number_only: letters of a strip */
-/* tet_number_only_me: letters of a strip */
-/* tet_numberline: letters of a strip */
-/* tet_numberlevel: letters of a strip */
-/* tet_number_time: letters of a strip */
-/* tet_number_time_2: letters of a strip */
-/* hold_01num: letters of a strip */
-/* happyc_num01: letters of a strip */
-/* happyc_num02: letters of a strip */
-/* happycube_countnum: letters of a strip */
-/* iconnumber: letters of a strip */
-/* ending_number: letters of a strip */
-/* ending_number_mi: letters of a strip */
-/* ending_number_plus: letters of a strip */
+/* Changing numbers: a strip with a digit in each part, as text in the page's letters, once, twice or three times
+   as large, which keeps them sharp; they are made bold by a second layer beside the first. Measured in the original: --ink their colour, --shade it from top to bottom,
+   --edge the outline, --fall the shadow below. */
+#game :is(.drawn, .sg-score) .digits {
+    --bold: 0px; width: 100%; text-align: center; color: var(--ink); contain: layout style;
+    text-shadow: -1px 0 var(--edge), 0 1px var(--edge), 0 -1px var(--edge), calc(var(--bold) + 1px) 0 var(--edge),
+        var(--bold) 1px var(--edge), var(--bold) -1px var(--edge), 0 2px var(--fall, #0000), var(--bold) 2px var(--fall, #0000);
+}
+#game :is(.drawn, .sg-score) .digits::before, #game :is(.drawn, .sg-score) .digits::after {
+    content: attr(data-words); position: absolute; inset: 0; background: var(--shade, linear-gradient(var(--ink), var(--ink)));
+    -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+}
+#game :is(.drawn, .sg-score) .digits::after { translate: var(--bold); }
+#game .drawn .from-left { text-align: left; }
+#game :is(.drawn, .sg-score) .d12 { font: 12px/1 Mona; --bold: 1px; }
+#game :is(.drawn, .sg-score) .d24 { font: 24px/1 Mona; --bold: 2px; }
+#game :is(.drawn, .sg-score) .d36 { font: 36px/1 Mona; --bold: 3px; }
+.iconnumber { --ink: #84f6fd; --shade: linear-gradient(#b6e0e9 1.5px, #75ffff 2.3px, #69f6fe 3.1px, #7af7fe 5.5px, #8df8ff 7.9px, #97f9ff 9.5px); --edge: #296c99a3; }
+.ending_number { --ink: #fcfcfc; --shade: linear-gradient(#ffffff 1.5px, #ffffff 3.5px, #ffffff 5.5px, #ffffff 7.5px, #ffffff 8.8px, #dcdcdc 9.5px); --edge: #8e8e8e6a; }
+.endingl_gagenumminus { --ink: #3fc5eb; --shade: linear-gradient(#76cde3 2.5px, #57cfef 7px, #35c3ec 11.6px, #1dbbe9 16.1px, #1abae9 19.5px); --edge: #0d2931ef; --fall: #0d293192; }
+.endingl_gagenumplus { --ink: #fbbd37; --shade: linear-gradient(#dcb96a 2.5px, #fed16d 3.6px, #fdc447 7px, #fdb822 11.6px, #fdb720 16.1px, #fdb720 19.5px); --edge: #2d220bec; --fall: #2d220b90; }
+.event_num { --ink: #653a3c; }
+.happyc_num01 { --ink: #38dcff; --edge: #1d738564; }
+.happyc_num02 { --ink: #ffd033; --shade: linear-gradient(#ffc948 2.5px, #ffb501 3.6px, #ffc419 7px, #ffd436 11.6px, #ffde49 16.1px, #ffe454 19.5px); --edge: #a0801b7a; }
+.happycube_countnum { --ink: #fafbfb; --shade: linear-gradient(#ffffff 1.5px, #ffffff 3.5px, #ffffff 5.5px, #ffffff 7.5px, #ffffff 8.8px, #caccd0 9.5px); --edge: #5d646ee9; }
+.hold_01num { --ink: #f6f7f9; --shade: linear-gradient(#dde2e6 2.5px, #ffffff 3.6px, #ffffff 6.7px, #ffffff 11px, #ffffff 15.3px, #ffffff 18.4px, #97a5b4 19.5px); --edge: #2e4a6887; }
+.pansoono_gage_back_num { --ink: #f4ba4d; --shade: linear-gradient(#fff4d2 2.5px, #ff8518 3.8px, #fd8f1c 6.4px, #f9b93f 11.7px, #f5dd62 15.6px, #f3f276 18.2px, #a9ad74 19.5px); --edge: #564158c7; }
+.pansoono_popback_num { --ink: #84c0f3; --edge: #4666826b; }
+.pansoono_popback_numl { --ink: #f5db92; --shade: linear-gradient(#c6cacc 2.5px, #feca5a 3.6px, #fed168 6.7px, #ffe292 11px, #ffefb3 15.3px, #fff7c7 18.4px, #a6a88e 19.5px); --edge: #313932be; }
+.sha_number { --ink: #eaeaea; --shade: linear-gradient(#ffffff 2.5px, #dad8d8 6.7px, #e3e2e2 11px, #f1f1f1 15.3px, #fdfdfd 19.5px); --edge: #9b979783; }
+.tet_number_time_2 { --ink: #ff2b8a; --edge: #611d1be6; }
+.speed_number { --ink: #f9f346; --shade: linear-gradient(#b2ae34 2.5px, #fff948 3.7px, #fff948 6.1px, #fff948 11px, #fff948 15.9px, #f5ef46 19.5px); --edge: #333312ed; }
+.tet_number_time { --ink: #f5f5f7; --shade: linear-gradient(#c0c7da 2.5px, #f9f9f9 3.6px, #f9f9f9 7px, #f9f9f9 11.6px, #f9f9f9 16.1px, #f9f9f9 19.5px); --edge: #435993e7; --fall: #43599388; }
+.tet_numberlevel { --ink: #c6ed2e; --shade: linear-gradient(#6a868b 2.5px, #e2ffc8 3.3px, #bee716 4.2px, #bfe916 6.7px, #c7ef18 11px, #d0f82a 15.3px, #d8fe39 19.5px); --edge: #26444bea; }
+.tet_numberline { --ink: #f8d63d; --shade: linear-gradient(#7d85be 2.5px, #ffffff 3.3px, #ffc85f 4.2px, #ffba23 5.1px, #ffbd23 6.7px, #fed023 11px, #fde92d 15.3px, #fdfd3b 19.5px); --edge: #3f4272ee; }
+.score_mylistnumber { --ink: #ccddfa; --shade: linear-gradient(#91aad7 1.5px, #c6dbff 2.2px, #cadeff 3.7px, #d2e3ff 5.9px, #c0cfeb 8px, #e1ecff 8.8px, #eff5ff 9.5px); --edge: #2e4b89ef; }
+.sg_endingpop_num01 { --ink: #fafab5; --shade: linear-gradient(#c8c288 1.5px, #feffb9 2.2px, #feffb9 3.7px, #feffb9 5.9px, #feffb9 8px, #feffb9 9.5px); --edge: #564521e9; }
+.sg_endingpop_num02 { --ink: #f6f7f9; --shade: linear-gradient(#dde2e6 2.5px, #ffffff 3.6px, #ffffff 6.7px, #ffffff 11px, #ffffff 15.3px, #ffffff 18.4px, #97a5b4 19.5px); --edge: #2e4a6887; }
+.sg_mylistnumber { --ink: #fcfcfc; --shade: linear-gradient(#ffffff 1.5px, #ffffff 3.5px, #ffffff 5.5px, #ffffff 7.5px, #ffffff 8.8px, #dcdcdc 9.5px); --edge: #8e8e8e6a; }
+.sg_number_time_02 { --ink: #f4d678; --shade: linear-gradient(#c4cbde 2.5px, #fbc36b 3.6px, #fac76b 7px, #f9d36b 11.6px, #f7e878 16.1px, #f6fb86 19.5px); --edge: #49587fec; --fall: #49587f8a; }
+.sg_scorenumber, .sg-score { --ink: #d9e061; --shade: linear-gradient(#b8c1ab 3.5px, #d2db31 4.4px, #d1db31 9.8px, #d8e155 16.9px, #e2e87c 23.2px, #fafbce 28.6px, #bac1ba 29.5px); --edge: #2b3f5bec; --fall: #2b3f5b8d; }
+.sg_ul_num { --ink: #f6f7f9; --shade: linear-gradient(#dde2e6 2.5px, #ffffff 3.6px, #ffffff 6.7px, #ffffff 11px, #ffffff 15.3px, #ffffff 18.4px, #97a5b4 19.5px); --edge: #2e4a6887; }
+.tet_number_only { --ink: #ffffff; --edge: #7c7c7c7a; --fall: #7c7c7c4d; }
+.tet_number_only_me { --ink: #ffffff; --edge: #7c7c7c7a; --fall: #7c7c7c4d; }
+.endingl_num01 { --ink: #56dcf1; --shade: linear-gradient(#4febfc 3.5px, #4be7fa 10px, #9dfaff 16.5px, #41d1e4 23px, #40d8f1 29.5px); --edge: #103a45a4; }
+.plus_num { --ink: #91d653; --shade: linear-gradient(#bee463 1.5px, #a4de56 4.2px, #78cf49 6.8px, #6bc74b 9.5px); --fall: #84cf535f; }
+.hold_02 { --ink: #44aaf6; --shade: linear-gradient(#4789f5 2.5px, #43c2fc 6.1px, #43a5f5 11px, #43bff5 15.9px, #4789f5 19.5px); --edge: #2b64a69a; }

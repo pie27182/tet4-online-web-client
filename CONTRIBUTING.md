@@ -20,6 +20,10 @@ This client loads that same file, so there is no second list to keep.
 ## How the code is written
 
 - Plain JavaScript modules that a browser runs as they are. No packages, no framework, no build step.
+- What one sees is ordinary HTML: words and numbers are text, buttons are `<button>`, looks are CSS. All of it can be
+  changed in the browser's inspector. Only the fields with falling blocks are canvases, for speed.
+- Nothing is drawn while nothing changes, and a key reaches the field in the same frame. Measure with the processor
+  slowed down six times: a game has to stay at 60 frames a second.
 - One file, one subject. Short functions with names that say what they do.
 - Comments say why, or what one cannot see in the code. Numbers from the original have names.
 - Screens are elements of the page; only fields and animations are drawn on canvases, and only when

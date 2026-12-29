@@ -142,3 +142,4 @@
 .maplist_shadow > :is(.r3-map, .r3-mapa, .r3-mapb) { color: #fff69a; margin-top: 0; }
 .drawn > .r3-lv { width: 64px; text-align: center; color: #ffffff; }
 .drawn > .r3-lv.r3-josa { width: 14px; color: #d8a0ff; }
+#game [data-name^="combo_"] { translate: 14px; }        /* the middle of its column; the original is beside it */
