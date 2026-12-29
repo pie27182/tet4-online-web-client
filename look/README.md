@@ -72,6 +72,20 @@ layers of the example or of another picture unless the numbers say that they are
 
 zoom.py takes file names of the game: a name in your list may have had capitals or blanks; small letters are fine.
 
+## Compare complete screens
+
+Capture both clients as PNGs at the same size, with the pointer out of the way. Crop the Wine window
+border in advance. Use the same language, mode, map, open tab and button state on both clients.
+
+    python3 look/screen-diff.py wine.png chromium.png look/work/lobby
+
+The mask shows white where any RGB channel differs by more than 24 out of 255. Black means the
+difference is at or below that threshold. The RGB image shows the absolute difference in each channel,
+brightened four times. The command also prints the percentage of differing pixels and the mean
+difference in each channel. Use `--threshold 0` for any pixel change or
+`--crop LEFT TOP RIGHT BOTTOM` for a region without live text or animation. Record any differences in
+screen state before interpreting the numbers. Keep the captures and their comparisons outside Git.
+
 ## How to work
 
 1. `measure.py` for the normal state and look at the picture enlarged. Find the layers the artist used: outer shadow or rim, border,
@@ -113,6 +127,6 @@ one at a time, and do not go below what "good" asks. At most about 5 rounds a pi
 Draw what holds text or is on the screen all the time. Medals, figures, logos, item pictures, banners and effects stay pictures on purpose.
 `node look/sheet.mjs OUT.png NAME/PART ...` shows originals above drawings.
 
-- The shop and Single Mode, when they are written.
+- Remaining controls in the shop and Single Mode.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.
 - English words: `site/english.js`. `site/language.js` finds their places by itself; if one does not fit, choose a shorter word.

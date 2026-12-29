@@ -13,40 +13,24 @@ Remaining work includes the less common dialogs, results, shop and animated text
 
 ## 1. Loose ends of rooms and the ordinary game
 
-- **A new grade:** the level-up picture over the result board, sound `TE_BG_RatingLevelUp`; `TE_BG_lose2`
-  for a lower one. The bonus digits and the bar of the board are empty, too.
-- **Happy Cube:** with a new bag, by chance, the O of that bag is the cube; two lines at once with it →
-  `Room_GaeaGameValueSvcKorToS` "HappyCubeEvent".
-- **Music:** find when the game sets the one-shot override at GameInfo + 0x214
-  for track six. The ordinary draw has 19 slots.
+- **Results:** compare the bonus digits, the rating bar and the timing of the results screen.
 - **Maps and tips:** the no-item maps all have level 0. Check the level display in other modes
   and when the tips change by themselves.
 
 ## 2. Games with items (아이템전)
 
-- All rules, numbers and messages are in [ITEMS.md](ITEMS.md).
-- Pieces 7–10 (a single block, a domino, a corner, three in a line) come only with items; their tables
-  belong into `PIECES` in `rules.js`.
-- The pictures are converted: `itemmode/*.hsv` in `room.pack`, sounds `TE_SE_item_*`.
-- When it works: add `Y` to `PLAYABLE` in `dialogs.js`.
+- Use [ITEMS.md](ITEMS.md) to compare the timing, targeting and stacked effects in a mixed room.
 
 ## 3. Race, survival, painting
 
-- Their screens are in `room.pack` (`race`, `survival`, `painting`), their maps in `lobby.pack`.
-- Race (R): `GageInfo` tells how far a player is, `MapUpdate` the next map, `IAmClear` the end.
-- Survival (S): the host sends the map with its cells (`Room_OrderTypeMapSetTetris`) before the
-  others; own `LineUp` messages count, too.
-- Painting (H): `RoomOrderTypeSetSkipCount`, `ShadowEnd`, `ShadowTimeover`.
-- The rules of the three: not read yet. Look for the classes `CTetMainBody_Race`, `_Survival`,
-  `_Shadow`.
+- Compare map changes and finish order in Race, the host's starting field and LineUp in Survival,
+  and skip counts, timeout and the result in Painting. Use one desktop and one browser player.
 
 ## 4. The lobby
 
-- Changing the arena, the profile (내정보), the nickname, missions, emblems and titles.
-- Friends, whispers and blocking: a line to the account port, `/10455`, with
-  `{"op": "friends", "name": ..., "ticket": ...}`; see `tools/friends.py` of tet4-server.
-- Invitations: `Channel_InviteGameToMemberToS` and its answers, 15 seconds; menus on a player's name.
-- The line of an operator's notice runs 1 pixel every 16 ms.
+- Changing the arena from the lobby.
+- Check requests, whispers, blocking and invitations with two accounts, including an expired invite.
+- Compare the operator's notice, which moves 1 pixel every 16 ms in the desktop client.
 
 ## 5. Shop and My Items
 
