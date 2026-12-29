@@ -8,7 +8,7 @@
 
 import { Animation } from "./animation.js";
 import { ScrollBar, SlideBar, TextWindow, setFont } from "./controls.js";
-import { draw, drawing, show } from "./draw.js";
+import { applyPicture, paintPart } from "./draw.js";
 import { write } from "./language.js";
 
 /** What convert.py has put into a file: the screens, animations and pictures. */
@@ -90,13 +90,10 @@ export class Screen {
 
     /** Which of its picture's parts an object shows. */
     tile(name, index) {
-        const { element, size, split = [1, 1] } = this.items[name];
-        if (Number(element.dataset.part) === Math.floor(index)) return;
-        element.dataset.part = Math.floor(index);
-        element.style.setProperty("--part", Math.floor(index));
-        if (element.classList.contains("drawn")) show(element, Math.floor(index));
-        else element.style.backgroundPosition =
-            `${-size[0] * (index % split[0])}px ${-size[1] * Math.floor(index / split[0])}px`;
+        const item = this.items[name], { element } = item;
+        const part = Math.floor(index);
+        if (Number(element.dataset.part) === part) return;
+        paintPart(element, item, part);
     }
 
     click(name, action) {
@@ -143,10 +140,7 @@ const ELEMENTS = { Edit: "input", Button: "button", Radio: "button", CheckBox: "
                    CheckButton: "button" };
 
 function picture(item, element) {
-    if (drawing(item.picture)) draw(this.pack, item.picture, element);
-    else if (item.picture in this.pack.files) {
-        element.style.backgroundImage = `url(${this.pack.address(item.picture)})`;
-    }
+    if (item.picture in this.pack.files) applyPicture(this.pack, item.picture, element, item);
     this.tile(item.name, item.split?.[2] ?? 0);
 }
 
@@ -154,11 +148,8 @@ function picture(item, element) {
 const strip = (count) => function (item, element) {
     if (!(item.picture in this.pack.files)) return;
     const [, , width, height] = this.pack.files[item.picture];
-    element.style.setProperty("--width", `${width / count}px`);
-    if (drawing(item.picture)) return draw(this.pack, item.picture, element);
-    element.style.setProperty("--picture", `url(${this.pack.address(item.picture)})`);
-    element.style.setProperty("--height", `${height}px`);
-    element.classList.add("press");
+    applyPicture(this.pack, item.picture, element, item,
+        { width: width / count, height });
 };
 
 function text(item, element) {

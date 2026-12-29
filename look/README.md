@@ -1,8 +1,9 @@
 # Drawing the interface in the browser
 
-CSS draws the surfaces and controls. The game files supply layout coordinates, item artwork
-and the starting point for the text. Keep the labels selectable and the controls usable with a
-keyboard when changing the theme.
+CSS can redraw a picture as native HTML and controls for the English interface. In Korean the
+client shows the original bitmap directly: this is pixel-identical to the desktop game and avoids
+CSS/SVG paint work on weak PCs. Dynamic text, boards, inputs and lists stay native HTML/Canvas in
+both languages.
 
 ## The parts
 
@@ -12,7 +13,7 @@ keyboard when changing the theme.
 | `site/look/lobby.svg` | the lobby's backdrop: gradient, mosaic, slanted lines, curves, panels, shadows |
 | `site/words.js` | every drawn picture, with what is written on it: `[words, x, y, class]`. No entry: shown as a picture |
 | `site/draw.js` | gives an element the class and the words |
-| `convert.py` | leaves drawn pictures out of the packs, unless a rule shows a piece of one with `var(--picture)` |
+| `convert.py` | packs every original bitmap (used directly in Korean and by CSS `var(--picture)` in English) |
 
 ## Set up, once
 

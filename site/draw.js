@@ -1,29 +1,105 @@
-// Buttons, panels and windows that the page draws itself, in place of the original's pictures: how one
-// looks is in look/, by the picture's name, and what is written on it is in words.js.
+// Pictures that the original draws as one bitmap, and the browser may draw again from HTML and
+// CSS in English so their captions can be translated. In the original language the exact bitmap
+// is used: it is faster, scales identically and keeps every bevel, gloss and baked caption.
 //
-// A picture that has no entry in words.js is shown as it is. look/README.md says how to draw one.
+// A picture with no entry in words.js is always shown as it is. look/README.md describes how the
+// HTML and CSS version is made and compared.
 
 import { layOut } from "./language.js";
+import { options } from "./options.js";
 import { WORDS } from "./words.js";
 
-/** The name under which a picture is drawn, if it is: that of its file, or FOLDER-FILE if two have one name. */
+/** The name under which a picture may be drawn as HTML, if it is in words.js. */
 export function drawing(picture) {
-    const [folder, name] = picture?.replaceAll(" ", "").match(/([^/]*)\/([^/]*)\.\w+$/)?.slice(1) ?? [];
+    const [folder, name] = picture?.replaceAll(" ", "").match(/([^/\n]*)\/([^/\n]*)\.\w+$/)?.slice(1) ?? [];
     return [`${folder}-${name}`, name].find((known) => known in WORDS);
 }
 
-/** Gives an element the look of a picture, with the words as text that can be selected. */
-export function draw(pack, picture, element) {
-    const name = drawing(picture), [from, to] = pack.files[picture] ?? [0, 0];
-    element.classList.add("drawn", name);
-    // Of some pictures a piece is shown as it is: a logo, a figure. The others have no bytes.
-    if (to > from) element.style.setProperty("--picture", `url(${pack.address(picture)})`);
-    element.relabel = () => label(element, name);
-    element.relabel();
+/** Gives an element its picture and words, choosing native bitmap or translatable HTML by language. */
+export function applyPicture(pack, picture, element, item = {}, strip = null) {
+    element.picturePack = pack;
+    element.pictureSource = picture;
+    element.pictureItem = item;
+    element.pictureStrip = strip;
+    element.relabel = () => paintPicture(element);
+    paintPicture(element);
+}
+
+/** Keeps the current part, state and label in step when the picture changes its form. */
+function paintPicture(element) {
+    const { picturePack: pack, pictureSource: picture, pictureItem: item, pictureStrip: strip } = element;
+    const name = drawing(picture), known = !!(name && options.english);
+    const [from, to] = pack.files[picture] ?? [0, 0], hasBytes = to > from;
+
+    for (const span of element.querySelectorAll(":scope > .word")) span.remove();
+    if (element.pictureClassName) element.classList.remove(element.pictureClassName);
+    element.pictureClassName = name;
+
+    if (known || !hasBytes) {
+        // The translatable HTML and CSS version, or the old fallback when a pack has no bitmap.
+        element.classList.remove("press", "original-picture");
+        for (const prop of ["background-image", "background-position", "background-repeat", "background-size"]) {
+            element.style.removeProperty(prop);
+        }
+        element.style.removeProperty("--height");
+        element.style.removeProperty("--row");
+        if (name) {
+            element.classList.add("drawn", name);
+            if (strip) element.style.setProperty("--width", `${strip.width}px`);
+            else element.style.removeProperty("--width");
+            if (hasBytes) element.style.setProperty("--picture", `url(${pack.address(picture)})`);
+            label(element, name);
+        }
+        return;
+    }
+
+    // The original bitmap: normal tiles use the picture directly; button strips use the same
+    // four/eight-state background positioning as the desktop client.
+    element.classList.remove("drawn");
+    if (element.pictureClassName) element.classList.remove(element.pictureClassName);
+    if (strip) {
+        element.classList.add("press", "original-picture");
+        element.style.removeProperty("background-image");
+        element.style.removeProperty("background-position");
+        element.style.removeProperty("background-repeat");
+        element.style.removeProperty("background-size");
+        element.style.setProperty("--picture", `url(${pack.address(picture)})`);
+        element.style.setProperty("--width", `${strip.width}px`);
+        element.style.setProperty("--height", `${strip.height}px`);
+        if (strip.row !== undefined) element.style.setProperty("--row", strip.row);
+        return;
+    }
+    element.classList.remove("press");
+    element.classList.add("original-picture");
+    element.style.setProperty("--picture", `url(${pack.address(picture)})`);
+    element.style.removeProperty("--width");
+    element.style.removeProperty("--height");
+    const part = Number(element.dataset.part ?? item.split?.[2] ?? 0);
+    paintPart(element, item, part);
+}
+
+/** Which part of a split picture or text strip is shown. */
+export function paintPart(element, item, index) {
+    const part = Math.floor(index);
+    element.dataset.part = part;
+    element.style.setProperty("--part", part);
+    if (element.classList.contains("drawn")) {
+        show(element, part);
+        return;
+    }
+    if (element.classList.contains("press") || !element.pictureSource) return;
+    const { size = [0, 0], split = [1, 1] } = item;
+    element.style.backgroundImage = `url(${element.picturePack.address(element.pictureSource)})`;
+    element.style.backgroundRepeat = "no-repeat";
+    element.style.backgroundPosition = `${-size[0] * (part % split[0])}px ${-size[1] * Math.floor(part / split[0])}px`;
+}
+
+/** Draws a plain picture element in the current language. Kept for callers outside Screen. */
+export function draw(pack, picture, element, item = {}, strip = null) {
+    applyPicture(pack, picture, element, item, strip);
 }
 
 function label(element, name) {
-    for (const span of element.querySelectorAll(":scope > .word")) span.remove();
     element.prepend(...layOut(name, WORDS[name], parseInt(element.style.width) || 0).map(([words, x, y, kind = "", ...piece]) => {
         const span = document.createElement("span");
         span.className = `word ${kind}`;

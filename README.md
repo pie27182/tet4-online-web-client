@@ -31,9 +31,10 @@ For a public link like `https://play.example.org`, see [Deploy on port 443](DEPL
 The following steps run a local copy. Check `python3 -m tet4server --help` in the server
 folder for `--web`. If it is missing, use the [server revision with browser support](DEPLOY.md#server).
 
-The browser draws the main frames and controls with CSS, SVG and live text. The layouts,
-illustrations, sounds and game data still require a local copy of the desktop client and Python 3.10
-or later.
+The layout, sounds and game data come from a local copy of the desktop client and Python 3.10 or
+later. In Korean the exact original bitmaps are shown for static artwork and controls (pixel-for-pixel
+and fastest); dynamic text, fields, inputs and lists remain native HTML/Canvas. In English, captioned
+pictures are redrawn as HTML/CSS with live text so they can be translated.
 
 Convert locally and deploy only `site/`. The converter leaves the original game intact, keeps its
 original artwork, and omits obsolete service notices. Replace old deployments with a fresh

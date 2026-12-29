@@ -8,8 +8,10 @@ It goes into site/game. Needs Pillow (python3-pil).
 A .pack file is a u32, the length of the compressed JSON that comes next, and pictures or sounds
 one after the other. The JSON has the "screens", as the game's own XML files describe them, the
 "animations", which have pictures too, and for each of the "files" which bytes are its own; for a
-picture its width and height as well, and no bytes if the page draws it. The lobby's has also the "maps" of each mode and the
-program's "texts", by number; that of the emblems, which of the "icons" belongs to an item:
+picture its width and height as well. Every original bitmap is kept: the Korean interface shows
+it directly, while English can redraw captioned pictures as HTML/CSS. The lobby's has also the
+"maps" of each mode and the program's "texts", by number; that of the emblems, which of the
+"icons" belongs to an item:
 
     {"screens": {"lobby": [{"name": "ch_ChannelOption", "type": "Button", "at": [638, 108],
                             "size": [77, 30], "picture": "...", "inside": [...]}, ...]},
@@ -52,27 +54,6 @@ MUSIC = 900_000                             # bytes: a longer sound is a file of
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
 
 
-def drawn_by_the_page() -> set[str]:
-    """The names of the pictures that the page draws itself, except those of which it shows a piece."""
-    look = "".join(path.read_text("utf-8") for path in (SITE / "look").glob("*.css"))
-    look = re.sub(r"\\3(\d) ", r"\1", look)               # names that begin with a digit
-    pieces = re.findall(r"([^{}]*){[^{}]*var\(--picture\)", look)
-    words = re.findall(r'^    "?([\w-]+)"?: (\[.*?\]\]),?$', (SITE / "words.js").read_text("utf-8"), re.M | re.S)
-    return KNOWN - {name for rule in pieces for name in re.findall(r"\.([\w-]+)", rule)} \
-        - {name for name, entry in words if '"piece' in entry}
-
-
-def drawn_name(path: str) -> str:
-    """As in site/draw.js."""
-    folder, name = Path(path).parent.name, Path(path).stem
-    names = [each.replace(" ", "") for each in (f"{folder}-{name}", name)]
-    return names[0] if names[0] in KNOWN else names[1]
-
-
-KNOWN = set(re.findall(r'^    "?([\w-]+)"?: \[', (SITE / "words.js").read_text("utf-8"), re.M))
-DRAWN = drawn_by_the_page()
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert the game's files for browsers.")
     parser.add_argument("folder", type=Path, help="the game's folder, the one with Tet4.exe")
@@ -99,7 +80,7 @@ def main() -> None:
     with ProcessPoolExecutor() as pool:
         for name, layouts in PACKS.items():
             screens = {screen: read_screen(game[path]) for screen, path in layouts.items()}
-            pictures, animations, drawn = {}, {}, {}
+            pictures, animations = {}, {}
             files = {path for screen in screens.values() for path in files_of(screen)}
             if name == "room":             # The map list is built by code, outside the XML.
                 files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
@@ -112,9 +93,9 @@ def main() -> None:
                 if path.endswith(".hsv"):
                     animations[path], frames = read_animation(data)
                     pictures |= {f"{path}/{number}": frame for number, frame in enumerate(frames)}
-                elif drawn_name(path) in DRAWN:
-                    drawn[path] = b"", *Image.open(io.BytesIO(data)).size
                 else:
+                    # Keep every original bitmap too: Korean mode uses it directly for exact
+                    # pixels and lower CPU cost, while English mode can redraw it as HTML.
                     pictures[path] = data
             pack = {"screens": screens, "animations": animations}
             if name == "shop":
@@ -125,7 +106,7 @@ def main() -> None:
                 pack["texts"] = read_texts(game["hgkor3.dll"].read_bytes()) \
                     | read_texts(game["tet4.exe"].read_bytes())
             write_pack(out / f"{name}.pack", pack,
-                       drawn | dict(zip(pictures, pool.map(convert, pictures.values(), pictures))))
+                       dict(zip(pictures, pool.map(convert, pictures.values(), pictures))))
         goods = ET.fromstring(game[GOODS].read_text("cp949").partition("?>")[2])
         icons = {item.findtext("Code"): item.findtext("IconFile").lower()
                  for item in goods.iter("Item") if item.findtext("IconFile")}
