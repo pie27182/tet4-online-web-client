@@ -34,6 +34,7 @@ export class Board {
         for (const { type, element } of screen.within(screen.items[group])) {
             element.hidden = type !== "Group" && element !== this.items.back.element;
         }
+        this.makeWell();
         this.settled = this.layer();
         this.falling = large && this.layer();
         this.lastField = null;
@@ -41,6 +42,19 @@ export class Board {
         const { size } = this;
         this.effects = new Effects(this.items.effects.element, -MARGIN, -MARGIN - 9 * size,
                                    COLUMNS * size + 2 * MARGIN, (ROWS + 9) * size + 2 * MARGIN);
+    }
+
+    makeWell() {
+        const { back, blocks } = this.items;
+        const well = document.createElement("div");
+        well.className = "board-well";
+        Object.assign(well.style, {
+            left: `${blocks.at[0] - back.at[0]}px`,
+            top: `${blocks.at[1] - back.at[1]}px`,
+            width: `${COLUMNS * this.size}px`,
+            height: `${ROWS * this.size}px`,
+        });
+        back.element.append(well);
     }
 
     /** A canvas for the rows from -1 on. */

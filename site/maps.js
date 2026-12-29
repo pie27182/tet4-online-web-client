@@ -19,8 +19,7 @@ export class MapList extends Screen {
             name: "map_row" + at, type: "Radio", picture: "tet4/images/mapselebox.png",
             at: [779, 302 + 15 * at], size: [202, 15],
         }));
-        const scroll = { name: "map_scroll", type: "ScrollBar", at: [985, 302], size: [16, 120],
-                         picture: "tet4/images/mapselectscrollbar.png" };
+        const scroll = { name: "map_scroll", type: "ScrollBar", at: [985, 302], size: [16, 120] };
         super(pack, [...rows, scroll], ...items.group_map.at);
         this.room = room;
         items.group_map.element.append(this.element);

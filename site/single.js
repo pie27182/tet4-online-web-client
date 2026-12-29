@@ -23,7 +23,7 @@ const HIDDEN = [
     ...EFFECTS, "tab_map", "s_congratulation", "s_0224_tpack_topBTN", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
     "ev_pcba_hold", "point_tp_todaynoti", "happyc_effect_f", "s_button_exit_reserve", "s_button_exit_cancel",
-    "ton10_main", "field_back_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
+    "ton10_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
     // numbers that are text here
     "s_bestscore", "s_score_large", "s_ranking", "s_time_large", "s_besttime", "group_jumnum", "group_timenum",
 ];
@@ -32,7 +32,6 @@ const NUMBERS = { best: [880, 283, 104], score: [797, 321, 170], result: [425, 3
 const LINE_NAMES = ["s_line0", "s_line1", "s_line2"];
 const FLYING_ANIMATION = "tet4/images/single/score_num.hsv";
 
-const TILES = `<svg width="1024" height="768"><path fill="url(#tiles)" d="M0 0h1024v768H0z"/></svg>`;
 
 export class Single extends Room {
     constructor(pack, lobby) {
@@ -71,7 +70,6 @@ export class Single extends Room {
         const { screen } = this;
         for (const name of HIDDEN) screen.show(name, false);
         screen.show("tab_myrecord");
-        screen.get("s_background").innerHTML = TILES;
         this.makeOptions(TABS);
         this.numbers = {};
         for (const [name, [left, top, width]] of Object.entries(NUMBERS)) {
@@ -214,7 +212,7 @@ export class Single extends Room {
 
     press(event) {
         const { code, target } = event;
-        if (event.defaultPrevented || target.closest("dialog")) return;
+        if (event.defaultPrevented || target.closest("dialog, .room-range")) return;
         const enter = code === "Enter" || code === "NumpadEnter";
         if (this.play) {
             if (this.keys.press(event)) event.preventDefault();

@@ -16,3 +16,33 @@
 /* The labels of the large field */
 
 /* A dot of the clock's colon */
+
+/* Room wallpaper, then the stationary board wells; pieces and effects are separate layers. */
+.tet_multiback { background: var(--ui-room-wallpaper) center / cover; }
+.sg_back { background: var(--ui-single-wallpaper) center / cover; }
+.tet_fieldbackl, .tet_fieldbacks, .tet_popback {
+    box-sizing: border-box;
+    background: var(--ui-panel);
+    border: 1px solid var(--ui-muted-line);
+    border-radius: var(--ui-radius);
+}
+.tet_fieldbacks { background: linear-gradient(var(--ui-panel), var(--ui-inset)); }
+.board-well, .piece-preview {
+    background: var(--ui-inset);
+    outline: 1px solid var(--ui-line);
+    border-radius: 3px;
+    pointer-events: none;
+}
+.board-well { box-shadow: inset 0 0 16px #0005; }
+.piece-preview canvas { inset: 0; }
+.piece-preview span {
+    position: absolute; left: 0; bottom: 100%; margin-bottom: 4px;
+    color: var(--ui-text); font: bold 10px/1 Small;
+}
+#game .mapselebox {
+    background: var(--ui-panel);
+    border: 1px solid transparent;
+    color: var(--ui-text);
+}
+#game .mapselebox:hover { background: var(--ui-button-hover); }
+#game .mapselebox.checked { border-color: var(--ui-accent); }

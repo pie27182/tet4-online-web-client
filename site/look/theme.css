@@ -1,0 +1,19 @@
+/* Theme values. Wallpapers and poster overrides accept a CSS url() served from this site. */
+#game {
+    --ui-wallpaper: linear-gradient(145deg, #142235, #182f4b 52%, #204463);
+    --ui-room-wallpaper: var(--ui-wallpaper);
+    --ui-single-wallpaper: linear-gradient(140deg, #17233c, #293d62 52%, #1c4663);
+    --ui-shop-wallpaper: var(--ui-wallpaper);
+    --ui-panel: #172f49;
+    --ui-inset: #091a2c;
+    --ui-card: #cde4f2;
+    --ui-line: #527b9c;
+    --ui-muted-line: #355875;
+    --ui-text: #eaf5ff;
+    --ui-ink: #132d48;
+    --ui-accent: #77ccfb;
+    --ui-button: #255279;
+    --ui-button-hover: #386e91;
+    --ui-button-art: none;
+    --ui-radius: 6px;
+}

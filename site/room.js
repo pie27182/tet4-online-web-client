@@ -3181,11 +3181,21 @@ export class Room {
     makePreviews() {
         const { screen } = this, group = screen.get("group_my_game_info");
         const [groupX, groupY] = screen.items.group_my_game_info.at;
-        return PREVIEWS.map(([left, top, width, height, size]) => {
+        return PREVIEWS.map(([left, top, width, height, size], index) => {
             const canvas = canvasOf(width, height), context = canvas.getContext("2d");
-            canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
-            canvas.style.top = `${top - groupY}px`;
-            group.append(canvas);
+            const panel = document.createElement("div");
+            panel.className = "piece-preview";
+            Object.assign(panel.style, {
+                left: `${left + screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`,
+                top: `${top - groupY}px`, width: `${width}px`, height: `${height}px`,
+            });
+            if (index < 2) {
+                const label = document.createElement("span");
+                label.textContent = index ? "Next" : "Hold";  // these labels are English in both languages
+                panel.append(label);
+            }
+            panel.append(canvas);
+            group.append(panel);
             const path = size === 16 ? "tet4/images/happycube/happycubeblock_16.png"
                 : "tet4/images/happycube/happycubeblock_12.png";
             let happy = null;
