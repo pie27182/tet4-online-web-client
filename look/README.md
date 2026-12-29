@@ -112,5 +112,8 @@ one at a time, and do not go below what "good" asks. At most about 5 rounds a pi
 
 ## What is left
 
+Draw what holds text or is on the screen all the time. Medals, figures, logos, item pictures, banners and effects stay pictures on purpose.
+`node look/sheet.mjs OUT.png NAME/PART ...` shows originals above drawings.
+
 - The shop and Single Mode, when they are written.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.
