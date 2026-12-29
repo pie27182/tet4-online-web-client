@@ -1,5 +1,5 @@
 // The keys of a game. Those held down act again and again, as in the original: left and right
-// after a while, the one pressed last; down at once, but not on into the next piece.
+// after a while, the one pressed last. Down changes the fall interval while held.
 
 const KEYS = {
     ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down", Space: "drop",
@@ -19,8 +19,7 @@ const NUMPAD = [
     {},                                     // C reserves 1–6 for items
 ];
 const REVERSED = { clockwise: "counterclockwise", counterclockwise: "clockwise" };
-export const SPEEDS = { das: 145, arr: 33, sdf: 33 };       // the original's, in milliseconds
-const FIRST_DOWN = 28;                      // soft drop: from the press until the second row
+export const SPEEDS = { das: 145, arr: 33, sdf: 33 };       // desktop launcher defaults, in milliseconds
 
 export const ownKeys = (action) => Object.keys(KEYS).filter((code) => KEYS[code] === action);
 
@@ -44,9 +43,16 @@ export class Keys {
     }
 
     /** From the first time to the second, and from each to the next. */
-    times(action) {
-        const { das, arr, sdf } = { ...SPEEDS, ...this.options.speeds };
-        return action === "down" ? [Math.min(FIRST_DOWN, sdf), sdf] : [das, arr];
+    times() {
+        const { das, arr } = this.options.speeds ?? SPEEDS;
+        return [das ?? SPEEDS.das, arr ?? SPEEDS.arr];
+    }
+
+    /** The launcher's SDF. Zero is instant; other configured intervals start at 10 ms. */
+    softDrop() {
+        if (!this.held.some(([, action]) => action === "down")) return;
+        const interval = this.options.speeds?.sdf ?? SPEEDS.sdf;
+        return interval === 0 ? 0 : Math.max(10, interval);
     }
 
     /** True if the key belongs to the game. */
@@ -54,8 +60,8 @@ export class Keys {
         const action = this.action(code);
         if (!action || repeat) return !!action;
         this.held.push([code, action]);
-        if (["left", "right", "down"].includes(action)) this.repeats.set(action, this.times(action)[0]);
-        this.act(action);
+        if (action === "left" || action === "right") this.repeats.set(action, this.times()[0]);
+        if (action !== "down") this.act(action);
         return true;
     }
 
@@ -63,7 +69,7 @@ export class Keys {
         const before = this.sideways();
         this.held = this.held.filter(([key]) => key !== code);
         const side = this.sideways();
-        if (side && side !== before) this.repeats.set(side, this.times(side)[0]);
+        if (side && side !== before) this.repeats.set(side, this.times()[0]);
     }
 
     releaseAll() {
@@ -74,23 +80,17 @@ export class Keys {
         return this.held.findLast(([, action]) => action === "left" || action === "right")?.[1];
     }
 
-    /** A new piece: down has to be pressed again. */
-    newPiece() {
-        this.held = this.held.filter(([, action]) => action !== "down");
-    }
-
     update(time) {
-        if (!this.held.length) return;
-        for (const action of [this.sideways(), this.held.find(([, one]) => one === "down")?.[1]]) {
-            if (!action) continue;
-            let left = this.repeats.get(action) - time;
-            while (left <= 0) {
-                const step = this.times(action)[1], done = this.act(action);
-                left += step;
-                if (!step && !done) left = 1;           // at the wall, or on the ground
-                if (!this.held.some(([, one]) => one === action)) return;   // a new piece
-            }
-            this.repeats.set(action, left);
+        const action = this.sideways();
+        if (!action) return;
+        let left = this.repeats.get(action) - time;
+        const [, interval] = this.times();
+        while (left <= 0) {
+            const moved = this.act(action);
+            left += interval;
+            if (!interval && !moved) left = 1;       // at the wall
+            if (!this.held.length) return;
         }
+        this.repeats.set(action, left);
     }
 }

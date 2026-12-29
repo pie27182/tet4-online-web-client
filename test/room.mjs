@@ -44,6 +44,48 @@ test("the first hold and a drop advance the preview, swapping does not", () => {
     assert.deepEqual(seen[2], play.queue);
 });
 
+test("a held soft drop follows the next piece and shares its gravity clock", () => {
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
+    const keys = new Keys((action) => play.act(action));
+    keys.press({ code: "ArrowDown" });
+    play.begin();
+    const fall = (ms) => play.update(ms, keys.softDrop());
+    let row = play.piece.top;
+    fall(8);
+    assert.equal(play.piece.top, row + 1);
+    fall(32);
+    assert.equal(play.piece.top, row + 1);
+    fall(1);
+    assert.equal(play.piece.top, row + 2);
+
+    play.drop();
+    row = play.piece.top;
+    fall(8);
+    assert.equal(play.piece.top, row + 1);
+    play.hold();
+    row = play.piece.top;
+    fall(8);
+    assert.equal(play.piece.top, row + 1);
+    keys.release({ code: "ArrowDown" });
+    fall(33);
+    assert.equal(play.piece.top, row + 1);
+    fall(967);
+    assert.equal(play.piece.top, row + 2);
+});
+
+test("instant soft drop reaches the floor and still waits for the lock delay", () => {
+    const play = new Play(new Field(), { moved() {}, landed() {} });
+    play.begin();
+    const piece = play.piece;
+    play.update(8, 0);
+    assert.ok(play.isDown());
+    play.update(8, 0);
+    play.update(499, 0);
+    assert.equal(play.piece, piece);
+    play.update(1, 0);
+    assert.notEqual(play.piece, piece);
+});
+
 test("watching changes on the server's reply, with the matching sequence", (t) => {
     t.mock.timers.enable({ apis: ["setInterval"] });
     const sent = [], room = { me: {}, drawButtons() {}, send: (_, fields) => sent.push(fields) };

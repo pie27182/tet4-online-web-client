@@ -5,7 +5,7 @@
 
 import { Piece, fallTime, kindOf } from "./rules.js";
 
-const [LOCK_TIME, MOST_DELAYS] = [500, 15];     // on the ground, and how often a move delays it
+const [LOCK_TIME, MOST_DELAYS] = [500, 15];     // Tet4 0x4c0750
 export const NEXT = 6;
 
 export class Play {
@@ -43,30 +43,47 @@ export class Play {
     enter(type) {
         const piece = this.piece = new Piece(type);
         this.fallen = 0;
-        this.settle(piece);
+        this.fresh = true;
+        piece.lowest = -Infinity;
+        piece.ground = piece.delays = 0;
+        piece.grounded = false;
         if (this.field.fits(piece)) return this.events.moved();
         this.piece = null;
         this.field.put(piece);
         this.events.stuck(piece);
     }
 
-    /** A new lowest row: the time on the ground begins anew. */
-    settle(piece) {
-        piece.lowest = piece.top;
-        piece.ground = piece.delays = 0;
-    }
-
-    update(time) {
-        if (!this.piece) return;
-        this.fallen += time;
-        const step = fallTime(this.level);
-        while (this.piece && this.fallen >= step) {
-            this.fallen -= step;
-            this.down();
+    update(time, softDrop = Infinity) {
+        const { piece } = this;
+        if (!piece) return;
+        const fresh = this.fresh;
+        this.fresh = false;
+        if (this.isDown()) {
+            // First contact at a lower row starts a fresh lock delay (0x4e70f0).
+            if (!piece.grounded && piece.top > piece.lowest) {
+                piece.lowest = piece.top;
+                piece.ground = piece.delays = 0;
+            } else {
+                piece.ground += time;
+                if (piece.ground >= LOCK_TIME || piece.delays >= MOST_DELAYS) return this.land();
+            }
+            piece.grounded = true;
+            return;
         }
-        if (!this.piece || !this.isDown()) return;
-        this.piece.ground += time;
-        if (this.piece.ground >= LOCK_TIME) this.land();
+        piece.grounded = false;
+        // Both rates use the same fall clock. SDF changes its period (0x6593a6).
+        const step = Math.min(fallTime(this.level), softDrop);
+        // The launcher applies a held down key on the new piece's first update (0x6594ce).
+        this.fallen = fresh && softDrop < Infinity ? step : this.fallen + time;
+        if (this.fallen < step) return;
+        this.fallen = step ? this.fallen % step : 0;
+        if (step) this.down();
+        else {
+            piece.top = this.field.landing(piece);
+            piece.turn = 0;
+            this.events.moved();
+        }
+        return softDrop < Infinity;
     }
 
     isDown() {
@@ -79,7 +96,6 @@ export class Play {
         if (this.isDown()) return false;
         piece.top++;
         piece.turn = 0;
-        if (piece.top > piece.lowest) this.settle(piece);
         this.events.moved();
         return true;
     }
@@ -90,7 +106,6 @@ export class Play {
         switch (action) {
         case "left": return this.move(-1);
         case "right": return this.move(1);
-        case "down": return this.down();
         case "drop": return this.drop();
         case "clockwise": return this.turn(true);
         case "counterclockwise": return this.turn(false);
@@ -120,10 +135,11 @@ export class Play {
     moved(turn) {
         const { piece } = this;
         piece.turn = turn;
-        if (piece.top > piece.lowest) this.settle(piece);
         this.events.moved();
-        if (piece.ground && ++piece.delays > MOST_DELAYS) this.land();
-        else piece.ground = 0;
+        if (piece.grounded && piece.delays < MOST_DELAYS) {
+            piece.delays++;
+            piece.ground = 0;
+        }
     }
 
     hold() {

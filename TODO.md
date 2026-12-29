@@ -66,4 +66,7 @@ Remaining work includes the less common dialogs, results, shop and animated text
   Playwright and compare their fields.
 - `convert.py` leaves out the two particle effects (`.hef`). `animation.js` draws the usual blends
   only.
+- Compare lock resets after kicks, garbage while a piece falls, T-spin and combo outcomes with the
+  same inputs and fields in both clients. Check animation triggers and start offsets separately
+  from the frame durations in the `.hsv` files.
 - A lost connection ends in the sign-in; the original's messages for it are not shown.

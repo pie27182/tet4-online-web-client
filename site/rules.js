@@ -188,5 +188,5 @@ export const sentByCombo = (count, players, seconds) =>
 export const MOST_LEVEL = 14;
 export const levelOf = (lines) => Math.min(Math.floor(lines / 10), MOST_LEVEL);
 
-/** Milliseconds for a row. */
-export const fallTime = (level) => Math.trunc((0.8 - 0.007 * level) ** level * 1000);
+/** Milliseconds for a row. Tet4 0x4c0880 stores seconds as a float before converting. */
+export const fallTime = (level) => Math.trunc(Math.fround((0.8 - 0.007 * level) ** level) * 1000);

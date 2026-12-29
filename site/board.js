@@ -46,6 +46,13 @@ export class Board {
         return canvas.getContext("2d");
     }
 
+    prepare() {
+        // Decode the short board effects during the countdown, before the first lock.
+        for (const name of ["landed", "dropped", "line"]) {
+            this.items[name]?.animation?.load().catch(() => {});
+        }
+    }
+
     draw(field) {
         const context = this.settled, { size } = this;
         context.clearRect(0, 0, COLUMNS * size, (ROWS + 1) * size);
@@ -92,6 +99,7 @@ export class Board {
     showLines(rows, kind, last) {
         const { items, size, large } = this;
         if (large) for (const row of rows) if (row >= 0) {
+            // Tet4 0x41a3a0 starts the flash 100 ms later, from step zero.
             this.effects.add(items.line.animation, 2, 0, (row + 1) * size, 100);
         }
         if (kind === NOTHING || !(kind in MESSAGES)) return;

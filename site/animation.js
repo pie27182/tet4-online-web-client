@@ -15,15 +15,23 @@ const BLENDS = { 2: "lighter", 7: "screen", 9: "lighten" };
 const MOTIONS = ["picture", "place", "scale", "pivot", "look", "height", "rotation"];
 
 const running = new Set();                  // functions to call for every picture on the monitor
+let pending = false;
 
 function tick(time) {
+    pending = false;
     for (const each of running) each(time);
-    if (running.size) requestAnimationFrame(tick);
+    schedule();
+}
+
+function schedule() {
+    if (pending || !running.size) return;
+    pending = true;
+    requestAnimationFrame(tick);
 }
 
 export function eachFrame(action) {
-    if (!running.size) requestAnimationFrame(tick);
     running.add(action);
+    schedule();
 }
 
 /** The values of a layer's motion at this step. */
@@ -125,8 +133,8 @@ export class Animation {
      *  `from`: where to begin; `wait`: how long before; `stay`: the end is seen on. */
     async play(which = this.first, times = 0, { from = 0, wait = 0, stay = false } = {}) {
         this.stop();
-        const part = this.part(which), begin = performance.now() + wait - from;
-        let shown;
+        const part = this.part(which);
+        let shown, begin;
         const frame = this.running = (time) => {
             const step = Math.max(0, time - begin) / part.step;
             const over = times && step >= times * part.steps;
@@ -144,6 +152,7 @@ export class Animation {
         if (this.running !== frame) return;
         if (!this.canvas) this.makeCanvas();
         const context = this.canvas.getContext("2d");
+        begin = performance.now() + wait - from;
         this.element.hidden = false;
         eachFrame(frame);
     }
@@ -178,9 +187,9 @@ export class Effects {
         owner.prepend(this.canvas);
     }
 
-    async add(animation, which, x, y, from = 0) {
-        const begin = performance.now() - from;
+    async add(animation, which, x, y, wait = 0) {
         await animation.load();
+        const begin = performance.now() + wait;
         this.playing.add({ animation, part: animation.part(which), x, y, begin });
         eachFrame(this.frame);
     }
@@ -190,7 +199,7 @@ export class Effects {
         for (const one of this.playing) {
             const { animation, part, x, y, begin } = one, step = (time - begin) / part.step;
             if (step >= part.steps) this.playing.delete(one);
-            else animation.draw(this.context, part, Math.max(step, 0), x, y);
+            else if (step >= 0) animation.draw(this.context, part, step, x, y);
         }
         if (!this.playing.size) running.delete(this.frame);
     }

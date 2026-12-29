@@ -599,7 +599,7 @@ export class Room {
     /** The countdown and the player's own game. */
     begin(field = this.me.field) {
         const useful = this.lobby.day;
-        this.keys.releaseAll();
+        this.me.board.prepare();
         this.screen.show("group_nextclose_ani", false);
         this.play = new Play(field, this.events, useful?.hold ? NEVER : HOLDS);
         this.time = 0;
@@ -624,12 +624,12 @@ export class Room {
             if (this.countdown > 0) return;
             this.report("RoomOrderTypePostGameStartTetris");
             this.play.begin();
-            if (!this.play) return;
+            return;
         }
         this.time += time;
         if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
         this.keys.update(time);
-        this.play?.update(time);
+        if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
         this.drawTime();
     }
 
@@ -658,7 +658,6 @@ export class Room {
 
     landed({ board }, piece, { rows, lines, spin, combo, kind }) {
         const { field } = this.play;
-        this.keys.newPiece();
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
         board.showLanded(piece, rows);
         sound(rows ? "harddrop" : "lockdown");
@@ -1029,7 +1028,7 @@ const MUSIC = {
         "te_bg_multi_15_karobayniki", "te_bg_multi_16_rollingblocks2",
     ],
 };
-const DONE = { left: "move", right: "move", down: "softdrop",
+const DONE = { left: "move", right: "move",
                clockwise: "rotate_right", counterclockwise: "rotate_left",
                hold: "hold" };
 const FAILED = { left: "movefail", right: "movefail", hold: "holdfail",
