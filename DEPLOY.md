@@ -17,12 +17,12 @@ cd /opt/tet4-server
 python3 -m tet4server --help
 ```
 
-If help lacks `--web`, [server PR 54](https://github.com/pie27182/tet4-server/pull/54)
+If help lacks `--web` or the server serves SVG as `application/octet-stream`, [server PR 54](https://github.com/pie27182/tet4-server/pull/54)
 has the browser support. The following commands select the tested revision in that fresh clone.
 
 ```sh
 git fetch origin refs/pull/54/head
-git switch --detach 6347a92a416e6f66a525e63d292ab09737b4a857
+git switch --detach 5000e36711d9cee6985c8fde83e343a0533bbad9
 python3 -m tet4server --help
 ```
 
@@ -93,7 +93,7 @@ curl -fI https://play.example.org/
 
 ## Desktop players too
 
-If you also want the desktop launcher, use the [public server setup](https://github.com/pie27182/tet4-server/blob/6347a92a416e6f66a525e63d292ab09737b4a857/docs/DEPLOY.md)
+If you also want the desktop launcher, use the [public server setup](https://github.com/pie27182/tet4-server/blob/5000e36711d9cee6985c8fde83e343a0533bbad9/docs/DEPLOY.md)
 in place of the browser-only service and Caddy above. Keep its database, public address,
 certificate, renewal hook and launcher ports. Add `--web /opt/tet4-site --web-port 443`
 to ExecStart and `AmbientCapabilities=CAP_NET_BIND_SERVICE` under `[Service]`. Allow TCP 443.
