@@ -158,6 +158,8 @@ export class Single extends Room {
 
     say() {}                                // there is no chat
 
+    startMusic() {}                         // Single Mode picks its own track (askToStart)
+
     askToStart() {
         if (this.play || this.ending || this.channel.socket.readyState !== WebSocket.OPEN) return;
         const { screen } = this;

@@ -53,6 +53,7 @@ export class Room {
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action), options);
         this.watch = new Watch(this);
+        this.musicOverride = true;          // set by CTetGameWnd::DoExActive
         this.previews = this.makePreviews();
         this.makeButtons();
         addEventListener("keydown", this.pressed = (event) => this.press(event));
@@ -619,7 +620,14 @@ export class Room {
         this.drawNumbers();
         this.screen.items.hsv_start.animation.play(0, 1);
         sound("start");
-        playMusic(MUSIC.game[Math.floor(Math.random() * MUSIC.game.length)]);
+        this.startMusic();
+    }
+
+    /** The first draw of a visit plays the sixth slot; later ones are random (0x4b8e40). */
+    startMusic() {
+        const slot = this.musicOverride ? 5 : Math.floor(Math.random() * MUSIC.game.length);
+        this.musicOverride = false;
+        playMusic(MUSIC.game[slot]);
     }
 
     tick(now) {
