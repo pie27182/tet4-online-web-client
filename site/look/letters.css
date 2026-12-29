@@ -214,6 +214,7 @@
 .btn_self:disabled { --edge: #2d050020; --ring: #0000; --ink: #c7c7c7; }
 .tet_btn_personal:disabled { --edge: #02030018; --ring: #0000; --ink: #4aa5df; }
 .tap_keysetting:disabled { --edge: #6db9ff50; --ring: #3c69ff18; --ink: #244ca2; }
+.tap_map:disabled, .tap_myinfor:disabled, .tap_option:disabled, .tap_tip:disabled { --edge: #6db9ff50; --ring: #3c69ff18; --ink: #1f4290; }
 .btnquehc:disabled { --edge: #0000; --ring: #0000; --ink: #4167bb; }
 .tet_topbtn_alarm:disabled, .tet_topbtn_capture:disabled, .tet_topbtn_option:disabled { --edge: #0000; --ring: #0000; --ink: #1f3f83; }
 .btn_invite:disabled { --edge: #0000; --ring: #0000; --ink: #4472c1; }

@@ -30,8 +30,24 @@
 
 /* 남은 판수: boxes of the free games left */
 .pansoono_gage_back { color: #a8d4ff; }
-.pansoono_gage_back::before { left: 5px; top: 5px; width: 144px; height: 20px; border: 4px solid #8090a8c0; border-radius: 2px; background: #44609f; box-shadow: 0 0 0 1px #3c5274, inset 0 0 0 1px #96a8e0a0, inset 0 2px 4px 1px #1c2c6850, 0 1px 4px 1px #00000030; }
-.pansoono_gage_back[data-part="0"]::after { left: 13px; top: 14px; width: 134px; height: 8px; border: 1px solid #2c4880; background: linear-gradient(#5068a8, #40589c); }
+.pansoono_gage_back::before {
+    left: 4px; top: 4px; width: 154px; height: 29px;
+    background:
+        linear-gradient(#001e4a40 0 1px, #e3e3e340 1px 2px, #bcbcbf42 2px 3px, #a7a8af48 3px 4px, #b2b9e66e 4px 5px, #0000 5px 24px, #b2b9e66e 24px 25px, #a7a8af48 25px 26px, #bcbcbf42 26px 27px, #e3e3e340 27px 28px, #001e4a40 28px 29px),
+        linear-gradient(90deg, #001e4a40 0 1px, #e3e3e340 1px 2px, #bcbcbf42 2px 3px, #a7a8af48 3px 4px, #b2b9e66e 4px 5px, #0000 5px calc(100% - 5px), #b2b9e66e calc(100% - 5px) calc(100% - 4px), #a7a8af48 calc(100% - 4px) calc(100% - 3px), #bcbcbf42 calc(100% - 3px) calc(100% - 2px), #e3e3e340 calc(100% - 2px) calc(100% - 1px), #001e4a40 calc(100% - 1px)) 0 5px / 100% 19px no-repeat,
+        linear-gradient(#36437a8c 0 1px, #3647848c 1px 2px, #364b8f8c 2px 3px, #364e978c 3px 4px, #3750a18d 4px 5px, #3751a38d 5px 6px, #3753a68d 6px 17px, #3754a88c 17px 19px) 5px 5px / calc(100% - 10px) 19px no-repeat;
+    box-shadow: 0 0 0 1px #00000012, 0 0 0 2px #0000000b, 0 0 0 3px #00000005, 0 0 0 4px #00000002;
+}
+.pansoono_gage_back[data-part="0"]::before {
+    background:
+        linear-gradient(#001e4a40 0 1px, #e3e3e340 1px 2px, #b6b6ba45 2px 3px, #999aa34e 3px 4px, #afb8ea7a 4px 5px, #0000 5px 24px, #afb8ea7a 24px 25px, #999aa34e 25px 26px, #b6b6ba45 26px 27px, #e3e3e340 27px 28px, #001e4a40 28px 29px),
+        linear-gradient(90deg, #001e4a40 0 1px, #e3e3e340 1px 2px, #b6b6ba45 2px 3px, #999aa34e 3px 4px, #afb8ea7a 4px 5px, #0000 5px calc(100% - 5px), #afb8ea7a calc(100% - 5px) calc(100% - 4px), #999aa34e calc(100% - 4px) calc(100% - 3px), #b6b6ba45 calc(100% - 3px) calc(100% - 2px), #e3e3e340 calc(100% - 2px) calc(100% - 1px), #001e4a40 calc(100% - 1px)) 0 5px / 100% 19px no-repeat,
+        linear-gradient(#283773a0 0 1px, #293c81a0 1px 2px, #294294a0 2px 3px, #2947a1a0 3px 4px, #2949a7a0 4px 19px) 5px 5px / calc(100% - 10px) 19px no-repeat;
+}
+.pansoono_gage_back[data-part="0"]::after {
+    left: 12px; top: 14px; width: 138px; height: 9px; box-sizing: border-box; border: 1px solid #00000026; border-radius: 2px;
+    background: linear-gradient(#86857426 0 1px, #4e4e4f26 1px 2px, #53525426 2px 3px, #6e6e6f26 3px 4px, #93939026 4px 5px, #abaaac26 5px 6px, #d4d4d126 6px 7px) padding-box;
+}
 
 /* their gauges, blue and gold */
 
