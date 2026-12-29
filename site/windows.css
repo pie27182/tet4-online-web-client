@@ -58,6 +58,15 @@
 /* The keys and speeds, on white sheets with a green headline as in the window for a new room */
 dialog { padding: 2px; border: 0; background: none; overflow: visible; }
 dialog::backdrop { background: #06102466; }
+.settings-window .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 6px;
+}
+.settings-window .setting-row input {
+    padding: 0; border: 0; background: none; accent-color: #688902;
+}
+.settings-window input[type=range] { width: 140px; }
+.settings-window input:focus-visible { outline: 1px solid #1478c0; }
 .keys-window { width: 420px; padding-top: 38px; }
 .keys-window fieldset {
     position: relative; margin: 0 0 8px; padding: 9px 10px 8px; border: 1px solid #d7d7d7; margin-top: 20px; background: #fafafa;

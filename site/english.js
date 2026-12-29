@@ -145,6 +145,7 @@ export const ENGLISH = {
     "혼자연습": "Practice",
     "개인": "Solo",
     "키설정": "Keys",
+    "설정": "Settings",
     "맵": "Map",
     "내기록": "Best",
     "팁": "Tips",
