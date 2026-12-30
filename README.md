@@ -13,8 +13,8 @@ with a WebGL2 fast path, sound uses Web Audio, and game timing runs in a Web Wor
 
 | | |
 |---|---|
-| Sign-in | Korean sign-in by default, registration and first nickname, automatic choice of an arena |
-| Language | Korean by default like the desktop client, or English from the settings window |
+| Sign-in | English sign-in, registration and first nickname, automatic choice of an arena |
+| Language | The sign-in and settings windows are in English; the game is Korean by default like the desktop client, or English from the settings window |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
 | Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser. On touch devices (or with `?touch=1` to test on a desktop) the whole screen is one multi-touch pad with no on-screen buttons: drag left/right to move, drag down and hold to soft drop (also together with sideways movement), flick down to hard drop, flick up to hold, tap the left/right side to rotate counterclockwise/clockwise; several fingers can drag and rotate at once. Distances scale with the screen and text selection/browser callouts are suppressed during play while buttons remain clickable |
