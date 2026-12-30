@@ -1776,10 +1776,12 @@ export class Room {
         if (member && reported !== 0xFFFFFFFF) {
             member.remaining = reported;
             if (this.race.teamMode && member.team && member.team === this.me?.team) {
+                // 0x58be1e-0x58be5f: only the reporting gamer and local Me are
+                // reconciled to their minimum; other team mates wait for their
+                // own GageInfo/local-clear update.
                 const least = Math.min(this.me.remaining ?? reported, reported);
-                for (const one of this.participants ?? []) {
-                    if (one && one.team === member.team) one.remaining = least;
-                }
+                member.remaining = least;
+                if (this.me) this.me.remaining = least;
             }
         }
         this.updateRaceRanks();
@@ -1872,10 +1874,13 @@ export class Room {
     }
 
     mapUpdate(seat, map) {
-        if (this.modeLetter !== "R" || !this.race || this.practising) return;
+        if (this.modeLetter !== "R" || !this.race) return;
         const member = this.members[seat];
         if (!member) return;
-        if (this.me?.state === PLAYING && seat === this.seat && (this.me.remaining ?? 0) === 0) {
+        // 0x58901c-0x58906b: Race checks the SENDER's gamer+0x878; if it is zero
+        // while local Me is playing, answer IAmClear with Me's own hold-swap count
+        // and do not apply the map, even when the sender is remote.
+        if (this.me?.state === PLAYING && (member.remaining ?? 0) === 0) {
             this.report("Room_OrderTypeIAmClearTetris",
                         iAmClearFields(this.seat, this.play?.holds.used ?? 0, 1));
             return;
@@ -2371,7 +2376,9 @@ export class Room {
         };
         if (mode === "R" && this.race && me) {
             const total = this.race.total ?? me.raceGoal ?? 0;
-            const cleared = Math.max(0, total - (me.remaining ?? total));
+            // 0x4e17db-0x4e183d: cleared = raceTotal - gamer+0x888, where +0x888
+            // counts only this player's own cleared target blocks (not team remaining).
+            const cleared = Math.max(0, me.cleared ?? 0);
             time = me.raceFinished || me.finishAt ? Math.round(me.finishAt || this.time)
                 : Math.round(this.time);
             Object.assign(figures, {

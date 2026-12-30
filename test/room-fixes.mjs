@@ -519,3 +519,73 @@ test("normal-mode IWillDie leaves cleared and time zero (game::ReportDeath)", ()
     assert.equal(room.sent[1].lines, 7);
     assert.equal(room.sent[1].speed, 7);
 });
+
+test("team Race IWillDie reports personal cleared blocks, not shared team remaining", () => {
+    const make = (cleared, remaining) => own(Object.create(Room.prototype), {
+        modeLetter: "R", practising: false, time: 12345, frozen: false,
+        race: { total: 10, teamMode: true },
+        me: { cleared, remaining },
+        play: { tally: { lines: 2, sent: 1, tetrises: 0, spins: 0, combo: 0 } },
+        stopPlay() {}, report(name, figures) { this.sent = [name, figures]; },
+    });
+    const finisher = make(3, 0);
+    Room.prototype.finish.call(finisher);
+    assert.equal(finisher.sent[0], "Room_OrderTypeIWillDieTetris");
+    assert.equal(finisher.sent[1].cleared, 3);          // gamer+0x888, not total - remaining
+    assert.equal(finisher.sent[1].attack_lines, 10);    // vf7c race total
+    const teammate = make(4, 6);                        // shared team remaining is 6
+    Room.prototype.finish.call(teammate);
+    assert.equal(teammate.sent[1].cleared, 4);
+    assert.equal(teammate.sent[1].attack_lines, 10);
+});
+
+test("Race MapUpdate checks the sender's remaining and answers remote finishers (0x58901c)", () => {
+    const sent = [];
+    const map = new Array(200).fill(0);
+    map[0] = 58; map[1] = 59;
+    const me = { seat: 0, state: 1, remaining: 5, board: { draw() {} }, field: new Field() };
+    const remote = {
+        seat: 1, state: 1, remaining: 0, fieldTargets: 2,
+        field: new Field(), board: { draws: 0, draw() { this.draws++; } },
+    };
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "R", race: { goal: 2 }, practising: false, seat: 0, me,
+        members: [me, remote], mapCells: map,
+        play: { holds: { used: 4 } },
+        report(name, values) { sent.push([name, values]); },
+    });
+    Room.prototype.mapUpdate.call(room, 1, "");
+    assert.deepEqual(sent, [["Room_OrderTypeIAmClearTetris", { _0: 4, seat: 0, _2: 1 }]]);
+    assert.equal(remote.field.at(0, 0), 0);             // map was NOT applied
+    assert.equal(remote.fieldTargets, 2);
+    assert.equal(remote.board.draws, 0);
+
+    // A sender that still has targets gets the map applied to its own field.
+    sent.length = 0;
+    remote.remaining = 3;
+    Room.prototype.mapUpdate.call(room, 1, "");
+    assert.deepEqual(sent, []);
+    assert.equal(remote.field.at(0, 0), 58);
+    assert.equal(remote.field.at(1, 0), 59);
+    assert.equal(remote.fieldTargets, 2);
+    assert.equal(remote.board.draws, 1);
+});
+
+test("team Race GageInfo reconciles only the reporter and local Me (0x58be1e)", () => {
+    const me = { seat: 0, state: 1, team: 1, remaining: 50 };
+    const mate = { seat: 1, state: 1, team: 1, remaining: 40 };
+    const other = { seat: 2, state: 1, team: 1, remaining: 30 };
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "R", host: "host", race: { teamMode: true, total: 60 },
+        members: [me, mate, other], participants: [me, mate, other], seat: 0, me,
+        updateRaceRanks() {}, drawRace() {},
+    });
+    const message = {
+        _0: 60, _1: 0xFFFFFFFF, _2: 20, _3: 0xFFFFFFFF, _4: 0xFFFFFFFF,
+        _5: 0xFFFFFFFF, _6: 0xFFFFFFFF, _7: 0, _8: 1, _9: 1, _10: 0, _11: 0, _12: 0,
+    };
+    Room.prototype.receiveGage.call(room, message);
+    assert.equal(mate.remaining, 20);
+    assert.equal(me.remaining, 20);                     // min(reporter, Me)
+    assert.equal(other.remaining, 30);                  // third team mate untouched
+});
