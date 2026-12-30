@@ -25,29 +25,6 @@ test("gesture distances adapt to screen size and stay bounded in CSS pixels", ()
     assert.ok(small.columnDistance < phone.columnDistance && phone.columnDistance < tablet.columnDistance);
     assert.ok(small.hardDropDistance < phone.hardDropDistance && phone.hardDropDistance < tablet.hardDropDistance);
     assert.ok(phone.hardDropSpeed > 5 * 0.089); // several times the old 8 cells/s (~0.089 px/ms)
-    assert.ok(small.touchSlop >= 4 && small.touchSlop < small.tapDistance);
-    assert.ok(phone.touchSlop < phone.tapDistance && phone.touchSlop < phone.columnDistance);
-    assert.equal(phone.intentLead, 20);
-});
-
-test("touch slop absorbs resting jitter and cancels rotation once a drag commits", () => {
-    const { gesture, actions } = recogniser();
-    gesture.down(1, 150, 200, 0, rect);
-    const jitter = metrics.touchSlop * 0.8;
-    gesture.move(1, 150 + jitter, 200, 20);
-    gesture.move(1, 150, 200 - jitter, 35);
-    gesture.move(1, 150, 200, 45);
-    gesture.up(1, 150, 200, 70);
-    assert.deepEqual(actions, ["counterclockwise"]);
-
-    actions.length = 0;
-    gesture.down(2, 150, 200, 100, rect);
-    const committed = metrics.touchSlop + 1;
-    assert.ok(committed < metrics.tapDistance);
-    gesture.move(2, 150 + committed, 200, 125);
-    gesture.move(2, 150, 200, 145);        // back inside tap slop before release
-    gesture.up(2, 150, 200, 165);
-    assert.deepEqual(actions, []);         // committed drag is never a mistapped rotation
 });
 
 test("taps rotate CCW left of the board centre and CW right of it", () => {
@@ -123,16 +100,20 @@ test("a diagonal drag moves sideways and soft drops at the same time", () => {
     assert.deepEqual(actions, ["right", "right"]);
 });
 
-test("soft drop has hysteresis while dragging down and holding", () => {
+test("soft drop needs a deliberate downward drag and has hysteresis", () => {
     const { gesture, soft } = recogniser();
+    // Slightly harder than before: the old 0.7 * unit drag must not start it.
+    assert.ok(metrics.softStart > metrics.unit * 0.7);
     gesture.down(1, 200, 100, 0, rect);
-    gesture.move(1, 200, 100 + metrics.softStart * 1.1, 100);
+    gesture.move(1, 200, 100 + metrics.unit * 0.7, 100);
+    assert.deepEqual(soft, []);
+    gesture.move(1, 200, 100 + metrics.softStart * 1.1, 200);
     assert.deepEqual(soft, [true]);
-    gesture.move(1, 200, 100 + (metrics.softStart + metrics.softStop) / 2, 200);
+    gesture.move(1, 200, 100 + (metrics.softStart + metrics.softStop) / 2, 300);
     assert.deepEqual(soft, [true]);       // between stop and start: stays on
-    gesture.move(1, 200, 100 + metrics.softStop * 0.5, 300);
+    gesture.move(1, 200, 100 + metrics.softStop * 0.5, 400);
     assert.deepEqual(soft, [true, false]);
-    gesture.up(1, 200, 100 + metrics.softStop * 0.5, 350);
+    gesture.up(1, 200, 100 + metrics.softStop * 0.5, 450);
     assert.deepEqual(soft, [true, false]);
 });
 
@@ -144,7 +125,7 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     fast.gesture.move(1, 200, 100 + far, 80);
     fast.gesture.up(1, 200, 100 + far, 90);
     assert.deepEqual(fast.actions, ["drop"]);
-    assert.deepEqual(fast.soft, []);       // pure flick: no soft drop bubble/points
+    assert.equal(fast.soft.at(-1), false);
 
     const held = recogniser();
     held.gesture.down(1, 200, 100, 0, rect);
@@ -152,7 +133,7 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     held.gesture.move(1, 200, 100 + far, 80);
     held.gesture.up(1, 200, 100 + far, 300);
     assert.deepEqual(held.actions, []);
-    assert.deepEqual(held.soft, []);
+    assert.equal(held.soft.at(-1), false);
 
     const slow = recogniser();
     slow.gesture.down(1, 200, 100, 0, rect);
@@ -160,61 +141,13 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     slow.gesture.move(1, 200, 100 + far, 400);
     slow.gesture.up(1, 200, 100 + far, 410);
     assert.deepEqual(slow.actions, []);
-    assert.deepEqual(slow.soft, [true, false]); // a slow downward drag is soft drop, not a flick
+    assert.equal(slow.soft.at(-1), false);
 
     const short = recogniser();
     short.gesture.down(1, 200, 100, 0, rect);
     short.gesture.move(1, 200, 100 + metrics.hardDropDistance * 0.6, 30);
     short.gesture.up(1, 200, 100 + metrics.hardDropDistance * 0.6, 40);
     assert.deepEqual(short.actions, []);
-});
-
-test("a downward flick cancels a soft drop that had just started", () => {
-    const { gesture, actions, soft } = recogniser();
-    gesture.down(1, 200, 100, 0, rect);
-    const softY = 100 + metrics.softStart * 1.2;
-    gesture.move(1, 200, softY, 100);       // slow drag down starts bubbling
-    assert.deepEqual(soft, [true]);
-    const far = metrics.hardDropDistance * 1.4;
-    gesture.move(1, 200, 100 + far, 140);   // accelerate into a drop flick
-    assert.deepEqual(soft, [true, false]);
-    gesture.up(1, 200, 100 + far, 150);
-    assert.deepEqual(actions, ["drop"]);
-    assert.deepEqual(soft, [true, false]);
-});
-
-test("velocity intent predicts a quick flick slightly short of the full distance", () => {
-    const drop = recogniser();
-    const dropFar = metrics.hardDropDistance * 0.85;
-    drop.gesture.down(1, 200, 100, 0, rect);
-    drop.gesture.move(1, 200, 100 + dropFar, 45);
-    drop.gesture.up(1, 200, 100 + dropFar, 55);
-    assert.deepEqual(drop.actions, ["drop"]);
-
-    const tooShort = recogniser();
-    const shortFar = metrics.hardDropDistance * 0.6;
-    tooShort.gesture.down(1, 200, 100, 0, rect);
-    tooShort.gesture.move(1, 200, 100 + shortFar, 30);
-    tooShort.gesture.up(1, 200, 100 + shortFar, 40);
-    assert.deepEqual(tooShort.actions, []);
-
-    const hold = recogniser();
-    const holdFar = metrics.holdDistance * 0.85;
-    hold.gesture.down(1, 200, 400, 0, rect);
-    hold.gesture.move(1, 200, 400 - holdFar, 45);
-    hold.gesture.up(1, 200, 400 - holdFar, 55);
-    assert.deepEqual(hold.actions, ["hold"]);
-});
-
-test("a mostly horizontal diagonal swipe stays a drag instead of hard dropping", () => {
-    const { gesture, actions } = recogniser();
-    const far = metrics.hardDropDistance * 1.4;
-    const drift = far * 2.5;
-    gesture.down(1, 100, 100, 0, rect);
-    gesture.move(1, 100 + drift, 100 + far, 40);
-    gesture.up(1, 100 + drift, 100 + far, 50);
-    assert.equal(actions.includes("drop"), false);
-    assert.ok(actions.includes("right"));
 });
 
 test("a sideways drift during a hard drop flick is discarded: pure hard drop only", () => {
@@ -324,13 +257,10 @@ test("pieceChanged clears horizontal leftovers and cancelAll releases soft drop"
     gesture.move(1, 200 + metrics.columnDistance * 1.2, 200, 40);
     assert.deepEqual(actions, []);
     gesture.up(1, 200 + metrics.columnDistance * 1.2, 200, 60);
-    assert.deepEqual(actions, []);          // leftover drag does not move on release either
 
     gesture.down(2, 150, 100, 100, rect);
     gesture.move(2, 150, 100 + metrics.softStart * 1.1, 200);
     assert.deepEqual(soft, [true]);
-    gesture.pieceChanged();
-    assert.deepEqual(soft, [true]);         // a held Down stays held across pieces
     gesture.cancelAll();
     assert.deepEqual(soft, [true, false]);
     assert.equal(gesture.pointerCount, 0);
