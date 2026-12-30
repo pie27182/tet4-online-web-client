@@ -277,7 +277,9 @@ export class Room {
                 who.field.remove(rows);
                 who.board.draw(who.field);
                 who.board.showLines(rows, kind);
-                this.addLines(who, rows.length);
+                // 0x57c660 runs from the local matrix's lock only; a remote clear
+                // updates their line count, but our level waits for our next lock.
+                who.lines += rows.length;
                 if (targets && this.race) {
                     if (who.remaining !== undefined) {
                         who.remaining = Math.max(0, who.remaining - targets);
@@ -1098,9 +1100,15 @@ export class Room {
 
     softDropped(rows = 1) {}                // Single Mode adds one point per row
 
-    landed({ board }, piece, { rows, hardRows = rows, lines, spin, combo, kind, ton10 }) {
+    landed({ board }, piece, { rows, hardRows = rows, hard = false, lines, spin, combo, kind, ton10 }) {
         const { field } = this.play, mode = this.modeLetter;
         const me = this.me;
+        if (this.withItems && me.blind > 0) {
+            me.blind = Math.max(0, me.blind - 1);
+            if (me.blind < 2) me.blind = 0;
+            this.drawNext();
+            this.updateItemVisuals(me);
+        }
         let raceTargets = null;
         if (mode === "R" && lines.length) {
             raceTargets = [];
@@ -1124,6 +1132,7 @@ export class Room {
             this.settleHappyGroup(false);
             board.draw(field);
             sound("tt3ton10drop");
+            this.raiseLevelAfterLock();
             this.warn();
             this.drawNumbers();
             return;
@@ -1132,15 +1141,9 @@ export class Room {
             me.landedOnce = true;
             this.updateItemVisuals(me);
         }
-        if (this.withItems && me.blind > 0) {
-            me.blind = Math.max(0, me.blind - 1);
-            if (me.blind < 2) me.blind = 0;
-            this.drawNext();
-            this.updateItemVisuals(me);
-        }
         this.report("Room_OrderTypePolyMinoPutTetris", wire(piece));
-        board.showLanded(piece, rows);
-        sound(rows ? "harddrop" : "lockdown");
+        board.showLanded(piece, hard);
+        sound(hard ? "harddrop" : "lockdown");
         if (piece.happy) this.trackHappyCube(piece);
         if (this.withItems && lines.length) {
             const limit = this.itemLimit(me);
@@ -1201,6 +1204,11 @@ export class Room {
      *  Painting's Shadow matrix overrides vf14 as a no-op, so its level stays 0. */
     addLines(member, lines) {
         member.lines += lines;
+        if (!this.practising) this.refreshLevel();
+    }
+
+    /** 0x57c660 runs after every local landing, including the ten tons (0x580190). */
+    raiseLevelAfterLock() {
         if (!this.practising) this.refreshLevel();
     }
 
@@ -3046,15 +3054,30 @@ export class Room {
         this.updateItemVisuals(member);
     }
 
-    /** The falling piece is pushed up if need be, or the player is out (ITEMS.md). */
+    /** The falling piece is pushed up on occupied cells; bounds mean out (0x57f610). */
     fixPieceAfterEffect() {
         const { play, me } = this;
         if (!play) return;
         const piece = play.piece;
         if (!piece) { this.drawPiece(); return; }
-        while (piece.top > -HIDDEN_ROWS && !me.field.fits(piece)) piece.top--;
-        if (!me.field.fits(piece)) { play.stop(); return; }
-        piece.turn = 0;
+        for (;;) {
+            const mask = me.field.collision(piece);
+            if (!mask) break;
+            if (mask & 1) {
+                // 0x57f6ea/0x57f71c: report and place the visible part, then out.
+                this.report("Room_OrderTypePolyMinoPutPieceTetris", wire(piece));
+                for (const [x, y, cell] of cellsOf(piece.box)) {
+                    const column = piece.left + x, row = piece.top + y;
+                    if (row >= 0 && me.field.isFree(column, row)) me.field.set(column, row, cell);
+                }
+                me.board.draw(me.field);
+                play.piece = null;
+                play.over = true;
+                this.events.stuck(piece);
+                return;
+            }
+            piece.top--;
+        }
         this.drawPiece();
     }
 
@@ -3207,9 +3230,13 @@ export class Room {
         for (const member of this.members) {
             if (!member) continue;
             let changed = false;
+            // Dark lives on the matrix (+0xcc) and is drained with the bomb clock
+            // (0x57c0c0/0x580c5d), which skips the 200 ms spawn freeze (0x580c37).
+            const activeClock = member !== me || !play || play.piece === null || play.piece.active;
             for (const key of ["mirror", "shield", "speed", "slow", "reverse", "triple",
                                "amplify", "dark"]) {
                 if (member[key] > 0) {
+                    if (key === "dark" && !activeClock) continue;
                     member[key] -= time;
                     if (member[key] <= 0) { member[key] = 0; changed = true; }
                 }
@@ -3231,7 +3258,9 @@ export class Room {
             if (changed) this.updateItemVisuals(member);
         }
         if (!this.isPlayingMember(me)) return;
-        this.bombClock = (this.bombClock ?? 0) + time;
+        if (!play || play.piece === null || play.piece.active) {
+            this.bombClock = (this.bombClock ?? 0) + time;
+        }
         while (this.bombClock >= BOMB_DELAY) {
             this.bombClock -= BOMB_DELAY;
             const result = tickBombs(me.field);

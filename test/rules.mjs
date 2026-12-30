@@ -234,7 +234,7 @@ test("lock starts at first contact below row zero and resets on ground moves (0x
     assert.equal(play.piece, null);
 });
 
-test("a hold swap keeps the matrix's contact and lock counters (0x4e6ec0)", () => {
+test("a hold swap keeps the floor markers but 57fd20 clears contact and lock counters", () => {
     const field = new Field();
     const play = new Play(field, { moved() {}, held() {}, landed() {} });
     play.enter(T);
@@ -251,11 +251,11 @@ test("a hold swap keeps the matrix's contact and lock counters (0x4e6ec0)", () =
     const held = play.piece;
     assert.equal(held.lowest, 2);
     assert.equal(held.grounded, true);
-    assert.equal(held.ground, 499);
-    // Moving away from the floor on the next tick retains the counter in the air.
+    assert.equal(held.ground, 0);
+    assert.equal(held.delays, 0);
     play.update(1);
     assert.equal(held.grounded, false);
-    assert.equal(held.ground, 499);
+    assert.equal(held.ground, 0);
 });
 
 test("holding Down through a lock accelerates the next piece without a new keydown", () => {
@@ -301,4 +301,57 @@ test("garbage rises from below and reports a cell leaving the top", () => {
     assert.equal(field.at(2, -19), 0);
     assert.equal(field.rise(4), false);                     // now that cell leaves the top
     assert.equal(field.at(2, -20), 0);
+});
+
+test("the field collision mask separates bounds from occupied cells (0x57bf40)", () => {
+    const field = new Field();
+    field.set(4, 1, 3);
+    assert.equal(field.collision({ box: new Piece(T).box, left: 3, top: 0 }), 2);
+    assert.equal(field.collision({ box: new Piece(T).box, left: -1, top: 0 }), 1);
+    field.set(0, 1, 3);
+    assert.equal(field.collision({ box: new Piece(T).box, left: -1, top: 0 }), 3);
+    assert.equal(field.collision({ box: new Piece(T).box, left: 3, top: 5 }), 0);
+});
+
+test("a LineUp row pushes the falling piece up once, and bounds end it (0x57f470)", () => {
+    const field = new Field();
+    const play = new Play(field, { moved() {}, landed() {}, stuck() { stuck++; } });
+    let stuck = 0;
+    play.enter(T);
+    const piece = play.piece;
+    piece.left = 3; piece.top = 18;
+    // Fill row 19 with garbage so the new line collides with the piece after the shift.
+    for (let x = 0; x < 10; x++) field.set(x, 18, GARBAGE);
+    field.set(3, 17, GARBAGE);
+    play.riseRow(new Uint8Array(10).fill(GARBAGE));
+    assert.equal(piece.top, 17);
+    assert.equal(stuck, 0);
+    const top = new Field();
+    const ends = new Play(top, { moved() {}, landed() {}, stuck() { stuck++; } });
+    ends.enter(T);
+    ends.piece.top = -1;
+    top.set(0, -20, GARBAGE);
+    ends.riseRow(new Uint8Array(10).fill(GARBAGE));
+    assert.equal(ends.over, true);
+    assert.equal(stuck, 1);
+});
+
+test("hard drop carries the key's hard flag even when the piece moved no rows", () => {
+    const seen = [];
+    const play = new Play(new Field(), { moved() {}, landed(_, landing) { seen.push(landing); } });
+    play.enter(1);
+    play.piece.active = true;
+    play.piece.top = play.field.landing(play.piece);
+    play.drop();
+    assert.equal(seen.at(-1).rows, 0);
+    assert.equal(seen.at(-1).hard, true);
+    play.update(500);                               // spawn freeze ends on this tick
+    const gravity = [];
+    const down = new Play(new Field(), { moved() {}, landed(_, landing) { gravity.push(landing); } });
+    down.enter(1);
+    down.piece.active = true;
+    down.piece.top = down.field.landing(down.piece);
+    down.update(500);                               // first contact starts the lock delay
+    down.update(500);
+    assert.equal(gravity.at(-1).hard, false);
 });

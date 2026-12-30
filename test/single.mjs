@@ -8,7 +8,7 @@ import {
     ultraGameCount, ultraLocked, gateDigits, timeDigits, countdown, elapsedDigits,
     clock, recordTime, formatRecord, formatBest, formatResult, percent, resultPercent,
     rankingText, isNewRecord, finishState, recordChanged, lineDisplay, modeHud,
-    stackHeight, reportMeta, flyingDigits, flyingX, flyingY, marathonLevel,
+    stackHeight, reportMeta, flyingDigits, flyingX, flyingY, marathonLevel, scoringKind,
 } from "../src/single-logic.ts";
 
 test("landing points add combo and hard-drop points to the level's table", () => {
@@ -249,4 +249,15 @@ test("flying scores put up to five digits right to left from the landing row", (
     assert.equal(flyingX(4), 460);
     assert.equal(flyingY(0), 100);
     assert.equal(flyingY(18), 496);
+});
+
+test("a mini T-spin double or triple keeps its attack kind but scores no base points (0x57c8e0)", () => {
+    assert.equal(scoringKind(6, 1, 2), 15);
+    assert.equal(scoringKind(9, 1, 3), 15);
+    assert.equal(scoringKind(5, 1, 1), 5);
+    assert.equal(scoringKind(13, 1, 1), 13);
+    assert.equal(scoringKind(12, 1, 0), 12);
+    assert.equal(scoringKind(6, 2, 2), 6);
+    assert.equal(scoringKind(8, 0, 1), 8);
+    assert.deepEqual(landingScore(scoringKind(6, 1, 2), 0, 1, 0), { base: 0, drop: 0, total: 0 });
 });

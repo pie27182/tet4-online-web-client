@@ -52,6 +52,11 @@ export function landingScore(kind, level, combo, rows = 0) {
     return { base, drop, total: base + drop };
 }
 
+/** 0x57c8e0's table leaves a mini T-spin double/triple unscored (NOTHING). */
+export function scoringKind(kind, spin, lines) {
+    return spin === 1 && lines >= 2 ? 15 : kind;
+}
+
 /** 40 lines always begin at level 1; the other modes keep a speed for when 40 lines returns. */
 export function speedForMode(mode, speed) {
     return mode === FORTY ? 1 : speed;

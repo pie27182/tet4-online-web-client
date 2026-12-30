@@ -176,9 +176,19 @@ export class Field {
             && !this.at(column, row);
     }
 
-    fits({ box, left, top }) {
-        for (const [x, y] of cellsOf(box)) if (!this.isFree(left + x, top + y)) return false;
-        return true;
+    /** The collision mask of 0x57bf40: 1 for bounds, 2 for an occupied cell. */
+    collision({ box, left, top }) {
+        let mask = 0;
+        for (const [x, y] of cellsOf(box)) {
+            const column = left + x, row = top + y;
+            if (column < 0 || column >= COLUMNS || row < -HIDDEN || row >= ROWS) mask |= 1;
+            else if (this.at(column, row)) mask |= 2;
+        }
+        return mask;
+    }
+
+    fits(piece) {
+        return this.collision(piece) === 0;
     }
 
     /** Puts what there is room for. */

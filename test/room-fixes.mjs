@@ -87,7 +87,7 @@ test("local ten tons reports and crushes matrix anchor coordinates (left+1, top+
     const reports = [];
     const room = own(Object.create(Room.prototype), {
         modeLetter: "N", rules: "NNNNNNN", me: { landedOnce: true },
-        play: { field }, board: { draw() {} }, items: [],
+        play: { field }, board: { draw() {} }, items: [], participants: [],
         report(name, values) { reports.push([name, values]); },
         settleHappyGroup() {}, warn() {}, drawNumbers() {},
         withItems: false,

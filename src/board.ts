@@ -165,14 +165,15 @@ export class Board {
         if (piece.happy && face) this.face(layer, face.column, face.row);
     }
 
-    showLanded({ box, left, top }, rows) {
+    showLanded({ box, left, top }, hardDrop) {
         const { size, items, effects } = this, lowest: Record<number, number> = {};
         for (const [x, y] of cellsOf(box)) {
             if (top + y < 0) continue;
             effects.add(items.landed.animation, 0, (left + x) * size, (top + y) * size);
             lowest[left + x] = Math.max(lowest[left + x] ?? 0, top + y);
         }
-        if (rows) for (const [column, row] of Object.entries(lowest)) {
+        // 0x581c60 starts the drop trails, and the hard-drop sound, from the key's flag.
+        if (hardDrop) for (const [column, row] of Object.entries(lowest)) {
             effects.add(items.dropped.animation, 0, Number(column) * size + 18, row * size - 218);
         }
     }

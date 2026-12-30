@@ -13,6 +13,7 @@ import {
     marathonLevel,
     gateDigits, timeDigits, countdown, elapsedDigits, formatRecord, rankingText,
     resultPercent, finishState, recordChanged, lineDisplay, modeHud, reportMeta, flyingDigits,
+    scoringKind,
     flyingX, flyingY,
 } from "./single-logic.ts";
 
@@ -316,10 +317,13 @@ export class Single extends Room {
     }
 
     landed(me, piece, landing) {
-        const { play } = this, { rows, hardRows = rows, kind, combo } = landing;
+        const { play } = this, { rows, hardRows = rows, lines, spin, kind, combo } = landing;
         // vf14 raises the level before vf30 scores the clear (0x580190).
         if (this.mode === MARATHON) this.raiseLevel(play.tally.lines);
-        const { base, total } = landingScore(kind, this.mainLevel ?? play.level, combo, hardRows);
+        // 0x57c8e0's score table has no entry for a mini T-spin double or triple:
+        // the attack keeps 0x4e1cd0's kind, but the base score is NOTHING (0).
+        const { base, total } = landingScore(scoringKind(kind, spin, lines.length),
+                                             this.mainLevel ?? play.level, combo, hardRows);
         this.score += total;
         if (this.mode !== FORTY && base) this.showFlyingScore(piece.top, base);
         super.landed(me, piece, landing);

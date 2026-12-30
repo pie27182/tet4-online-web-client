@@ -249,15 +249,20 @@ export class Play {
             piece.box = piece.box.map((cell) => cell === 0x2e ? cell : cell ? HAPPY_CELL : 0);
         }
         piece.rotation = 0;
-        // A hold swap changes the existing matrix in place (0x4e6ec0).
+        // A hold swap changes the existing matrix in place (0x4e6ec0); the queue
+        // refresh in 57fd20 then clears the contact and lock counters (0x57fdbc).
         piece.turn = old.turn;
         piece.rotated = old.rotated;
         piece.active = old.active;
         piece.lowest = old.lowest;
+        piece.grounded = old.grounded;
+        if (this.field.fits(piece) || piece.type === TON10) {
+            piece.ground = 0;
+            piece.delays = 0;
+            return this.events.moved();
+        }
         piece.ground = old.ground;
         piece.delays = old.delays;
-        piece.grounded = old.grounded;
-        if (this.field.fits(piece) || piece.type === TON10) return this.events.moved();
         this.piece = null;
         this.field.put(piece);
         this.events.stuck(piece);
@@ -270,17 +275,17 @@ export class Play {
         const hardRows = rows - (piece.offsetY ?? 1) + 1;
         if (rows) { piece.turn = 0; piece.rotated = false; }
         piece.top = row;
-        this.land(rows, hardRows);
+        this.land(rows, hardRows, true);
         return true;
     }
 
-    land(rows = 0, hardRows = rows) {
+    land(rows = 0, hardRows = rows, hard = false) {
         const { piece, field, tally } = this;
         if (piece.type === TON10) {             // the ten tons crushes instead of staying
             this.piece = null;
             this.combo = 0;
             this.events.landed(piece, { rows: 0, hardRows: 0, lines: [], spin: 0, combo: 0,
-                                        kind: NOTHING, ton10: true });
+                                        kind: NOTHING, ton10: true, hard });
             return;
         }
         const spin = field.spin(piece);
@@ -296,8 +301,8 @@ export class Play {
         tally.spins += !!spin;
         tally.combo = Math.max(tally.combo, this.combo - 1);
         tally.comboCount = Math.max(tally.comboCount ?? 0, this.combo);
-        this.events.landed(piece, { rows, hardRows, lines: full, spin, combo: this.combo,
-                                    kind: kindOf(lines, spin, again) });
+        this.events.landed(piece, { rows, hardRows, hard, lines: full, spin,
+                                    combo: this.combo, kind: kindOf(lines, spin, again) });
     }
 
     /** Garbage from below; the piece is pushed up if it is in its way. */
@@ -308,15 +313,15 @@ export class Play {
         if (this.piece) this.events.moved();
     }
 
-    /** One row from below, as CTetMatrix_Survival::vf08 adds its pattern lines. */
+    /** One row from below, as CTetMatrix::vf08 (0x57f470) adds a LineUp row. */
     riseRow(row) {
         if (!this.field.riseRow(row)) return this.stop();
         if (this.piece) {
-            while (!this.field.fits(this.piece)) {
+            let mask = this.field.collision(this.piece);
+            if (mask & 2) {
                 this.piece.top--;
-                for (const [, y] of cellsOf(this.piece.box)) {
-                    if (this.piece.top + y < -HIDDEN) return this.stop();
-                }
+                mask = this.field.collision(this.piece);
+                if (mask & 1) return this.stop();
             }
         }
         return true;
