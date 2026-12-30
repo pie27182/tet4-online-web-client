@@ -31,21 +31,45 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#entry .entry
 const files = Promise.all([loadPack("lobby"), loadMessages("/messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
 
+const character = account.querySelector<HTMLElement>(".character");
+let registering = false;
+
+/** The character choice belongs only to a new account, so keep it hidden while signing in. */
+function askForCharacter(ask) {
+    registering = ask;
+    character.hidden = !ask;
+    account.elements.password.autocomplete = ask ? "new-password" : "current-password";
+    if (!ask) tell(account, "");
+}
+
+for (const field of account.querySelectorAll<HTMLInputElement>("input[name=name], input[name=password]")) {
+    field.addEventListener("input", () => {
+        if (registering) askForCharacter(false);
+    });
+}
+
 account.onsubmit = async (event) => {
     event.preventDefault();
     const { gender, ...own } = Object.fromEntries(new FormData(account));
     account.inert = true;
     tell(account, "Connecting…");
+    let focusCharacter = false;
     try {
         const connect = async (request) => JSON.parse(new TextDecoder().decode(
             await ask(ACCOUNTS, JSON.stringify(request) + "\n") as Uint8Array));
         // One button for both: try the existing account first, then create it if it is new.
-        let result = await connect({ op: "login", ...own });
-        if (!result.ok && result.error === "wrong name or password") {
-            result = await connect({ op: "register", ...own, gender });
-            if (!result.ok && result.error === "name taken") {
-                result.error = "wrong name or password";
-            }
+        let result = registering
+            ? await connect({ op: "register", ...own, gender })
+            : await connect({ op: "login", ...own });
+        if (!result.ok && !registering && result.error === "wrong name or password") {
+            askForCharacter(true);
+            tell(account, "New account: choose a character and press Continue again.");
+            focusCharacter = true;
+            return;
+        }
+        if (!result.ok && registering && result.error === "name taken") {
+            askForCharacter(false);
+            result.error = "wrong name or password";
         }
         if (!result.ok) return tell(account, ERRORS[result.error] ?? "Could not sign in. Please try again.");
         tell(account, "Loading the game…");
@@ -56,6 +80,7 @@ account.onsubmit = async (event) => {
         tell(account, "Could not load the game. Check the server and its game files.");
     } finally {
         account.inert = false;
+        if (focusCharacter) character.querySelector<HTMLInputElement>("input:checked")?.focus();
     }
 };
 
