@@ -31,7 +31,7 @@ globalThis.document = {
 const { Room } = await import("../src/room.ts");
 const { Single } = await import("../src/single.ts");
 const { Field, NOTHING, TON10 } = await import("../src/rules.ts");
-const { tenTons } = await import("../src/items.ts");
+const { tenTons, setFieldParts } = await import("../src/items.ts");
 
 const own = (object, values) => {
     for (const [key, value] of Object.entries(values)) {
@@ -167,3 +167,86 @@ test("room gravity keeps the stored high-water level and Painting stays fixed at
     assert.equal(painting.play.level, 0);
     assert.equal(painting.mainLevel, 0);
 });
+
+test("SwitchMatrix sends shifted visible lists and SwitchResult precedes applying (0x5753c0, 0x576cb0)", () => {
+    const sent = [], events = [];
+    const me = { seat: 0, state: 1, items: [], field: new Field() };
+    const target = { seat: 1, state: 1, items: [], field: new Field() };
+    me.field.set(2, 0, 5);
+    target.field.set(3, 4, 6);
+    const room = own(Object.create(Room.prototype), {
+        seat: 0, me, members: [me, target], withItems: true, practising: false,
+        play: {}, isPlayingMember: (member) => member.state === 1 || member === me,
+        report(name, values) { sent.push([name, values]); },
+        applySwitchedField(member, visible) {
+            events.push(["apply", member.seat, visible.length]);
+            setFieldParts(member.field, visible, null);
+        },
+        updateItemVisuals() {}, drawPiece() {}, warn() {},
+    });
+    Room.prototype.startSwitch.call(room, 1);
+    assert.equal(sent[0][0], "Room_OrderTypeSwitchMatrixTetris");
+    assert.equal(sent[0][1]._0, 0);
+    assert.equal(sent[0][1]._1, 1);
+    assert.equal(sent[0][1]._2.length, 200);
+    assert.equal(sent[0][1]._3.length, 200);
+    assert.equal(sent[0][1]._2[7 * 10 + 2], 5); // own top row moved down to row 7
+    assert.equal(sent[0][1]._3[7 * 10 + 3], 6); // target row 4 moved down to row 7
+
+    sent.length = 0;
+    const ownVisible = new Array(200).fill(0), targetVisible = new Array(200).fill(0);
+    ownVisible[7 * 10 + 2] = 5;
+    targetVisible[7 * 10 + 3] = 6;
+    Room.prototype.receiveSwitchMatrix.call(room, {
+        _0: 0, _1: 1, _2: ownVisible, _3: targetVisible,
+    });
+    assert.equal(sent[0][0], "Room_OrderTypeSwitchResultTetris");
+    assert.equal(sent[0][1]._1.length, 200);
+    assert.equal(sent[0][1]._1.every((cell) => cell === 0), true);
+    assert.equal(sent[0][1]._2[7 * 10 + 3], 6); // sender takes target field
+    assert.equal(events.at(-1)[0], "apply");
+    assert.equal(sent[0][1]._2[7 * 10 + 3], me.field.at(3, 7));
+
+    // Practice / non-playing state is ignored like 0x4e1000 (state 3).
+    sent.length = 0; events.length = 0;
+    me.state = 0; // practice member keeps isPlayingMember true via room callback
+    Room.prototype.receiveSwitchMatrix.call(room, {
+        _0: 0, _1: 1, _2: ownVisible, _3: targetVisible,
+    });
+    assert.equal(sent.length, 0);
+    assert.equal(events.length, 0);
+});
+
+test("reflected Change reports ItemReflect first and leaves a 1 ms mirror timer (0x574e10, 0x4e2ef0)", () => {
+    const sent = [];
+    const me = { seat: 0, state: 1, items: [], field: new Field(), mirror: 3000, team: 0 };
+    const attacker = { seat: 1, state: 1, items: [], field: new Field(), team: 0 };
+    const room = own(Object.create(Room.prototype), {
+        seat: 0, me, members: [me, attacker], withItems: true, practising: false,
+        play: {}, isPlayingMember: (member) => member.state === 1,
+        report(name, values) { sent.push([name, values]); },
+        startSwitch(target) { sent.push(["switch", target]); },
+        animateItem() {}, updateItemVisuals() {},
+    });
+    Room.prototype.triggerReflect.call(room, { from: 1, item: 7, timer: 0 });
+    assert.deepEqual(sent.map(([name]) => name), [
+        "Room_OrderTypeItemReflectTetris", "switch",
+    ]);
+    assert.deepEqual(sent[0][1], { _1: 1, _2: 7 });
+    assert.equal(sent[1][1], 1);
+    assert.equal(me.mirror, 1);
+
+    // A dead original sender stops the reflection without consuming the timer.
+    const dead = { seat: 2, state: 2, items: [], field: new Field(), team: 0 };
+    const room2 = own(Object.create(Room.prototype), {
+        seat: 0, me, members: [me, dead], withItems: true, practising: false,
+        play: {}, isPlayingMember: (member) => member.state === 1,
+        report() { throw new Error("must not report"); },
+        startSwitch() { throw new Error("must not switch"); },
+        animateItem() {}, updateItemVisuals() {},
+    });
+    me.mirror = 1234;
+    Room.prototype.triggerReflect.call(room2, { from: 2, item: 7, timer: 0 });
+    assert.equal(me.mirror, 1234);
+});
+

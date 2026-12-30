@@ -148,19 +148,35 @@ export function* cellsOf(box) {
 
 export class Field {
     cells: Uint8Array;
+    /** Cell order of the desktop matrix's list (0x57f0b0 appends at the tail). */
+    order: Uint32Array;
+    nextOrder: number;
 
     constructor() {
-        this.cells = new Uint8Array(COLUMNS * (HIDDEN + ROWS));
+        const size = COLUMNS * (HIDDEN + ROWS);
+        this.cells = new Uint8Array(size);
+        this.order = new Uint32Array(size);
+        this.nextOrder = 1;
     }
 
     clear() {
-        this.cells = new Uint8Array(COLUMNS * (HIDDEN + ROWS));
+        const size = COLUMNS * (HIDDEN + ROWS);
+        this.cells = new Uint8Array(size);
+        this.order = new Uint32Array(size);
+        this.nextOrder = 1;
     }
 
-    /** The visible part as a map has it: 200 cells. */
-    fill(cells) {
+    /** 0x57ff50 loads visible rows first, then hidden rows, both row-major. */
+    fill(cells, hidden = null) {
         this.clear();
-        this.cells.set(cells, COLUMNS * HIDDEN);
+        for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+            const cell = cells[row * COLUMNS + column];
+            if (cell) this.set(column, row, cell);
+        }
+        if (hidden) for (let row = -HIDDEN; row < 0; row++) for (let column = 0; column < COLUMNS; column++) {
+            const cell = hidden[(row + HIDDEN) * COLUMNS + column];
+            if (cell) this.set(column, row, cell);
+        }
     }
 
     at(column, row) {
@@ -168,7 +184,24 @@ export class Field {
     }
 
     set(column, row, cell) {
-        this.cells[COLUMNS * (row + HIDDEN) + column] = cell;
+        const at = COLUMNS * (row + HIDDEN) + column;
+        const old = this.cells[at];
+        this.cells[at] = cell;
+        if (!cell) this.order[at] = 0;
+        else if (!old) this.order[at] = this.nextOrder++;
+    }
+
+    /** Occupied cells in the matrix list's insertion order. */
+    orderedCells() {
+        const list = [];
+        for (let at = 0; at < this.cells.length; at++) {
+            const cell = this.cells[at];
+            if (!cell) continue;
+            list.push({ column: at % COLUMNS, row: Math.floor(at / COLUMNS) - HIDDEN,
+                        cell, order: this.order[at] });
+        }
+        list.sort((a, b) => a.order - b.order);
+        return list;
     }
 
     isFree(column, row) {
@@ -214,12 +247,14 @@ export class Field {
         return rows;
     }
 
-    /** Takes full rows out; those above come down. */
+    /** Takes full rows out; those above come down, list order kept. */
     remove(rows) {
         for (const row of rows) {
             const end = COLUMNS * (row + HIDDEN);
             this.cells.copyWithin(COLUMNS, 0, end);
             this.cells.fill(0, 0, COLUMNS);
+            this.order.copyWithin(COLUMNS, 0, end);
+            this.order.fill(0, 0, COLUMNS);
         }
     }
 
@@ -233,7 +268,13 @@ export class Field {
     riseRow(cells) {
         const lost = this.cells.subarray(0, COLUMNS).some(Boolean);
         this.cells.copyWithin(0, COLUMNS);
-        this.cells.set(cells, COLUMNS * (HIDDEN + ROWS - 1));
+        this.order.copyWithin(0, COLUMNS);
+        const base = COLUMNS * (HIDDEN + ROWS - 1);
+        for (let column = 0; column < COLUMNS; column++) {
+            const cell = cells[column] ?? 0;
+            this.cells[base + column] = cell;
+            this.order[base + column] = cell ? this.nextOrder++ : 0;
+        }
         return !lost;
     }
 

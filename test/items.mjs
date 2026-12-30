@@ -107,7 +107,8 @@ test("item cells in cleared rows are collected, bombs are not items", () => {
         [4, 18, ITEM_CELL + 22], [5, 18, 15],
     ]);
     assert.deepEqual(itemsInRows(field, [19]), [6]);
-    assert.deepEqual(itemsInRows(field, [18, 19]), [22, 6]);
+    // 0x57d1a0 walks the matrix list in insertion order, not row-major order.
+    assert.deepEqual(itemsInRows(field, [18, 19]), [6, 22]);
 });
 
 test("twist, shift down, cut, drop, power and clear (0x57f760, 0x57ec00, 0x57ded0, 0x57f840)", () => {
@@ -546,3 +547,114 @@ test("item slots increase to twelve with the T20040 emblem", () => {
     assert.equal(itemSlots(new Set()), 6);
     assert.equal(itemSlots(new Set(["T20040"])), 12);
 });
+
+test("matrix cell list order is visible then hidden row-major on load (0x57ff50)", () => {
+    const visible = new Uint8Array(200), hidden = new Uint8Array(200);
+    visible[0 * 10 + 8] = 3;
+    visible[5 * 10 + 1] = 4;
+    hidden[0] = 5;                              // row -20, col 0
+    hidden[19 * 10 + 9] = 6;                    // row -1, col 9
+    const field = new Field();
+    field.fill(visible, hidden);
+    assert.deepEqual(field.orderedCells().map(({ column, row, cell }) => [column, row, cell]),
+                     [[8, 0, 3], [1, 5, 4], [0, -20, 5], [9, -1, 6]]);
+    const parts = new Field();
+    setFieldParts(parts, visible, hidden);
+    assert.deepEqual(parts.orderedCells().map(({ column, row, cell }) => [column, row, cell]),
+                     [[8, 0, 3], [1, 5, 4], [0, -20, 5], [9, -1, 6]]);
+});
+
+test("twist, shift, drop and ten tons keep the matrix list order of survivors", () => {
+    // A non-row-major insertion order stays in the same relative list order.
+    const twisted = fieldWith([
+        [9, 1, ITEM_CELL + 5], [0, 0, ITEM_CELL + 6], [4, -2, ITEM_CELL + 7],
+    ]);
+    twistField(twisted);
+    assert.deepEqual(twisted.orderedCells().map(({ cell }) => cell - ITEM_CELL), [5, 6, 7]);
+    assert.equal(twisted.at(0, 1), ITEM_CELL + 5);
+    assert.equal(twisted.at(9, 0), ITEM_CELL + 6);
+    assert.equal(twisted.at(3, -2), ITEM_CELL + 7);
+
+    const shifted = fieldWith([
+        [1, 10, ITEM_CELL + 5], [2, 11, ITEM_CELL + 6], [3, 19, ITEM_CELL + 7],
+    ]);
+    shiftDown(shifted, 2);
+    assert.deepEqual(shifted.orderedCells().map(({ cell }) => cell - ITEM_CELL), [5, 6]);
+    assert.equal(shifted.at(1, 12), ITEM_CELL + 5);
+    assert.equal(shifted.at(2, 13), ITEM_CELL + 6);
+
+    const dropped = fieldWith([
+        [5, 5, ITEM_CELL + 1], [2, 19, ITEM_CELL + 3],
+    ]);
+    dropField(dropped);
+    assert.deepEqual(dropped.orderedCells().map(({ cell }) => cell - ITEM_CELL), [1, 3]);
+    assert.deepEqual(itemsInRows(dropped, [19]), [1, 3]);
+
+    const crushed = fieldWith([
+        [0, 10, 1], [1, 10, 2], [2, 10, 3], [5, 10, 4], [7, 10, 5], [8, 10, 6],
+        [5, 5, 7], [0, 15, 8], [2, 16, 9],
+    ]);
+    tenTons(crushed, 4, 10);
+    assert.deepEqual(crushed.orderedCells().map(({ cell }) => cell), [1, 2, 3, 6, 7, 8, 9]);
+
+    const powered = fieldWith([[9, 19, 3], [1, 0, 4]]);
+    powerField(powered);
+    const powerOrder = powered.orderedCells().map(({ column, row }) => row * 10 + column);
+    assert.deepEqual(powerOrder, [...powerOrder].sort((a, b) => a - b));
+});
+
+test("blast keeps old cells and appends new ones in its scan order (0x580810)", () => {
+    const field = new Field();
+    field.set(5, 10, 3);                         // existing cell at the centre
+    blast(field, 5, 10, 2);
+    // radius 2 keeps d 0 and 1; the old centre stays first, new d=1 cells follow dy/dx.
+    assert.deepEqual(field.orderedCells().map(({ column, row }) => [column, row]), [
+        [5, 10], [5, 9], [4, 10], [6, 10], [5, 11],
+    ]);
+    // Existing cells that are only recoloured do not move in the list.
+    const repaint = fieldWith([[9, 19, 3], [2, 10, 5]]);
+    blast(repaint, 2, 10, 1);
+    assert.deepEqual(repaint.orderedCells().map(({ column, row }) => [column, row]).slice(0, 2),
+                     [[9, 19], [2, 10]]);
+});
+
+test("item deletion walks the matrix list, not row-major order (0x57d6c0)", () => {
+    const field = fieldWith([
+        [4, 18, ITEM_CELL + 7], [1, 19, ITEM_CELL + 5], [3, 18, ITEM_CELL + 8],
+    ]);
+    assert.equal(deleteItemCells(field), 1);
+    assert.equal(field.at(4, 18), ITEM_CELL + 7);
+    assert.equal(field.at(1, 19), ITEM_GARBAGE);  // second in list order
+    assert.equal(field.at(3, 18), ITEM_CELL + 8);
+});
+
+test("bombs go off in matrix list order and scan flattened hidden+visible rows (0x57d5e0, 0x5809f0)", () => {
+    const field = new Field();
+    field.set(5, 10, BOMB_LOW);                 // inserted first, so it goes off first
+    field.set(2, 10, BOMB_LOW);
+    let blasts = 0;
+    const result = tickBombs(field, () => blasts++);
+    assert.equal(result.exploded, true);
+    assert.equal(blasts, 1);
+    // Only the first (right) bomb goes off; its radius-3 blast erases the other at d=3.
+    assert.equal(field.at(2, 10), 0);
+    assert.equal(field.at(5, 10), 0);           // odd radius erases its centre
+    assert.equal(field.at(4, 10), 3);           // (d=1 + 5 + 10)%7+1, centred on col 5
+
+    const two = new Field();
+    two.set(1, 5, BOMB_LOW);
+    two.set(8, 15, BOMB_LOW);
+    let count = 0;
+    assert.equal(tickBombs(two, () => count++).exploded, true);
+    assert.equal(count, 2);                     // 0x580810 runs per blast
+
+    // 0x5809f0 scans a flat 400-cell buffer: dx=-1 at column 0 wraps to row 9, col 9.
+    const wrapped = new Field();
+    wrapped.set(0, 10, BOMB_LOW);
+    wrapped.set(9, 9, BOMB_CELL);
+    const info = explodeBomb(wrapped, 0, 10);
+    assert.equal(info.radius, 4);               // the wrapped neighbour widens the blast
+    assert.equal(info.centerX, 0);
+    assert.equal(info.centerY, 10);             // its scan y is row+dy = 10, not the wrapped row
+});
+

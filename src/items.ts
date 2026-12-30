@@ -118,15 +118,13 @@ const SIZE = COLUMNS * (HIDDEN + ROWS);
 const START = COLUMNS * HIDDEN;                 // index of visible row 0
 const indexOf = (column, row) => COLUMNS * (row + HIDDEN) + column;
 
-/** Item cells in cleared rows, taken before the rows go (0x57d1a0). */
+/** Item cells in cleared rows, in matrix list order (0x57d1a0). */
 export function itemsInRows(field, rows) {
+    const wanted = new Set(rows);
     const items = [];
-    for (const row of rows) {
-        if (row < -HIDDEN || row >= ROWS) continue;
-        for (let column = 0; column < COLUMNS; column++) {
-            const cell = field.cells[indexOf(column, row)];
-            if (isItemCell(cell)) items.push(cell - ITEM_CELL);
-        }
+    for (const { row, cell } of field.orderedCells()) {
+        if (row < -HIDDEN || row >= ROWS || !wanted.has(row)) continue;
+        if (isItemCell(cell)) items.push(cell - ITEM_CELL);
     }
     return items;
 }
@@ -143,21 +141,21 @@ export function riseRows(field, lines, hole) {
     return fits;
 }
 
-/** Item 5: every second item/bomb cell loses its item (0x57d6c0). */
+/** Item 5: every second item/bomb cell in list order loses its item (0x57d6c0). */
 export function deleteItemCells(field) {
-    let toggled = false, count = 0, last = -1, removed = 0;
-    for (let at = 0; at < SIZE; at++) {
-        if (!isSpecialCell(field.cells[at])) continue;
+    let toggled = false, count = 0, last = null, removed = 0;
+    for (const entry of field.orderedCells()) {
+        if (!isSpecialCell(entry.cell)) continue;
         count++;
-        last = at;
+        last = entry;
         if (toggled) {
-            field.cells[at] = ITEM_GARBAGE;
+            field.set(entry.column, entry.row, ITEM_GARBAGE);
             toggled = false;
             removed++;
         } else toggled = true;
     }
-    if (count === 1 && last >= 0) {
-        field.cells[last] = ITEM_GARBAGE;
+    if (count === 1 && last) {
+        field.set(last.column, last.row, ITEM_GARBAGE);
         removed++;
     }
     return removed;
@@ -165,28 +163,36 @@ export function deleteItemCells(field) {
 
 /** Item 6: even rows one column left, odd rows one right, wrapping (0x57f760). */
 export function twistField(field) {
-    const cells = field.cells, next = new Uint8Array(SIZE);
+    const cells = field.cells, order = field.order;
+    const next = new Uint8Array(SIZE), nextOrder = new Uint32Array(SIZE);
     for (let row = -HIDDEN; row < ROWS; row++) {
         const left = (row & 1) === 0;
         for (let column = 0; column < COLUMNS; column++) {
-            const cell = cells[indexOf(column, row)];
+            const at = indexOf(column, row), cell = cells[at];
             if (!cell) continue;
             const to = left ? (column + COLUMNS - 1) % COLUMNS : (column + 1) % COLUMNS;
-            next[indexOf(to, row)] = cell;
+            const dest = indexOf(to, row);
+            next[dest] = cell;
+            nextOrder[dest] = order[at];
         }
     }
     field.cells = next;
+    field.order = nextOrder;
 }
 
 /** Items 10/11: all cells move down rows; those over the bottom leave (0x57ec00). */
 export function shiftDown(field, rows) {
-    const cells = field.cells, next = new Uint8Array(SIZE);
-    const drop = rows * COLUMNS;
+    const cells = field.cells, order = field.order, next = new Uint8Array(SIZE);
+    const nextOrder = new Uint32Array(SIZE), drop = rows * COLUMNS;
     for (let at = 0; at < SIZE; at++) if (cells[at]) {
         const to = at + drop;
-        if (to < SIZE) next[to] = cells[at];
+        if (to < SIZE) {
+            next[to] = cells[at];
+            nextOrder[to] = order[at];
+        }
     }
     field.cells = next;
+    field.order = nextOrder;
 }
 
 /** The height of the stack as 0x57d8c0 measures it: 20 less the topmost occupied row. */
@@ -212,15 +218,21 @@ export function cutTop(field) {
 
 /** Gravity for each column, then full rows go (0x57f840). */
 export function dropField(field) {
-    const cells = field.cells, next = new Uint8Array(SIZE);
+    const cells = field.cells, order = field.order, next = new Uint8Array(SIZE);
+    const nextOrder = new Uint32Array(SIZE);
     for (let column = 0; column < COLUMNS; column++) {
         let write = ROWS - 1;
         for (let row = ROWS - 1; row >= 0; row--) {
-            const cell = cells[indexOf(column, row)];
-            if (cell) next[indexOf(column, write--)] = cell;
+            const at = indexOf(column, row), cell = cells[at];
+            if (cell) {
+                const to = indexOf(column, write--);
+                next[to] = cell;
+                nextOrder[to] = order[at];
+            }
         }
     }
     field.cells = next;
+    field.order = nextOrder;
     const full = field.fullRows();
     if (full.length) removeRows(field, full);
     return full.length;
@@ -252,7 +264,10 @@ export const POWER_PICTURE = Uint8Array.from([
 
 export function powerField(field) {
     field.clear();
-    field.cells.set(POWER_PICTURE, START);
+    for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+        const cell = POWER_PICTURE[row * COLUMNS + column];
+        if (cell) field.set(column, row, cell);
+    }
 }
 
 export function clearField(field) {
@@ -262,15 +277,17 @@ export function clearField(field) {
 /** Item 14: the ten tons crushes its four columns from its top down, compacts the
  *  side columns outwards, drops and clears full rows (0x57fab0). */
 export function tenTons(field, left, top) {
-    const cells = field.cells;
+    const cells = field.cells, order = field.order;
     const grid = new Uint8Array(ROWS * COLUMNS);
+    const gridOrder = new Uint32Array(ROWS * COLUMNS);
     const inFour = (column) => column >= left && column < left + 4;
     for (let row = -HIDDEN; row < ROWS; row++) {
         for (let column = 0; column < COLUMNS; column++) {
-            const cell = cells[indexOf(column, row)];
+            const at = indexOf(column, row), cell = cells[at];
             if (!cell) continue;
             if (row < 0 || (row >= top && inFour(column))) continue;
             grid[row * COLUMNS + column] = cell;
+            gridOrder[row * COLUMNS + column] = order[at];
         }
     }
     // Columns before the weight pack to the left; those after it to the right.
@@ -281,8 +298,9 @@ export function tenTons(field, left, top) {
             let empty = 0;
             while (empty < column && grid[row * COLUMNS + empty]) empty++;
             if (empty !== column) {
-                grid[row * COLUMNS + empty] = cell;
-                grid[at] = 0;
+                const to = row * COLUMNS + empty;
+                grid[to] = cell; gridOrder[to] = gridOrder[at];
+                grid[at] = 0; gridOrder[at] = 0;
             }
         }
     }
@@ -293,16 +311,22 @@ export function tenTons(field, left, top) {
             let empty = COLUMNS - 1;
             while (empty > column && grid[row * COLUMNS + empty]) empty--;
             if (empty !== column) {
-                grid[row * COLUMNS + empty] = cell;
-                grid[at] = 0;
+                const to = row * COLUMNS + empty;
+                grid[to] = cell; gridOrder[to] = gridOrder[at];
+                grid[at] = 0; gridOrder[at] = 0;
             }
         }
     }
-    field.clear();
+    const next = new Uint8Array(SIZE), nextOrder = new Uint32Array(SIZE);
     for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
-        const cell = grid[row * COLUMNS + column];
-        if (cell) field.set(column, row, cell);
+        const at = row * COLUMNS + column, cell = grid[at];
+        if (!cell) continue;
+        const to = indexOf(column, row);
+        next[to] = cell;
+        nextOrder[to] = gridOrder[at];
     }
+    field.cells = next;
+    field.order = nextOrder;
     // Drop the cells of every column and clear full rows (0x57f840).
     return dropField(field);
 }
@@ -329,17 +353,30 @@ function moveVisible(visible, shift) {
     return next;
 }
 
-/** Puts a visible and hidden field from SwitchMatrix/SwitchResult into the field. */
+/** Puts a visible and hidden field from SwitchMatrix/SwitchResult into the field (0x57ff50). */
 export function setFieldParts(field, visible, hidden) {
     field.clear();
-    if (hidden) field.cells.set(hidden.subarray?.(0, START) ?? hidden.slice(0, START), 0);
-    if (visible) field.cells.set(visible.subarray?.(0, ROWS * COLUMNS) ?? visible.slice(0, ROWS * COLUMNS), START);
+    if (visible) {
+        const cells = visible.subarray?.(0, ROWS * COLUMNS) ?? visible.slice(0, ROWS * COLUMNS);
+        for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+            const cell = cells[row * COLUMNS + column];
+            if (cell) field.set(column, row, cell);
+        }
+    }
+    if (hidden) {
+        const cells = hidden.subarray?.(0, START) ?? hidden.slice(0, START);
+        for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
+            const cell = cells[row * COLUMNS + column];
+            if (cell) field.set(column, row - HIDDEN, cell);
+        }
+    }
 }
 
 // ---- Bombs (0x57d640, 0x5809f0, 0x580810)
 
-/** One second of the bombs: 0x27 go off, 0x28..0x2e count down, explosions clear. */
-export function tickBombs(field) {
+/** One second of the bombs: 0x27 go off, 0x28..0x2e count down, explosions clear.
+ *  `afterBlast` runs after each blast, as 0x580810 calls 0x57f610 and redraws per bomb. */
+export function tickBombs(field, afterBlast = null) {
     const cells = field.cells;
     let ticking = false;
     for (let at = 0; at < SIZE; at++) {
@@ -352,17 +389,21 @@ export function tickBombs(field) {
     }
     let exploded = false;
     for (;;) {
-        let found = -1;
-        for (let at = 0; at < SIZE; at++) if (cells[at] === EXPLODING) { found = at; break; }
-        if (found < 0) break;
-        const column = found % COLUMNS, row = Math.floor(found / COLUMNS) - HIDDEN;
-        explodeBomb(field, column, row);
+        let found = null;
+        for (const entry of field.orderedCells()) {
+            if (entry.cell === EXPLODING) { found = entry; break; }
+        }
+        if (!found) break;
+        explodeBomb(field, found.column, found.row);
         exploded = true;
+        afterBlast?.();
     }
     return { changed: ticking || exploded, exploded };
 }
 
-/** The blast of one bomb: nearby bombs widen the radius and average the centre. */
+/** The blast of one bomb: nearby bombs widen the radius and average the centre.
+ *  0x5809f0 walks the flattened 20 hidden + 20 visible rows with no column bound,
+ *  so a bomb near an edge can see a cell on the neighbouring row. */
 export function explodeBomb(field, column, row) {
     const cells = field.cells;
     let radius = 3, count = 1, sumX = column, sumY = row;
@@ -370,8 +411,9 @@ export function explodeBomb(field, column, row) {
         if (!dx && !dy) continue;
         if (Math.abs(dx) + Math.abs(dy) >= 4) continue;
         const x = column + dx, y = row + dy;
-        if (x < 0 || x >= COLUMNS || y < -HIDDEN || y >= ROWS) continue;
-        const cell = cells[indexOf(x, y)];
+        const at = (y + HIDDEN) * COLUMNS + x;
+        if (at < 0 || at >= SIZE) continue;
+        const cell = cells[at];
         if ((cell >= BOMB_LOW && cell <= BOMB_CELL) || cell === 0xfe) {
             radius++;
             count++;
@@ -379,7 +421,7 @@ export function explodeBomb(field, column, row) {
             sumY += y;
         }
     }
-    const centerX = Math.trunc(sumX / count), centerY = Math.trunc(sumY / count);
+    const centerX = Math.trunc(sumX / count) || 0, centerY = Math.trunc(sumY / count) || 0;
     blast(field, centerX, centerY, radius);
     return { centerX, centerY, radius };
 }
@@ -394,7 +436,7 @@ export function blast(field, centerX, centerY, radius) {
             const d = Math.abs(dx) + Math.abs(dy);
             const erased = d === radius
                 || (((d ^ radius) & 1) !== 0 && d !== radius - 1 && d !== radius - 2);
-            field.cells[indexOf(x, y)] = erased ? 0 : (d + centerX + centerY) % 7 + 1;
+            field.set(x, y, erased ? 0 : (d + centerX + centerY) % 7 + 1);
         }
     }
 }

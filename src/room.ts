@@ -370,8 +370,7 @@ export class Room {
         if (!this.inGame) return;
         if (playing) {
             Object.assign(who, { state: PLAYING, lines, combo, landedOnce: true });
-            who.field.fill(visible);
-            who.field.cells.set(hidden);
+            who.field.fill(visible, hidden);
             who.board.items.random.element.hidden = true;
             who.board.draw(who.field);
             if (this.withItems && items) {
@@ -2975,7 +2974,8 @@ export class Room {
         if (seat === this.seat) return;
         const reflector = this.members[seat];
         if (reflector) {
-            reflector.mirror = 0;
+            // 0x4e2ef0 leaves 1 ms on the mirror timer; the next frame clears it.
+            reflector.mirror = 1;
             this.updateItemVisuals(reflector);
         }
         sound("item_reflect");
@@ -2992,26 +2992,32 @@ export class Room {
 
     triggerReflect(entry) {
         const { me, members } = this;
-        me.mirror = 0;
         if (this.play) {
             this.play.fast = me.speed > 0;
             this.play.slow = me.slow > 0;
         }
-        this.updateItemVisuals(me);
         const target = members[entry.from];
+        // 0x574e10 returns before ItemReflect/SwitchMatrix if the sender is not playing.
         if (!target || target.state !== PLAYING) return;
-        if (entry.item === 7) this.startSwitch(entry.from);
+        // 0x574e10: ItemReflect first, then the Change switch (0x4e2ef0 -> 0x575540),
+        // then the 1 ms mirror remainder.
         this.report("Room_OrderTypeItemReflectTetris", { _1: entry.from, _2: entry.item });
+        if (entry.item === 7) this.startSwitch(entry.from, true);
+        me.mirror = 1;
+        this.updateItemVisuals(me);
         sound("item_reflect");
         this.animateItem(this.seat, entry.from, entry.item);
     }
 
-    startSwitch(targetSeat) {
+    startSwitch(targetSeat, reflected = false) {
         const { me, members } = this;
         if (!this.play || !this.withItems || !this.isPlayingMember(me)) return;
         const target = members[targetSeat];
         if (!target || targetSeat === this.seat) return;
-        const own = switchField(me.field), other = switchField(target.field);
+        // 0x5753c0 sends both fields; reflected Change (0x575540) sends the
+        // reflector's own field in both slots so only the attacker changes.
+        const own = switchField(me.field);
+        const other = reflected ? own : switchField(target.field);
         this.report("Room_OrderTypeSwitchMatrixTetris", {
             _0: this.seat, _1: targetSeat,
             _2: plainCells(own.visible), _3: plainCells(other.visible),
@@ -3022,7 +3028,6 @@ export class Room {
         setFieldParts(member.field, visible, null);
         if (member === this.me) this.settleHappyGroup(false);
         member.board.draw(member.field);
-        member.landedOnce = true;
         if (member === this.me && this.play) {
             this.play.discardPiece();
             this.drawPiece();
@@ -3032,16 +3037,18 @@ export class Room {
     }
 
     receiveSwitchMatrix({ _0: from, _1: to, _2: ownVisible, _3: targetVisible }) {
-        if (!this.withItems || !this.isPlayingMember(this.me)) return;
+        // 0x576cb0 only applies while playing (state 3), not in practice/single state 1.
+        if (!this.withItems || this.me?.state !== PLAYING) return;
         let visible;
         if (from === this.seat && to !== this.seat) visible = targetVisible;
         else if (to === this.seat && from !== this.seat) visible = ownVisible;
         else return;
-        this.applySwitchedField(this.me, visible);
-        const visibleNow = this.me.field.cells.subarray(COLUMNS * HIDDEN_ROWS);
+        // Desktop sends SwitchResult before applying the field (0x576cb0); its wire
+        // board field is zero and the visible cells travel in the following list.
         this.report("Room_OrderTypeSwitchResultTetris", {
-            _0: this.seat, _1: new Uint8Array(200), _2: plainCells(visibleNow),
+            _0: this.seat, _1: new Uint8Array(200), _2: plainCells(visible),
         });
+        this.applySwitchedField(this.me, visible);
     }
 
     receiveSwitchResult({ _0: seat, _2: visible }) {
@@ -3050,7 +3057,6 @@ export class Room {
         if (!member) return;
         setFieldParts(member.field, visible, null);
         member.board.draw(member.field);
-        member.landedOnce = true;
         this.updateItemVisuals(member);
     }
 
@@ -3091,13 +3097,11 @@ export class Room {
             return;
         }
         const effectSound = () => { if (isMe && ITEM_SOUNDS[item]) sound(ITEM_SOUNDS[item]); };
-        const refreshField = () => {
+        const refreshField = (fix = false) => {
             if (isMe) this.settleHappyGroup(false);
+            if (isMe && fix) this.fixPieceAfterEffect();
             member.board.draw(member.field);
-            if (isMe) {
-                this.fixPieceAfterEffect();
-                this.warn();
-            }
+            if (isMe) this.warn();
         };
         switch (item) {
         case 0:
@@ -3109,7 +3113,6 @@ export class Room {
                             { _2: this.seat, _3: hole, _4: lines });
                 play.rise(lines, hole);
                 member.board.draw(member.field);
-                this.fixPieceAfterEffect();
                 this.warn();
             }
             break;
@@ -3135,7 +3138,7 @@ export class Room {
             break;
         case 6:
             fieldEffect(6, member.field, amplified);
-            refreshField();
+            refreshField(true);
             break;
         case 7:
             this.playFieldAnim(member, "change");
@@ -3174,7 +3177,7 @@ export class Room {
         case 16:
             fieldEffect(16, member.field, amplified);
             this.playFieldAnim(member, "clear");
-            refreshField();
+            refreshField(true);
             break;
         case 17:
             fieldEffect(17, member.field, amplified);
@@ -3219,10 +3222,7 @@ export class Room {
         }
         this.updateItemVisuals(member);
         effectSound();
-        if (isMe) {
-            if (play) this.fixPieceAfterEffect();
-            this.warn();
-        }
+        if (isMe) this.warn();
     }
 
     tickItems(time) {
@@ -3263,15 +3263,16 @@ export class Room {
         }
         while (this.bombClock >= BOMB_DELAY) {
             this.bombClock -= BOMB_DELAY;
-            const result = tickBombs(me.field);
+            const result = tickBombs(me.field, () => {
+                sound("item_bomb_explosion");
+                me.board.draw(me.field);
+                this.fixPieceAfterEffect();
+            });
             if (!result.changed) continue;
             this.settleHappyGroup(false);
             this.report("Room_OrderTypeCheckBombTetris", {});
             me.board.draw(me.field);
-            if (result.exploded) {
-                sound("item_bomb_explosion");
-                this.fixPieceAfterEffect();
-            } else sound("item_bombcount");
+            if (!result.exploded) sound("item_bombcount");
             this.warn();
         }
     }

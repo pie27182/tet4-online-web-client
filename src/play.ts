@@ -368,10 +368,10 @@ export class Play {
         return this.boxes[index] ?? null;
     }
 
-    /** Change/switch throws the falling piece away (0x580110). */
+    /** Change/switch throws the piece away and pulls the next one at once (0x580110 -> 57fd20). */
     discardPiece() {
         if (!this.piece) return;
         this.piece = null;
-        this.events.moved?.();
+        this.next({ keepClock: true });
     }
 }
