@@ -31,29 +31,26 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#entry .entry
 const files = Promise.all([loadPack("lobby"), loadMessages("/messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
 
-for (const link of account.querySelectorAll<HTMLAnchorElement>(".entry-switch a")) {
-    link.onclick = (event) => {
-        event.preventDefault();
-        const { dataset, elements } = account, login = dataset.op !== "login";
-        dataset.op = login ? "login" : "register";
-        elements.password.autocomplete = login ? "current-password" : "new-password";
-        tell(account, "");
-    };
-}
-
 account.onsubmit = async (event) => {
     event.preventDefault();
-    const { op } = account.dataset, { gender, ...own } = Object.fromEntries(new FormData(account));
-    const request = op === "login" ? { op, ...own } : { op, ...own, gender };
+    const { gender, ...own } = Object.fromEntries(new FormData(account));
     account.inert = true;
     tell(account, "Connecting…");
     try {
-        const answer = await ask(ACCOUNTS, JSON.stringify(request) + "\n") as Uint8Array;
-        const { ok, ticket, error } = JSON.parse(new TextDecoder().decode(answer));
-        if (!ok) return tell(account, ERRORS[error] ?? "Could not sign in. Please try again.");
+        const connect = async (request) => JSON.parse(new TextDecoder().decode(
+            await ask(ACCOUNTS, JSON.stringify(request) + "\n") as Uint8Array));
+        // One button for both: try the existing account first, then create it if it is new.
+        let result = await connect({ op: "login", ...own });
+        if (!result.ok && result.error === "wrong name or password") {
+            result = await connect({ op: "register", ...own, gender });
+            if (!result.ok && result.error === "name taken") {
+                result.error = "wrong name or password";
+            }
+        }
+        if (!result.ok) return tell(account, ERRORS[result.error] ?? "Could not sign in. Please try again.");
         tell(account, "Loading the game…");
         const [pack] = await files;
-        await enter(own.name, ticket, pack);
+        await enter(own.name, result.ticket, pack);
     } catch (error) {
         console.error(error);
         tell(account, "Could not load the game. Check the server and its game files.");
