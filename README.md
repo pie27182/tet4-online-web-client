@@ -14,7 +14,7 @@ Web Audio, and game timing runs in a Web Worker.
 | Language | Korean, or English with the button beside the sound |
 | Lobby | rooms, sorting, quick join and its options, players, chat, making rooms, passwords, lobby music |
 | Rooms | up to six players, maps, teams, chat, watching, practice between games and after elimination |
-| Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser. On touch devices (or with `?touch=1` to test on a desktop) play uses Tetris.com-style swipe gestures only, with no on-screen buttons: drag left/right to move, drag down and hold to soft drop, flick down to hard drop, flick up to hold, tap the left/right side to rotate counterclockwise/clockwise |
+| Controls | your own keys, DAS, ARR and SDF as in the desktop launcher; numpad A, B and C, reversed rotation, hold and ghost. Settings persist in this browser. On touch devices (or with `?touch=1` to test on a desktop) the whole screen is one multi-touch pad with no on-screen buttons: drag left/right to move, drag down and hold to soft drop (also together with sideways movement), flick down to hard drop, flick up to hold, tap the left/right side to rotate counterclockwise/clockwise; several fingers can drag and rotate at once. Distances scale with the screen and text selection/browser callouts are suppressed during play while buttons remain clickable |
 | Settings | music, effects, volume, ghost and reverse rotation from the lobby and the room |
 | Games | No Item (노템전), Item, Race, Survival and Painting |
 | Social | friends, invitations, whispers and blocking |

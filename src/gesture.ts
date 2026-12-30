@@ -1,17 +1,13 @@
-// Swipe/tap/hold recogniser for phone play. No DOM access, so all timing and
-// distance rules are unit-testable in Node.
+// Multi-finger touch recogniser for phone play. No DOM access, so all timing,
+// distance and multi-touch rules are unit-testable in Node.
 //
-// The distances and speeds follow the swipe control mode in play.tetris.com's
-// mobile game (Cocos GestureInputMgr: distances in board cells, FXPT scale 1000,
-// default velocity smoothing 0.9 per 10 ms):
-//   tap rotate      <= 1.399 cells, <= 1000 ms, split at the board's middle column
-//   horizontal drag 1.4 cells per column moved
-//   soft drop       drag down >= 2 cells at >= 4 cells/s; stops on an upward drag
-//   hard drop       flick down >= 1.5 cells at >= 8 cells/s, released quickly
-//   hold            flick up   >= 1.5 cells at >= 8 cells/s, released quickly
+// One pointer may drag sideways while another drags down, and one or more other
+// fingers may tap left/right to rotate at the same time. Sideways and downward
+// components of a diagonal drag work simultaneously.
 //
-// Screen y grows downward while board y grows upward, so downward gestures
-// produce negative dy/vy, matching the original implementation.
+// Distances and speeds are derived from the viewport's short side (bounded in
+// CSS pixels) so a gesture feels the same on a small phone and a tablet instead
+// of shrinking with the scaled game field.
 
 export type TouchAction = "left" | "right" | "clockwise" | "counterclockwise" | "drop" | "hold";
 
@@ -24,175 +20,222 @@ export interface TouchGestureHandlers {
     soft(down: boolean): void;
 }
 
-const COLUMNS = 10;
-const TAP_MAX_DISTANCE = 1.399;        // cells
-const TAP_MAX_TIME = 1000;             // ms
-const MOVE_DRAG_DISTANCE = 1.4;        // cells per column
-const SOFT_DROP_DISTANCE = 2.0;        // cells
-const SOFT_DROP_SPEED = 4.0;           // cells/s
-const STOP_SOFT_DROP_DISTANCE = 1.0;   // cells
-const STOP_SOFT_DROP_SPEED = 1.0;      // cells/s
-const HARD_DROP_DISTANCE = 1.5;        // cells
-const HARD_DROP_SPEED = 8.0;           // cells/s
-const HOLD_DISTANCE = 1.5;             // cells
-const HOLD_SPEED = 8.0;                // cells/s
-const SMOOTHING_WEIGHT = 0.9;          // retained velocity per 10 ms
-const SMOOTHING_PERIOD = 10;           // ms
+export interface TouchMetrics {
+    unit: number;
+    tapDistance: number;
+    tapTime: number;
+    columnDistance: number;
+    softStart: number;
+    softStop: number;
+    hardDropDistance: number;
+    hardDropSpeed: number;
+    holdDistance: number;
+    holdSpeed: number;
+}
+
+interface Sample { x: number; y: number; t: number; }
+
+interface PointerState {
+    id: number;
+    startX: number; startY: number; startTime: number;
+    x: number; y: number;
+    horizontalDrag: number;
+    tapValid: boolean;
+    softDown: boolean;
+    taps: boolean;
+    consumed: boolean;
+    samples: Sample[];
+}
+
+const RELEASE_WINDOW = 100;            // ms of recent movement used for flick velocity
+
+/** Comfortable gesture distances for a viewport. The short side sets the unit
+ *  (24..44 CSS px): small phones use the lower bound, tablets the upper one. */
+export function gestureMetrics(width: number, height: number): TouchMetrics {
+    const shortSide = Math.max(1, Math.min(width, height));
+    const unit = Math.max(24, Math.min(44, shortSide * 0.075));
+    return {
+        unit,
+        tapDistance: Math.max(10, unit * 0.38), // a tap may wobble a little
+        tapTime: 450,                           // ms; a long press is not a tap
+        columnDistance: unit * 0.9,             // drag per column of movement
+        softStart: unit * 0.7,                  // downward component that starts soft drop
+        softStop: unit * 0.35,                  // moving back near the start stops it
+        hardDropDistance: unit * 1.6,           // a deliberate downward flick
+        hardDropSpeed: unit * 0.020,            // CSS px/ms, quick and aggressive
+        holdDistance: unit * 1.5,               // a deliberate upward flick
+        holdSpeed: unit * 0.015,                // CSS px/ms
+    };
+}
 
 export class TouchGesture {
     handlers: TouchGestureHandlers;
-    pointerId: number | null = null;
-    private rect: TouchRect = { left: 0, top: 0, width: 200, height: 400 };
-    private cell = 20;
-    private startX = 0; private startY = 0; private startTime = 0;
-    private x = 0; private y = 0;
-    private lastX = 0; private lastY = 0; private lastTime = 0;
-    private vx = 0; private vy = 0;
-    private horizontalDrag = 0;
-    private tapValid = false;
-    private softDown = false;
+    private metrics: TouchMetrics;
+    private pointers = new Map<number, PointerState>();
+    private softActive = false;
     private prevRotationCCW = false;
+    private splitCenter = 0;
+    private splitHysteresis = 0;
 
-    constructor(handlers: TouchGestureHandlers) {
+    constructor(handlers: TouchGestureHandlers, metrics: TouchMetrics = gestureMetrics(844, 390)) {
         this.handlers = handlers;
+        this.metrics = metrics;
     }
 
-    /** New piece spawned: the rotation split line returns to the board's middle. */
+    setMetrics(metrics: TouchMetrics) {
+        this.metrics = metrics;
+    }
+
+    get pointerCount() {
+        return this.pointers.size;
+    }
+
+    has(pointerId: number) {
+        return this.pointers.has(pointerId);
+    }
+
+    /** New piece spawned: reset horizontal leftovers and the rotation split line. */
     pieceChanged() {
         this.prevRotationCCW = false;
+        for (const pointer of this.pointers.values()) pointer.horizontalDrag = 0;
     }
 
-    down(pointerId: number, clientX: number, clientY: number, time: number, rect: TouchRect) {
-        if (this.pointerId !== null) return false;
-        this.pointerId = pointerId;
-        this.rect = rect;
-        this.cell = Math.max(1, rect.width / COLUMNS);
-        const { x, y } = this.toCells(clientX, clientY);
-        this.x = this.startX = this.lastX = x;
-        this.y = this.startY = this.lastY = y;
-        this.startTime = this.lastTime = time;
-        this.vx = this.vy = 0;
-        this.horizontalDrag = 0;
-        this.tapValid = true;
-        this.softDown = false;
+    down(pointerId: number, clientX: number, clientY: number, time: number,
+         rect: TouchRect, { taps = true } = {}) {
+        if (this.pointers.has(pointerId)) return false;
+        if (this.pointers.size === 0) {
+            this.splitCenter = rect.left + rect.width / 2;
+            this.splitHysteresis = Math.min(rect.width / 10, this.metrics.unit * 0.45);
+        }
+        this.pointers.set(pointerId, {
+            id: pointerId,
+            startX: clientX, startY: clientY, startTime: time,
+            x: clientX, y: clientY,
+            horizontalDrag: 0,
+            tapValid: taps,
+            softDown: false,
+            taps,
+            consumed: false,
+            samples: [{ x: clientX, y: clientY, t: time }],
+        });
         return true;
     }
 
     move(pointerId: number, clientX: number, clientY: number, time: number) {
-        if (pointerId !== this.pointerId) return;
-        const { x, y } = this.toCells(clientX, clientY);
-        const stepX = x - this.x;
-        this.updateVelocity(x, y, time);
-        this.x = x; this.y = y;
-        if (this.tapValid) {
-            this.tapValid = Math.abs(x - this.startX) <= TAP_MAX_DISTANCE &&
-                Math.abs(y - this.startY) <= TAP_MAX_DISTANCE;
+        const p = this.pointers.get(pointerId);
+        if (!p) return;
+        const dx = clientX - p.x;
+        p.x = clientX; p.y = clientY;
+        p.samples.push({ x: clientX, y: clientY, t: time });
+        const cutoff = time - RELEASE_WINDOW;
+        while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
+
+        const rx = clientX - p.startX, ry = clientY - p.startY;
+        if (Math.abs(rx) > this.metrics.tapDistance || Math.abs(ry) > this.metrics.tapDistance) {
+            p.tapValid = false;
+            p.consumed = true;
         }
-        // Only move sideways when the finger is moving more horizontally than
-        // vertically; a downward swipe jittering a few pixels must not move.
-        if (Math.abs(this.vx) > Math.abs(this.vy)) {
-            this.horizontalDrag += stepX;
-            this.drainHorizontalDrag();
+        // Horizontal and vertical components are independent: a diagonal drag
+        // moves sideways and soft drops at the same time.
+        if (dx) {
+            p.horizontalDrag += dx;
+            this.drainHorizontal(p);
         }
-        const dy = y - this.startY;
-        if (this.vy < 0) {
-            if (!this.softDown && this.isVertical(dy, SOFT_DROP_SPEED, SOFT_DROP_DISTANCE)) {
-                this.horizontalDrag = 0;
-                this.setSoft(true);
-            }
-        } else if (this.vy > 0 && this.softDown &&
-                   this.isVertical(dy, STOP_SOFT_DROP_SPEED, STOP_SOFT_DROP_DISTANCE)) {
-            this.horizontalDrag = 0;
-            this.setSoft(false);
+        if (!p.softDown && ry >= this.metrics.softStart) {
+            p.softDown = true;
+            p.consumed = true;
+            this.syncSoft();
+        } else if (p.softDown && ry <= this.metrics.softStop) {
+            p.softDown = false;
+            this.syncSoft();
         }
     }
 
+    /** Returns true when this pointer was consumed as a gesture (so a click that
+     *  started on a button must be swallowed). A plain button tap returns false. */
     up(pointerId: number, clientX: number, clientY: number, time: number, cancelled = false) {
-        if (pointerId !== this.pointerId) return;
+        const p = this.pointers.get(pointerId);
+        if (!p) return false;
         if (cancelled) {
-            this.cancel();
-            return;
+            p.softDown = false;
+            this.pointers.delete(pointerId);
+            this.syncSoft();
+            return false;
         }
-        const { x, y } = this.toCells(clientX, clientY);
-        this.updateVelocity(x, y, time);
-        this.x = x; this.y = y;
-        const dx = x - this.startX, dy = y - this.startY;
-        const duration = time - this.startTime;
-        const tapValid = this.tapValid;
-        this.setSoft(false);
-        this.pointerId = null;
-        this.tapValid = false;
-        this.horizontalDrag = 0;
-        if (duration <= TAP_MAX_TIME && tapValid &&
-            Math.abs(dx) <= TAP_MAX_DISTANCE && Math.abs(dy) <= TAP_MAX_DISTANCE) {
-            // Like the original, after a CCW tap the split moves one column left
-            // so repeated taps around the middle do not accidentally flip back.
-            let split = COLUMNS / 2;
-            if (this.prevRotationCCW) split -= 1;
-            if (x >= split) {
-                this.prevRotationCCW = false;
-                this.handlers.action("clockwise");
-            } else {
-                this.prevRotationCCW = true;
-                this.handlers.action("counterclockwise");
-            }
-            return;
+        const dx = clientX - p.startX, dy = clientY - p.startY;
+        p.samples.push({ x: clientX, y: clientY, t: time });
+        const cutoff = time - RELEASE_WINDOW;
+        while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
+        let velocityY = 0;
+        if (p.samples.length >= 2) {
+            const first = p.samples[0], last = p.samples[p.samples.length - 1];
+            const dt = last.t - first.t;
+            if (dt > 0) velocityY = (last.y - first.y) / dt;
         }
-        if (this.vy > 0 && dy >= HOLD_DISTANCE && this.isVertical(dy, HOLD_SPEED, HOLD_DISTANCE)) {
-            this.handlers.action("hold");
-        } else if (this.vy < 0 && dy <= -HARD_DROP_DISTANCE &&
-                   this.isVertical(dy, HARD_DROP_SPEED, HARD_DROP_DISTANCE)) {
+        const duration = time - p.startTime;
+        const tap = p.taps && p.tapValid && duration <= this.metrics.tapTime &&
+            Math.abs(dx) <= this.metrics.tapDistance && Math.abs(dy) <= this.metrics.tapDistance;
+        p.softDown = false;
+        this.pointers.delete(pointerId);
+        this.syncSoft();
+        if (tap) {
+            this.rotate(clientX);
+            return true;
+        }
+        let acted = false;
+        if (dy >= this.metrics.hardDropDistance && velocityY >= this.metrics.hardDropSpeed) {
             this.handlers.action("drop");
+            acted = true;
+        } else if (-dy >= this.metrics.holdDistance && -velocityY >= this.metrics.holdSpeed) {
+            this.handlers.action("hold");
+            acted = true;
+        }
+        const dragged = p.consumed || Math.abs(dx) > this.metrics.tapDistance ||
+            Math.abs(dy) > this.metrics.tapDistance;
+        return dragged || acted;
+    }
+
+    cancelAll() {
+        if (this.pointers.size) {
+            for (const p of this.pointers.values()) p.softDown = false;
+            this.pointers.clear();
+        }
+        this.syncSoft();
+    }
+
+    private rotate(clientX: number) {
+        let split = this.splitCenter;
+        if (this.prevRotationCCW) split -= this.splitHysteresis;
+        if (clientX >= split) {
+            this.prevRotationCCW = false;
+            this.handlers.action("clockwise");
+        } else {
+            this.prevRotationCCW = true;
+            this.handlers.action("counterclockwise");
         }
     }
 
-    cancel() {
-        if (this.pointerId === null) return;
-        this.setSoft(false);
-        this.pointerId = null;
-        this.tapValid = false;
-        this.horizontalDrag = 0;
-        this.vx = this.vy = 0;
-    }
-
-    private toCells(clientX: number, clientY: number) {
-        // Field bottom is y = 0 and board top is y = 20, as in the desktop game.
-        return {
-            x: (clientX - this.rect.left) / this.cell,
-            y: (this.rect.top + this.rect.height - clientY) / this.cell,
-        };
-    }
-
-    private updateVelocity(x: number, y: number, time: number) {
-        const dt = Math.max(1, time - this.lastTime);
-        const stepX = (x - this.lastX) * 1000 / dt;
-        const stepY = (y - this.lastY) * 1000 / dt;
-        const keep = Math.pow(SMOOTHING_WEIGHT, dt / SMOOTHING_PERIOD);
-        this.vx = this.vx * keep + stepX * (1 - keep);
-        this.vy = this.vy * keep + stepY * (1 - keep);
-        this.lastX = x; this.lastY = y; this.lastTime = time;
-    }
-
-    private drainHorizontalDrag() {
-        while (this.horizontalDrag >= MOVE_DRAG_DISTANCE) {
-            this.horizontalDrag -= MOVE_DRAG_DISTANCE;
+    private drainHorizontal(p: PointerState) {
+        const step = this.metrics.columnDistance;
+        while (p.horizontalDrag >= step) {
+            p.horizontalDrag -= step;
+            p.consumed = true;
             this.handlers.action("right");
         }
-        while (this.horizontalDrag <= -MOVE_DRAG_DISTANCE) {
-            this.horizontalDrag += MOVE_DRAG_DISTANCE;
+        while (p.horizontalDrag <= -step) {
+            p.horizontalDrag += step;
+            p.consumed = true;
             this.handlers.action("left");
         }
     }
 
-    private isVertical(dy: number, minVelocity: number, minDistance: number) {
-        return Math.abs(this.vy) > Math.abs(this.vx) &&
-            Math.abs(this.vy) >= minVelocity &&
-            Math.abs(dy) >= minDistance;
-    }
-
-    private setSoft(down: boolean) {
-        if (down === this.softDown) return;
-        this.softDown = down;
-        this.handlers.soft(down);
+    private syncSoft() {
+        let wanted = false;
+        for (const p of this.pointers.values()) {
+            if (p.softDown) { wanted = true; break; }
+        }
+        if (wanted === this.softActive) return;
+        this.softActive = wanted;
+        this.handlers.soft(wanted);
     }
 }

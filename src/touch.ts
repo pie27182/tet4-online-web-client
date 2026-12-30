@@ -1,14 +1,18 @@
 // Phone/tablet play without on-screen controls: swipes, drags and taps anywhere
-// over the game. Desktop keyboard play never touches this: pointer listeners are
-// only created on coarse-pointer devices (or with ?touch=1 for testing).
+// over the screen, with multiple fingers allowed at once. Desktop keyboard play
+// never touches this: pointer listeners are only created on coarse-pointer
+// devices (or with ?touch=1 for testing).
 //
-// Gesture mapping follows play.tetris.com's mobile swipe mode (see gesture.ts):
-// drag left/right to move, drag down and hold to soft drop, flick down to hard
-// drop, flick up to hold, tap the left/right half to rotate CCW/CW.
+// Gesture mapping (see gesture.ts):
+//   drag sideways        move the piece; a diagonal drag also soft drops
+//   drag down and hold   soft drop
+//   aggressive flick down hard drop on release
+//   flick up             hold
+//   tap left/right side  rotate CCW/CW (can be done while another finger drags)
 
-import { TouchGesture, type TouchAction, type TouchRect } from "./gesture.ts";
+import { TouchGesture, gestureMetrics } from "./gesture.ts";
 
-export { TouchGesture, type TouchAction, type TouchRect } from "./gesture.ts";
+export { TouchGesture, gestureMetrics } from "./gesture.ts";
 
 /** Whether this browser should offer touch play (or the ?touch=1/0 development override). */
 export function touchCapable(): boolean {
@@ -23,17 +27,43 @@ export function touchCapable(): boolean {
     return !!media?.("(hover: none)").matches && (navigator.maxTouchPoints ?? 0) > 0;
 }
 
+const PASSIVE_TARGETS = "dialog, input, textarea, select, option, .room-range";
+const BUTTON_TARGETS = "button, a, label";
+
 export class TouchControls {
     room: any;
     gesture: TouchGesture;
     private active = false;
+    private buttonPointers = new Set<number>();
+    private suppressClickUntil = 0;
     private onDown = (event: PointerEvent) => this.pointerDown(event);
     private onMove = (event: PointerEvent) => this.pointerMove(event);
     private onUp = (event: PointerEvent) => this.pointerUp(event, false);
     private onCancel = (event: PointerEvent) => this.pointerUp(event, true);
     private onBlur = () => this.cancelAll();
     private onVisibility = () => { if (document.hidden) this.cancelAll(); };
-    private onResize = () => { if (this.gesture.pointerId !== null) this.cancelAll(); };
+    private onSelectStart = (event: Event) => {
+        if (!this.active) return;
+        const target = event.target as Element | null;
+        if (target?.closest?.("input, textarea")) return;
+        event.preventDefault();
+    };
+    private onContextMenu = (event: Event) => {
+        if (!this.active) return;
+        const target = event.target as Element | null;
+        if (target?.closest?.("input, textarea")) return;
+        event.preventDefault();
+    };
+    private onDragStart = (event: Event) => { if (this.active) event.preventDefault(); };
+    private onGesture = (event: Event) => { if (this.active) event.preventDefault(); };
+    private onClick = (event: MouseEvent) => {
+        if (!this.active || performance.now() > this.suppressClickUntil) return;
+        const target = event.target as Element | null;
+        if (!target?.closest?.(BUTTON_TARGETS)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.suppressClickUntil = 0;
+    };
 
     constructor(room: any) {
         this.room = room;
@@ -45,21 +75,28 @@ export class TouchControls {
         addEventListener("pointermove", this.onMove, true);
         addEventListener("pointerup", this.onUp, true);
         addEventListener("pointercancel", this.onCancel, true);
+        addEventListener("click", this.onClick, true);
+        addEventListener("selectstart", this.onSelectStart, true);
+        addEventListener("contextmenu", this.onContextMenu, true);
+        addEventListener("dragstart", this.onDragStart, true);
+        addEventListener("gesturestart", this.onGesture, true);
+        addEventListener("gesturechange", this.onGesture, true);
         addEventListener("blur", this.onBlur);
-        addEventListener("resize", this.onResize);
-        addEventListener("orientationchange", this.onResize);
         document.addEventListener("visibilitychange", this.onVisibility);
     }
 
     show() {
         this.active = true;
+        this.gesture.cancelAll();
         this.gesture.pieceChanged();
+        document.documentElement.classList.add("tet4-touch-active");
         document.body.classList.add("tet4-touch-active");
     }
 
     hide() {
         this.cancelAll();
         this.active = false;
+        document.documentElement.classList.remove("tet4-touch-active");
         document.body.classList.remove("tet4-touch-active");
     }
 
@@ -70,10 +107,15 @@ export class TouchControls {
         removeEventListener("pointermove", this.onMove, true);
         removeEventListener("pointerup", this.onUp, true);
         removeEventListener("pointercancel", this.onCancel, true);
+        removeEventListener("click", this.onClick, true);
+        removeEventListener("selectstart", this.onSelectStart, true);
+        removeEventListener("contextmenu", this.onContextMenu, true);
+        removeEventListener("dragstart", this.onDragStart, true);
+        removeEventListener("gesturestart", this.onGesture, true);
+        removeEventListener("gesturechange", this.onGesture, true);
         removeEventListener("blur", this.onBlur);
-        removeEventListener("resize", this.onResize);
-        removeEventListener("orientationchange", this.onResize);
         document.removeEventListener("visibilitychange", this.onVisibility);
+        document.documentElement.classList.remove("tet4-touch-active");
         document.body.classList.remove("tet4-touch-active");
     }
 
@@ -84,40 +126,46 @@ export class TouchControls {
     private pointerDown(event: PointerEvent) {
         if (!this.active || !this.room.play) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
-        if (this.blocked(event)) return;
-        if (this.gesture.pointerId !== null) {
-            // One gesture finger at a time; keep a second finger from scrolling/zooming.
-            if (event.pointerId !== this.gesture.pointerId) event.preventDefault();
-            return;
-        }
+        const target = event.target as Element | null;
+        if (!target?.closest) return;
+        // Dialogs, text fields and sliders keep their normal interaction.
+        if (target.closest(PASSIVE_TARGETS)) return;
+        const fromButton = !!target.closest(BUTTON_TARGETS);
         const rect = this.fieldRect();
         if (!rect) return;
-        if (!this.gesture.down(event.pointerId, event.clientX, event.clientY, performance.now(), rect))
-            return;
-        event.preventDefault();
-        event.stopPropagation();
+        const width = window.visualViewport?.width ?? innerWidth;
+        const height = window.visualViewport?.height ?? innerHeight;
+        this.gesture.setMetrics(gestureMetrics(width, height));
+        const id = event.pointerId;
+        if (!this.gesture.down(id, event.clientX, event.clientY, performance.now(), rect,
+                                { taps: !fromButton })) return;
+        if (fromButton) {
+            // Let the button receive focus/click for a tap; a swipe is swallowed on release.
+            this.buttonPointers.add(id);
+        } else {
+            event.preventDefault();
+            event.stopPropagation();
+        }
     }
 
     private pointerMove(event: PointerEvent) {
-        if (event.pointerId !== this.gesture.pointerId) return;
+        if (!this.gesture.has(event.pointerId)) return;
         event.preventDefault();
         this.gesture.move(event.pointerId, event.clientX, event.clientY, performance.now());
     }
 
     private pointerUp(event: PointerEvent, cancelled: boolean) {
-        if (event.pointerId !== this.gesture.pointerId) return;
-        if (!cancelled) event.preventDefault();
-        this.gesture.up(event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
+        const fromButton = this.buttonPointers.delete(event.pointerId);
+        if (!this.gesture.has(event.pointerId)) return;
+        const now = performance.now();
+        const consumed = this.gesture.up(event.pointerId, event.clientX, event.clientY, now, cancelled);
+        if (consumed) {
+            if (fromButton) this.suppressClickUntil = now + 400;
+            if (!cancelled) event.preventDefault();
+        }
     }
 
-    private blocked(event: Event): boolean {
-        const target = event.target as Element | null;
-        if (!target?.closest) return false;
-        // Leave the game's own menus, dialogs and text fields clickable.
-        return !!target.closest("button, input, textarea, select, option, a, label, dialog, .room-range");
-    }
-
-    private fieldRect(): TouchRect | null {
+    private fieldRect() {
         const canvas = this.room?.me?.board?.settled?.canvas as HTMLCanvasElement | undefined;
         if (!canvas) return null;
         const box = canvas.getBoundingClientRect();
@@ -131,7 +179,7 @@ export class TouchControls {
         };
     }
 
-    private gestureAction(action: TouchAction) {
+    private gestureAction(action: "left" | "right" | "clockwise" | "counterclockwise" | "drop" | "hold") {
         if (!this.room.play) return;
         this.room.act(action);
     }
@@ -146,7 +194,9 @@ export class TouchControls {
     }
 
     private cancelAll() {
-        this.gesture.cancel();
+        this.buttonPointers.clear();
+        this.suppressClickUntil = 0;
+        this.gesture.cancelAll();
         this.gestureSoft(false);
     }
 }
