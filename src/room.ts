@@ -201,6 +201,7 @@ export class Room {
             Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
             Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
             Room_OrderTypeMissionCompleteTetrisToC: ({ text }: any = {}) => {
+                if (this.lobby.session) this.lobby.session.missions += 1;
                 if (text) this.window("system_textwnd").add(text, 1);
             },
             Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
@@ -1349,6 +1350,7 @@ export class Room {
             ] });
         }
         this.lobby.cubes = (Number(this.lobby.cubes) || 0) + count;
+        if (this.lobby.session) this.lobby.session.cubes += count;
         this.drawPoints();
         // FUN_00583900: the field burst, the HUD animation and the new count.
         this.screen.items.hsv_gain_happycube?.animation?.play(0, 1);
@@ -2267,6 +2269,8 @@ export class Room {
         // A server result can arrive before the local player finishes.
         // Tet4 also stops the board alarm in the result handler (0x579ecf).
         this.stopPlay();
+        const own = reports.find(({ member }) => member === this.lobby.name);
+        if (own && this.lobby.session) this.lobby.session.tp += Number(own.tp) || 0;
         for (const member of this.members) if (member) {
             const report = reports.find(({ member: name }) => name === member.member);
             member.state = WAITING;

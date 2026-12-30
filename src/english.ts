@@ -1129,6 +1129,8 @@ export const ENGLISH = {
     "%d분 %d초": "%d min %d sec",
     "%d초": "%d sec",
     "%s 획득": "%s earned",
+    "%s획득": "%s earned",
+    "님의 게임결과": "'s Result",
     "호칭 / 엠블럼 획득": "Title / Emblem earned",
     "호칭 획득": "Title earned",
     "엠블럼 획득": "Emblem earned",

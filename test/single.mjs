@@ -199,6 +199,8 @@ test("the end of a game picks its record, sound and effect", () => {
         { completed: true, newRecord: true, state: 3, effect: EFFECTS[3], sound: SOUNDS[3] });
     assert.equal(recordChanged(0, 100), true);
     assert.equal(recordChanged(100, 100), false);
+    assert.deepEqual(EFFECTS, ["s_hsv_gameover", "s_hsv_timeover", "s_hsv_clear", "s_hsv_record"]);
+    assert.deepEqual(SOUNDS, ["TE_BG_lose1", "TE_BG_win1", "TE_BG_win1", "TE_SE_NewRecord"]);
 });
 
 test("40 lines shows its remaining lines and each mode shows its panels", () => {

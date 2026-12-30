@@ -162,6 +162,7 @@ export class Single extends Room {
 
     /** The player chooses a mode: 40 lines always begin with the first speed (0x4618f0). */
     pick(mode) {
+        sound("button_click_01");           // FUN_00461020 / 00461050 / 004618f0
         this.mode = mode;
         this.speed = speedForMode(mode, this.speed);
         if (this.slider) this.slider.value = String(this.speed);

@@ -7,6 +7,9 @@ import { HappyCubeDialog } from "./happycube.ts";
 import { relabel } from "./language.ts";
 import { RANDOM_NAMES, randomPlaces } from "./maps.ts";
 import { choose, options } from "./options.ts";
+import {
+    ensureSessionBaseline, exitSessionView, newSession,
+} from "./exit-logic.ts";
 import { Room } from "./room.ts";
 import { Shop } from "./shop.ts";
 import { Single } from "./single.ts";
@@ -49,6 +52,7 @@ export class Lobby {
         this.emblemsInfo = null;
         this.titlesInfo = null;
         this.ownProfile = null;
+        this.session = newSession();
         this.shopData = null;
         this.inventoryData = null;
         this.points = 0;
@@ -102,6 +106,9 @@ export class Lobby {
                 const previous = this.name;
                 this.name = member.member;
                 members.set(member.member, member);
+                if (member.member === this.name) {
+                    ensureSessionBaseline(this.session, member);
+                }
                 if (previous && previous !== member.member) {
                     members.delete(previous);
                     this.redraw();
@@ -129,6 +136,7 @@ export class Lobby {
                 this.missionStates = mission_states ?? [];
                 this.records = own?.single_modes ?? [];
                 profile(own);
+                ensureSessionBaseline(this.session, this.members.get(this.name));
                 this.drawOwn();
                 this.shop?.refreshHeader();
             },
@@ -144,6 +152,7 @@ export class Lobby {
                 for (const member of list.members) {
                     members.set(member.member, { ...members.get(member.member), ...member });
                 }
+                ensureSessionBaseline(this.session, members.get(this.name));
                 this.redraw();
             },
             Channel_OrderTypeGetMemberListTetrisToC: ({ profiles }) => profiles.forEach(profile),
@@ -169,7 +178,10 @@ export class Lobby {
             Channel_InviteGameToMemberToC: (invite) => this.social?.receiveInvite(invite),
             Channel_ResponseInviteGameToC: (response) =>
                 this.social?.receiveInviteResponse(response),
-            Channel_OrderTypeMissionCompleteTetrisToC: ({ text }: any = {}) => this.social?.notice(text),
+            Channel_OrderTypeMissionCompleteTetrisToC: ({ text }: any = {}) => {
+                if (this.session) this.session.missions += 1;
+                this.social?.notice(text);
+            },
             Channel_AddMemberToC: (member) => {
                 members.set(member.member, member);
                 this.redraw();
@@ -180,6 +192,7 @@ export class Lobby {
                 this.redraw();
             },
             Channel_OrderTypeRefreshMemberToC: ({ member, ...record }) => {
+                if (member === this.name) ensureSessionBaseline(this.session, members.get(member));
                 if (members.has(member)) Object.assign(members.get(member), record);
                 if (member === this.name) this.drawOwn();
                 this.redraw();
@@ -641,6 +654,7 @@ export class Lobby {
     drawOwn() {
         const { screen } = this, own = this.members.get(this.name);
         if (!own) return;
+        ensureSessionBaseline(this.session, own);
         const { grade, rating } = own, last = grade === GRADES.length - 1;
         const [, least] = GRADES[grade], [next, needed] = GRADES[grade + 1] ?? [];
         screen.text("ch_CMyInfo_alias", this.titleOf(own));
@@ -718,6 +732,7 @@ export class Lobby {
         }
         if (info.missions) this.missions = info.missions;
         if (info.mission_states) this.missionStates = info.mission_states;
+        ensureSessionBaseline(this.session, this.members.get(this.name));
         this.shop?.refreshHeader();
     }
 
@@ -867,9 +882,7 @@ export class Lobby {
         screen.click("button_season2help_close", () => this.hideHelp());
         this.updateNicknameVisibility();
         for (const button of ["ch_ChannelExitBut", "ch_MainFrame_ExitBut"]) {
-            screen.click(button, async () => {
-                if (await dialogs.say("게임을 종료하시겠습니까?", true)) this.leave();
-            });
+            screen.click(button, () => this.exitChannel());
         }
         screen.click("ch_MainFrame_FullBut", () => document.documentElement.requestFullscreen());
         screen.click("ch_MainFrame_WindowBut", () => document.exitFullscreen());
@@ -878,6 +891,46 @@ export class Lobby {
             screen.show("ch_MainFrame_FullBut", !full);
             screen.show("ch_MainFrame_WindowBut", full);
         });
+    }
+
+    /** CDlgChannelExit: the session's results over the lobby, or straight out in the practice arena. */
+    async exitChannel() {
+        const own = this.members.get(this.name);
+        if (this.subId === "01D0A" || !own) return this.leave();
+        ensureSessionBaseline(this.session, own);
+        const view = exitSessionView(this.session, own, GRADES);
+        const { screen } = this;
+        screen.show("group_goothergame", false);
+        screen.show("group_mygameinfo_event", false);
+        screen.show("group_mygameinfo", true);
+        screen.show("group_mygameinfo_banner", true);
+        screen.show("image_mygameinfo_banner", true);
+        screen.text("text_mygameinfo_alias", own.member || this.name);
+        screen.text("text_mygameinfo_TP", view.tp);
+        screen.show("text_mygameinfo_plusrating", view.plusRating);
+        screen.show("text_mygameinfo_minusrating", !view.plusRating);
+        screen.text(view.plusRating ? "text_mygameinfo_plusrating" : "text_mygameinfo_minusrating",
+                    view.ratingText);
+        screen.text("text_mygameinfo_record", view.record);
+        screen.text("text_mygameinfo_winpercent", view.winPercent);
+        screen.text("text_mygameinfo_mission", view.missions);
+        screen.text("text_mygameinfo_happycube", view.cubes);
+        screen.tile("medal_mylevelinfo", view.medal);
+        screen.get("progressive_mylevelinfo").style.width = `${view.gauge}px`;
+        for (const name of ["text_mygameinfo_remain_txt", "text_mygameinfo_remain_level",
+                            "text_mygameinfo_remain_rating"]) {
+            screen.show(name, !view.last);
+        }
+        screen.show("text_mygameinfo_remain_God", view.last);
+        if (!view.last) {
+            screen.text("text_mygameinfo_remain_level", view.next);
+            screen.text("text_mygameinfo_remain_rating", view.remaining);
+        }
+        const choice = await this.dialogs.open("ch_exitpopup", {
+            button_mygameinfo_moregame: () => "stay",
+            button_mygameinfo_close: () => "leave",
+        });
+        if (choice === "leave") this.leave();
     }
 
     /** Opens the shared settings window; the original has it on its 옵션 buttons. */
