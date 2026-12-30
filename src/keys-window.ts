@@ -32,8 +32,8 @@ const make = (tag: string, values: any = {}, ...inside: any[]) => {
     return element;
 };
 
-/** In the language of the game. */
-export function openKeys({ english = options.english } = {}) {
+/** The keys/speed form, shared by the lobby dialog and the entry page's in-window sheet. */
+export function createKeysForm({ english = options.english, titleId = "", onClose = () => {} } = {}) {
     const say = (words: string[]) => words[Number(english)];
     const boxes: Record<string, any[]> = {}, speeds: Record<string, any> = {};
     let waiting;                            // the box that the next key goes into
@@ -75,21 +75,22 @@ export function openKeys({ english = options.english } = {}) {
     const button = (words, onclick) => make("button", { type: "button", className: "window-button", onclick }, words);
     const output = make("output", {});
     const part = (words, ...inside) => make("fieldset", {}, make("legend", {}, say(words)), ...inside);
-    const form = make("form", { className: "window keys-window", method: "dialog", onsubmit },
-        make("h1", {}, say(["키 / 속도 설정", "Keys and speed"])),
-        part(["조작 키", "Keys"], ...rows, make("small", {}, say(
-            ["칸을 클릭하고 키를 누르세요. Esc 또는 오른쪽 클릭: 지우기", "Click a box and press a key. Esc or a right click empties it."]))),
-        part(["속도", "Speed"], ...times), output,
+    const form = make("form", { className: "window keys-window", method: "dialog" },
+        make("h1", titleId ? { id: titleId } : {}, say(["키 / 속도 설정", "Keys and speed"])),
+        make("div", { className: "keys-body" },
+            part(["조작 키", "Keys"], ...rows, make("small", {}, say(
+                ["칸을 클릭하고 키를 누르세요. Esc 또는 오른쪽 클릭: 지우기", "Click a box and press a key. Esc or a right click empties it."]))),
+            part(["속도", "Speed"], ...times)),
+        output,
         make("footer", {}, make("button", { className: "window-button" }, say(["저장", "Save"])),
-             button(say(["기본값", "Original"]), () => show(null, null)), button(say(["취소", "Cancel"]), () => dialog.close())));
-    const dialog = make("dialog", {}, form);
+             button(say(["기본값", "Original"]), () => show(null, null)), button(say(["취소", "Cancel"]), () => onClose())));
 
     function onsubmit(event) {
+        event.preventDefault();
         const keys = Object.fromEntries(Object.entries(boxes).map(
             ([action, row]) => [action, row.map(({ code }) => code).filter(Boolean)]));
         const empty = Object.keys(keys).find((action) => !keys[action].length);
         if (empty) {
-            event.preventDefault();
             output.textContent = say(["키를 지정하세요: ", "Set a key for: "]) + say(ACTIONS[empty]);
             return;
         }
@@ -97,10 +98,18 @@ export function openKeys({ english = options.english } = {}) {
             ([action, row]) => row.join() === ownKeys(action).slice(0, PLACES).join());
         choose({ keys: same ? null : keys,
                  speeds: Object.fromEntries(Object.keys(LIMITS).map((name) => [name, Number(speeds[name].value)])) });
+        onClose();
     }
-    dialog.addEventListener("keydown", (event) => {
+    form.onsubmit = onsubmit;
+    form.addEventListener("keydown", (event) => {
         event.stopPropagation();            // the game behind the window does not hear it
-        if (!waiting) return;
+        if (!waiting) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onClose();
+            }
+            return;
+        }
         event.preventDefault();
         const { code } = event, box = waiting;
         if (code !== "Escape" && TAKEN.includes(code) || !code) return;
@@ -109,9 +118,16 @@ export function openKeys({ english = options.english } = {}) {
         for (const other of Object.values(boxes).flat()) if (other.code === code) fill(other);  // one key, one action
         fill(box, code);
     });
-    dialog.oncancel = (event) => { if (waiting) event.preventDefault(); };
-    dialog.onclose = () => dialog.remove();
     show(options.keys, options.speeds);
+    return form;
+}
+
+/** In the language of the game. */
+export function openKeys({ english = options.english } = {}) {
+    const dialog = make("dialog", {});
+    dialog.setAttribute("aria-labelledby", "keys-title");
+    dialog.append(createKeysForm({ english, titleId: "keys-title", onClose: () => dialog.close() }));
+    dialog.onclose = () => dialog.remove();
     document.body.append(dialog);
     dialog.showModal();
 }

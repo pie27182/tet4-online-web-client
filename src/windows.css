@@ -1,21 +1,27 @@
 /* The page's own windows, made as the game's green ones: the sign-in, the nickname, the keys. */
 #entry {
-    width: 100vw; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 18px;
-    overflow: auto; background: linear-gradient(#1b2c5e, #2460b8);
+    width: 100vw; height: 100vh; height: 100dvh; min-height: 100dvh; box-sizing: border-box;
+    padding: clamp(10px, 2.5vh, 20px) clamp(12px, 4vw, 20px);
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    place-content: center; align-content: safe center; justify-items: center;
+    gap: clamp(10px, 2.2vh, 18px);
+    overflow-x: hidden; overflow-y: auto; background: linear-gradient(#1b2c5e, #2460b8);
 }
 #entry .mosaic {
     position: absolute; pointer-events: none; width: 100%; height: 100%; opacity: .7;
     -webkit-mask-image: linear-gradient(black, #0006); mask-image: linear-gradient(black, #0006);
 }
 #entry .logo {
-    position: relative; width: 156px; height: 103px; background: url(/game/logo.webp);
+    position: relative; width: clamp(104px, 18vh, 156px); aspect-ratio: 156 / 103; height: auto;
+    background: url(/game/logo.webp) center / contain no-repeat;
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
 /* Entry sheets: one fixed-size window, shared by the sign-in form and its inline settings. */
 #entry .window {
-    width: 336px; height: 320px; padding: 46px 22px 16px;
+    width: min(336px, 100%); height: 320px; padding: 46px clamp(16px, 5.2vw, 22px) 16px;
     display: flex; flex-direction: column;
 }
+#account { overflow-y: auto; overscroll-behavior: contain; }
 #entry .window > label { gap: 4px; margin-bottom: 12px; }
 #entry .window input:not([type=radio], [type=checkbox], [type=range]) { width: 100%; height: 28px; }
 #entry .window p { align-items: center; gap: 16px; margin: 0 0 12px; }
@@ -28,11 +34,13 @@
 #entry .window output:empty { display: block; visibility: hidden; }
 #entry .window footer { margin-top: auto; }
 #entry #account footer {
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    gap: clamp(4px, 2vw, 8px);
 }
-#entry .window footer .window-button { box-sizing: border-box; min-width: 0; padding: 0 12px; }
+#entry .window footer .window-button { box-sizing: border-box; min-width: 0; padding: 0 10px; }
 #entry #account footer .window-button.main {
-    grid-column: 2; width: 148px; height: 32px; border: 1px solid #577111; border-radius: 6px;
+    grid-column: 2; width: clamp(108px, 42vw, 148px); max-width: 100%; height: 32px;
+    border: 1px solid #577111; border-radius: 6px;
     background: linear-gradient(#c8df44 0, #adc71c 48%, #91a909 100%) padding-box;
     box-shadow: inset 0 1px 0 #ffffff66, 0 1px 2px #00000040;
     color: #fff; font-weight: bold; text-shadow: 0 1px 0 #5d7200;
@@ -48,6 +56,15 @@
 .entry-settings svg { display: block; width: 16px; height: 16px; flex: none; }
 .window .entry-settings:hover { color: #4f6b10; }
 #entry .settings-window .setting-row { flex: none; }
+#entry .settings-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px;
+}
+#entry .settings-window footer,
+#entry .keys-window footer {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+#entry .settings-window footer .window-button,
+#entry .keys-window footer .window-button { width: 100%; padding: 0 6px; }
 
 /* The green window of look/windows.css for any size: a dark rim, the glossy title, a light sheet */
 .window {
@@ -97,29 +114,72 @@ dialog::backdrop { background: #06102466; }
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     margin-bottom: 6px;
 }
+.settings-window .setting-row:last-child { margin-bottom: 0; }
 .settings-window .setting-row input {
     margin: 0; accent-color: #688902;
 }
 .settings-window input[type=checkbox] { width: 16px; height: 16px; flex: none; }
-.settings-window input[type=range] { width: 140px; }
+.settings-window input[type=range] { width: min(140px, 50%); min-width: 72px; }
 .settings-window input:focus-visible { outline: 1px solid #1478c0; }
-.keys-window { width: 420px; padding-top: 38px; }
+.keys-window { width: min(420px, calc(100vw - 16px)); max-width: 100%; padding-top: 38px; }
+.keys-body { padding-top: 20px; }
 .keys-window fieldset {
-    position: relative; margin: 0 0 8px; padding: 9px 10px 8px; border: 1px solid #d7d7d7; margin-top: 20px; background: #fafafa;
+    position: relative; margin: 0 0 8px; padding: 9px 10px 8px; border: 1px solid #d7d7d7; background: #fafafa;
 }
+.keys-window fieldset + fieldset { margin-top: 20px; }
 .keys-window legend { position: absolute; left: 10px; top: -19px; padding: 0; color: #688902; }
-.key-row, .speed-row { display: grid; grid-template-columns: 104px repeat(3, 1fr); gap: 5px; margin-bottom: 4px; align-items: center; }
+.key-row, .speed-row {
+    display: grid; grid-template-columns: minmax(72px, 96px) repeat(3, minmax(0, 1fr));
+    gap: clamp(3px, 1vw, 5px); margin-bottom: 4px; align-items: center;
+}
 .key {
-    height: 21px; border: 1px solid #b0b0b0; padding: 0; cursor: pointer; white-space: nowrap;
+    box-sizing: border-box; min-width: 0; height: 21px; border: 1px solid #b0b0b0; padding: 0 2px;
+    overflow: hidden; text-overflow: ellipsis; cursor: pointer; white-space: nowrap;
     background: white; font: 12px Mona; color: #333;
 }
 .key:hover { border-color: #1478c0; color: #1478c0; }
 .key.waiting { background: #fff3b8; border-color: #f26522; color: #f26522; }
-.speed-row { grid-template-columns: 104px 56px 1fr; }
+.speed-row { grid-template-columns: minmax(72px, 96px) 52px minmax(0, 1fr); }
+.speed-row small { min-width: 0; font: 10px/12px Small; }
 .window .speed-row input { height: 21px; -moz-appearance: textfield; appearance: textfield; }
 .speed-row input::-webkit-inner-spin-button { display: none; }
+#entry .keys-window {
+    height: clamp(320px, calc(100dvh - 190px), 560px); max-height: calc(100dvh - 16px); padding-top: 40px;
+}
+#entry .keys-window .keys-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px;
+}
+#entry .keys-window output { flex: none; }
 
 /* Those in the game's own screens */
 #game .own-keys { height: 22px; left: 131px; top: 36px; width: 82px; padding: 0; }
 #game .top-button { top: 8px; width: 47px; height: 21px; padding: 0; cursor: pointer; }
 #game .top-button span { left: 0; width: 100%; top: 5px; text-align: center; }
+
+/* Entry sheets adapt to phones, touch screens and short browser windows. */
+@media (max-width: 360px) {
+    #entry { padding-left: 10px; padding-right: 10px; }
+    #entry .window { padding-left: 16px; padding-right: 16px; }
+    .key-row, .speed-row { grid-template-columns: 74px repeat(3, minmax(0, 1fr)); gap: 3px; }
+    .speed-row { grid-template-columns: 74px 46px minmax(0, 1fr); }
+}
+@media (max-width: 300px) {
+    #entry { padding-left: 6px; padding-right: 6px; }
+    #entry .window { padding-left: 12px; padding-right: 12px; }
+    #entry #account footer { gap: 4px; }
+    #entry #account footer .window-button.main { width: clamp(100px, 42vw, 148px); }
+    #account .entry-settings { width: 28px; height: 28px; }
+    .key-row, .speed-row { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: 2px; }
+    .speed-row { grid-template-columns: 64px 42px minmax(0, 1fr); }
+    .key { font-size: 11px; }
+}
+@media (max-height: 560px) {
+    #entry { gap: 10px; }
+    #entry .logo { display: none; }
+    #entry .keys-window { height: clamp(300px, calc(100dvh - 24px), 560px); }
+}
+@media (pointer: coarse) {
+    #account .entry-settings { width: 34px; height: 34px; }
+    #entry .settings-window .setting-row { min-height: 34px; margin-bottom: 4px; }
+    #entry .key { height: 34px; }
+}

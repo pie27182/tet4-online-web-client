@@ -17,7 +17,9 @@ const LEVELS = {
 };
 
 /** The settings form shared by the lobby dialog and the entry page's in-window sheet. */
-export function createSettingsForm(saved, { titleId = "", onClose = () => {} } = {}) {
+export function createSettingsForm(saved, {
+    titleId = "", onClose = () => {}, onKeys = () => openKeys({ english: true }),
+} = {}) {
     const input = (type, name, words) => `<label class="setting-row">
         <span>${words}</span><input type="${type}" name="${name}" ${
             type === "range" ? 'min="0" max="100"' : ""}></label>`;
@@ -25,8 +27,10 @@ export function createSettingsForm(saved, { titleId = "", onClose = () => {} } =
     form.className = "window settings-window";
     form.method = "dialog";
     form.innerHTML = `<h1${titleId ? ` id="${titleId}"` : ""}>Settings</h1>
-        ${Object.entries(SWITCHES).map(([name, words]) => input("checkbox", name, words)).join("")}
-        ${Object.entries(LEVELS).map(([name, words]) => input("range", name, words)).join("")}
+        <div class="settings-body">
+            ${Object.entries(SWITCHES).map(([name, words]) => input("checkbox", name, words)).join("")}
+            ${Object.entries(LEVELS).map(([name, words]) => input("range", name, words)).join("")}
+        </div>
         <footer>
             <button type="button" class="window-button" name="keys">Keys</button>
             <button class="window-button">Save</button>
@@ -35,7 +39,7 @@ export function createSettingsForm(saved, { titleId = "", onClose = () => {} } =
     const elements: any = form.elements;
     for (const name in SWITCHES) elements[name].checked = options[name];
     for (const name in LEVELS) elements[name].value = options[name];
-    elements.keys.onclick = () => openKeys({ english: true });
+    elements.keys.onclick = () => onKeys();
     elements.cancel.onclick = () => onClose();
     form.onsubmit = (event) => {
         event.preventDefault();

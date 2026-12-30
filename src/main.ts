@@ -6,6 +6,7 @@ import { loadLetters } from "./language.ts";
 import { Lobby } from "./lobby.ts";
 import { Connection, ask } from "./net.ts";
 import { loadPack } from "./screen.ts";
+import { createKeysForm } from "./keys-window.ts";
 import { createSettingsForm } from "./settings-window.ts";
 import { setVolumes, startSound } from "./sound.ts";
 
@@ -26,18 +27,28 @@ document.documentElement.lang = "en";
 document.title = "Tetris";
 const settingsButton = account.querySelector<HTMLButtonElement>(".entry-settings");
 let settingsForm: HTMLFormElement | null = null;
+let keysForm: HTMLFormElement | null = null;
 
-function closeEntrySettings() {
+function removeEntryForms() {
     settingsForm?.remove();
     settingsForm = null;
+    keysForm?.remove();
+    keysForm = null;
+}
+
+function closeEntrySettings() {
+    removeEntryForms();
     account.hidden = false;
     settingsButton?.focus();
 }
 
-function openEntrySettings() {
-    if (settingsForm) return;
+function showEntrySettings() {
+    removeEntryForms();
     account.hidden = true;
-    settingsForm = createSettingsForm(() => setVolumes(), { onClose: closeEntrySettings });
+    settingsForm = createSettingsForm(() => setVolumes(), {
+        onClose: closeEntrySettings,
+        onKeys: showEntryKeys,
+    });
     settingsForm.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             event.preventDefault();
@@ -48,7 +59,17 @@ function openEntrySettings() {
     settingsForm.querySelector<HTMLInputElement>("input")?.focus();
 }
 
-settingsButton.onclick = openEntrySettings;
+function showEntryKeys() {
+    removeEntryForms();
+    account.hidden = true;
+    keysForm = createKeysForm({ english: true, onClose: showEntrySettings });
+    account.after(keysForm);
+    keysForm.querySelector<HTMLButtonElement>(".key")?.focus();
+}
+
+settingsButton.onclick = () => {
+    if (!settingsForm && !keysForm) showEntrySettings();
+};
 
 const files = Promise.all([loadPack("lobby"), loadMessages("/messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
