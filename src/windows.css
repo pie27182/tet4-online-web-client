@@ -18,12 +18,13 @@
     background: url(/game/logo.webp) center / contain no-repeat;
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-/* Entry sheets use the in-game green window itself: a 1px dark rim, the glossy green frame
-   with its gradient title bar, and the light rounded sheet inset five pixels all round. */
+/* Entry sheets follow the exit window (popupgamecomplete): the same green frame, centred
+   title, inset light panel, 45px bottom bar and right-aligned convex buttons. */
 #entry .window {
+    --entry-bar: 45px;
     position: relative; isolation: isolate; box-sizing: border-box;
     width: min(400px, 100%); height: auto;
-    padding: 46px clamp(16px, 4.2vw, 19px) 14px;
+    padding: 46px clamp(14px, 3.5vw, 17px) calc(var(--entry-bar) + 12px);
     display: flex; flex-direction: column; border-radius: 7.5px;
     background: #577111; box-shadow: none;
 }
@@ -37,12 +38,12 @@
         inset 2px 0 #dfe97d26, inset -2px 0 #dfe97d26, inset 0 -2px #dfe97d26;
 }
 #entry .window::after {
-    content: ""; position: absolute; inset: 30px 5px 5px; z-index: -1; pointer-events: none;
+    content: ""; position: absolute; inset: 34px 5px var(--entry-bar); z-index: -1; pointer-events: none;
     border-radius: 4px; background: #efefef; box-shadow: inset 0 1px #fff;
 }
 #entry .window h1 {
-    position: absolute; left: 17px; top: 9px; margin: 0;
-    font: bold 12px/14px Mona; color: #fff; text-shadow: none;
+    position: absolute; left: 0; right: 0; top: 9px; margin: 0; text-align: center;
+    font: bold 12px/16px Mona; color: #fff; text-shadow: 0 1px 1px #00000066;
 }
 #entry .window > label { gap: 4px; margin-bottom: 12px; }
 #entry .window input:not([type=radio], [type=checkbox], [type=range]) { width: 100%; height: 28px; }
@@ -57,13 +58,10 @@
 #entry #account output { min-height: 16px; margin: 2px 0 4px; }
 #entry #account output:empty { display: block; visibility: hidden; }
 #entry .window footer {
-    position: static; height: auto; margin: 12px 0 0;
-    display: flex; align-items: center;
+    position: absolute; left: 8px; right: 8px; bottom: 10px; height: 28px; margin: 0;
+    display: flex; align-items: center; justify-content: flex-end; gap: 1px;
 }
-#entry #account footer {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-    gap: clamp(4px, 2vw, 8px);
-}
+#entry #account footer { display: flex; justify-content: flex-end; }
 #entry .window .window-button {
     position: relative; box-sizing: border-box; min-width: 64px; height: 28px; padding: 0 10px;
     border: 2px solid #8b9f05; border-radius: 5px;
@@ -76,11 +74,10 @@
     background: linear-gradient(#ffffff, #fcfcfc 16px, #f4f4f4) padding-box;
     padding-top: 0; translate: 0 1px;
 }
-#entry #account footer .window-button.main {
-    grid-column: 2; width: clamp(108px, 42vw, 128px); max-width: 100%; height: 28px;
-}
+#entry .window footer .window-button.main { min-width: 63px; }
+#entry #account footer .window-button.main { width: 113px; max-width: 100%; height: 28px; }
 #entry #account footer .entry-settings {
-    grid-column: 3; justify-self: end; min-width: 0; width: 28px; height: 28px; padding: 0;
+    min-width: 0; width: 28px; height: 28px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
 }
 .entry-settings svg { display: block; width: 15px; height: 15px; flex: none; }
@@ -111,8 +108,7 @@
 .entry-settings-window .setting-row { gap: 8px; margin-bottom: 4px; }
 .entry-settings-window .setting-row > span { min-width: 0; }
 .entry-settings-window input[type=range] { width: min(96px, 48%); }
-#entry .entry-settings-window footer { justify-content: center; gap: 8px; }
-#entry .entry-settings-window footer .window-button { flex: 0 1 auto; min-width: 64px; width: auto; padding: 0 12px; }
+#entry .entry-settings-window footer .window-button { flex: 0 1 auto; width: auto; padding: 0 10px; }
 
 /* The green window of look/windows.css for any size: a dark rim, the glossy title, a light sheet */
 .window {
@@ -222,6 +218,7 @@ dialog::backdrop { background: #06102466; }
     #entry .logo { display: none; }
 }
 @media (pointer: coarse) {
+    #entry .window footer { bottom: 5px; height: 34px; }
     #entry #account footer .entry-settings { width: 34px; height: 34px; }
     #entry .entry-settings-window .setting-row { min-height: 34px; margin-bottom: 4px; }
     #entry .key { height: 34px; }
