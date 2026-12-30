@@ -306,3 +306,25 @@ test("the matrix tick runs before the item matrix clock and gamer timers (0x580b
     Room.prototype.tick.call(make({ active: false }, 33), 16);
     assert.deepEqual(order, ["keys", "update", "matrix", "items"]);
 });
+
+test("the countdown frame starts nothing; the first piece spawns on the next matrix tick (0x4e29e0, 0x580bd0)", () => {
+    const order = [];
+    const room = own(Object.create(Room.prototype), {
+        play: {
+            begin() { order.push("begin"); },
+            update() { order.push("update"); return false; },
+            piece: null,
+        },
+        keys: { update() { order.push("keys"); }, softDrop: () => undefined },
+        withItems: false, modeLetter: "N", countdown: 1, frozen: false,
+        time: 0, last: 10, inGame: true, practicing: false,
+        tickNextClose() {}, drawTime() {},
+        report(name) { order.push(name); },
+    });
+    Room.prototype.tick.call(room, 11);
+    assert.equal(room.countdown <= 0, true);
+    assert.deepEqual(order, ["RoomOrderTypePostGameStartTetris"]);
+    order.length = 0;
+    Room.prototype.tick.call(room, 27);
+    assert.deepEqual(order, ["keys", "update"]);
+});

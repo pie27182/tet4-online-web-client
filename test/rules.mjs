@@ -230,6 +230,10 @@ test("lock starts at first contact below row zero and resets on ground moves (0x
         assert.equal(play.move(count % 2 ? 1 : -1), true);
     }
     assert.equal(piece.delays, 15);
+    piece.ground = 400;
+    assert.equal(play.move(1), true);                        // 16th ground move: 0x57c620 stores LOCK_TIME
+    assert.equal(piece.ground, 0);
+    assert.equal(piece.delays, 500);
     play.update(1);
     assert.equal(play.piece, null);
 });

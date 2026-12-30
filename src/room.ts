@@ -1051,7 +1051,8 @@ export class Room {
             if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
             if (this.countdown > 0) return;
             this.report("RoomOrderTypePostGameStartTetris");
-            this.play.begin();
+            // 0x4e29e0 does not tick the matrix on this frame; the first piece is
+            // spawned by 0x580bd0 on the next frame, with the spawn freeze after that.
             return;
         }
         this.time += time;

@@ -207,8 +207,8 @@ export class Play {
         const { piece } = this;
         if (turn !== undefined) piece.turn = turn;
         this.events.moved();
-        if (piece.grounded && piece.delays < MOST_DELAYS) {
-            piece.delays++;
+        if (piece.grounded) {
+            piece.delays = piece.delays < MOST_DELAYS ? piece.delays + 1 : LOCK_TIME;
             piece.ground = 0;
         }
     }
