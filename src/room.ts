@@ -1013,6 +1013,9 @@ export class Room {
         releaseFocus();
         this.hideResult();
         this.practising = true;
+        // 0x574890 -> 0x4e33a0 -> 0x581310 -> 0x41ffd0(0): starting practice hides
+        // the player's own rank tile (while other players keep theirs).
+        me.plate?.show?.("rank", false);
         const mode = this.modeLetter;
         let name = this.pickMap();
         if (mode === "S") {
@@ -2412,6 +2415,11 @@ export class Room {
         this.say(PRACTICE_OVER);
         if (this.inGame) this.me.board.draw(this.me.field);
         else this.clear(this.me);
+        // 0x4e0f40: leaving practice restores the old rank tile if the player
+        // had already died in the running round.
+        if (this.inGame && this.me?.state === OUT && this.me.rank !== undefined) {
+            this.me.plate?.show?.("rank", true);
+        }
         if (this.modeLetter === "H") { this.setGameEnd(false); this.painting = null; }
         if (this.modeLetter === "S") { this.timer = null; this.showSurvivalTimer(false); }
         if (this.modeLetter === "R") this.race = null;

@@ -589,3 +589,43 @@ test("team Race GageInfo reconciles only the reporter and local Me (0x58be1e)", 
     assert.equal(me.remaining, 20);                     // min(reporter, Me)
     assert.equal(other.remaining, 30);                  // third team mate untouched
 });
+
+test("starting practice hides the loser's rank tile and stopping restores it", () => {
+    const shown = [];
+    const field = new Field();
+    const me = {
+        seat: 0, state: 2, rank: 2, items: [], turns: 0, team: 0, field,
+        board: { setTarget() {}, draw() {}, items: { random: { element: { hidden: false } } } },
+        plate: { show(key, visible) { if (key === "rank") shown.push(visible); } },
+    };
+    const room = own(Object.create(Room.prototype), {
+        me, play: null, watch: { own: false }, starting: false, practising: false,
+        modeLetter: "N", bombClock: 0,
+        pickMap() { return "map"; }, cellsOf() { return new Uint8Array(200); },
+        resetMemberItems() {}, begin() { this.began = true; }, drawButtons() {},
+        hideResult() {}, say() {},
+    });
+    Room.prototype.practise.call(room);
+    assert.equal(room.practising, true);
+    assert.deepEqual(shown, [false]);                 // 0x41ffd0(0) hides rank_main
+
+    const endRoom = own(Object.create(Room.prototype), {
+        play: { tally: { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 } },
+        modeLetter: "N", practising: true, inGame: true, frozen: false, time: 1000, me,
+        stopPlay() {}, report() {}, say() {}, clear() {}, wait() {},
+    });
+    Room.prototype.finish.call(endRoom);
+    assert.equal(endRoom.practising, false);
+    assert.deepEqual(shown, [false, true]);           // 0x4e0f40 shows it again
+
+    // Without an in-game death/rank, stopping practice leaves the rank hidden.
+    shown.length = 0;
+    me.rank = undefined;
+    const waiting = own(Object.create(Room.prototype), {
+        play: { tally: { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 } },
+        modeLetter: "N", practising: true, inGame: true, frozen: false, time: 1, me,
+        stopPlay() {}, report() {}, say() {}, clear() {}, wait() {},
+    });
+    Room.prototype.finish.call(waiting);
+    assert.deepEqual(shown, []);
+});
