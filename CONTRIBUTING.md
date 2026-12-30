@@ -1,5 +1,16 @@
 # Contributing
 
+## The parity rule comes first
+
+The goal of this project is exact **1:1 gameplay parity with the original desktop
+`Tet4.exe` 1.3.4**. The web client must reproduce the desktop game's physics, mechanics,
+timing, rules, scoring, items, modes, multiplayer simulation and results — not a modernized
+or rebalanced Tetris, and not what Guideline/SRS says. If Tet4 has a quirk or bug that
+affects gameplay, match it; do not "improve" it. The desktop client and its assets are never
+modified to make parity easier, and contributors must not add features, options or
+behavior changes on their own. Read [PARITY.md](PARITY.md) before changing anything that
+can affect gameplay.
+
 ## Where the facts come from
 
 This client does what the original one does. Before you write how something behaves, look it up, in this

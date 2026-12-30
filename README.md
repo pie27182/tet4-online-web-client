@@ -2,9 +2,12 @@
 
 A browser client for [tet4-server](https://github.com/pie27182/tet4-server) and the 2012 game
 (`Tet4.exe` 1.3.4). Open the page, sign in and play in the same rooms and by the same
-messages as the players with the Windows client. Plain TypeScript modules built by Vite, with no
-framework and no runtime dependencies; fields use Canvas 2D with a WebGL2 fast path, sound uses
-Web Audio, and game timing runs in a Web Worker.
+messages as the players with the Windows client. The project's goal is exact **1:1 gameplay
+parity with the desktop client** — identical physics, mechanics, timing, rules, scoring,
+items, modes, multiplayer behavior and results, with no advantage for either side. See
+[PARITY.md](PARITY.md) for the parity policy every contributor must follow. Plain TypeScript
+modules built by Vite, with no framework and no runtime dependencies; fields use Canvas 2D
+with a WebGL2 fast path, sound uses Web Audio, and game timing runs in a Web Worker.
 
 ## What works
 
@@ -91,4 +94,5 @@ settle.
 | `src/screen.ts`, `controls.ts`, `animation.ts`, `hef.ts` | the game's layouts as DOM elements and Canvas 2D/WebGL animations, including `.hef` particle effects |
 | `src/sound.ts`, `options.ts`, `ticks.ts` | Web Audio effects and streaming music; saved options; the Web Worker game clock |
 
-How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Mona S and NeoDunggeunmo](public/fonts/LICENSE.txt).
+How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md); the gameplay parity policy is in
+[PARITY.md](PARITY.md). The fonts are [Mona S and NeoDunggeunmo](public/fonts/LICENSE.txt).
