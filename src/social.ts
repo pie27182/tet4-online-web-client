@@ -8,6 +8,7 @@ import { GRADES } from "./grades.ts";
 import { relabel, t, write } from "./language.ts";
 import { Screen } from "./screen.ts";
 import { ask } from "./net.ts";
+import { gameroomChange, lobbyClick, play as sound, waitingClick } from "./sound.ts";
 import {
     CHAT_HELP, INVITE_TICK, WHISPER_ALL, WHISPER_FRIENDS, WHISPER_NONE,
     WHISPER_USAGE, FriendsState, decorationMission, decorationView, filterDecorations,
@@ -410,6 +411,7 @@ export class Social {
             });
         }
         screen.radio(BUDDY_TABS, () => {
+            lobbyClick();
             this.selectedFriend = null;
             this.drawFriends();
         });
@@ -436,8 +438,8 @@ export class Social {
             element.style.cursor = "pointer";
             element.onclick = (event) => {
                 event.preventDefault();
-                if (element.dataset.member)
-                    this.openContextMenu(element.dataset.member, event);
+                if (!element.dataset.member) return;
+                this.openContextMenu(element.dataset.member, event);
             };
             element.ondblclick = (event) => {
                 event.preventDefault();
@@ -947,6 +949,7 @@ export class Social {
     initProfile() {
         const { screen } = this;
         screen.radio(PROFILE_RADIOS, (radio) => {
+            lobbyClick();
             if (!this.profile) return;
             this.profile.tab = PROFILE_TABS[radio];
             this.pendingDelete = null;
@@ -954,30 +957,32 @@ export class Social {
             screen.show("group_called_msgpopup", false);
             this.renderProfile();
         });
-        screen.click("button_memberinfo_close", () => this.closeProfile());
+        screen.click("button_memberinfo_close", () => { lobbyClick(); this.closeProfile(); });
         screen.click("button_addbuddy", () => {
+            lobbyClick();
             if (!this.profile) return;
             if (this.addFriend(this.profile.member)) this.renderProfile();
         });
-        screen.click("button_invitegame", () => { if (this.profile) this.inviteFromProfile(); });
-        screen.click("button_banish", () => { if (this.profile) this.banishFromProfile(); });
+        screen.click("button_invitegame", () => { lobbyClick(); if (this.profile) this.inviteFromProfile(); });
+        screen.click("button_banish", () => { lobbyClick(); if (this.profile) this.banishFromProfile(); });
         const filter = (name, handler) => {
             const item = screen.items[name];
             item.element.style.width = `${item.size?.[0] ?? 30}px`;
             item.element.style.height = `${item.size?.[1] ?? 30}px`;
             item.element.style.cursor = "pointer";
-            item.element.onclick = handler;
+            item.element.onclick = () => handler();
         };
-        screen.click("button_mission_close", () => this.closeProfile());
-        screen.click("button_emblemclose", () => this.closeProfile());
-        screen.click("button_called_close", () => this.closeProfile());
+        screen.click("button_mission_close", () => { lobbyClick(); this.closeProfile(); });
+        screen.click("button_emblemclose", () => { lobbyClick(); this.closeProfile(); });
+        screen.click("button_called_close", () => { lobbyClick(); this.closeProfile(); });
         const goShop = () => {
             this.closeProfile();
             this.lobby.openShop?.("shop", { tab: 2 });
         };
-        screen.click("button_mission_buy", goShop);
-        screen.click("button_emblembuy", goShop);
-        screen.click("button_called_buy", goShop);
+        // The buy handlers play their own click and then call the close handler, which clicks again.
+        screen.click("button_mission_buy", () => { lobbyClick(); lobbyClick(); goShop(); });
+        screen.click("button_emblembuy", () => { lobbyClick(); lobbyClick(); goShop(); });
+        screen.click("button_called_buy", () => { lobbyClick(); lobbyClick(); goShop(); });
         filter("group_mission_sub_total", () => { this.missionFilter = "all"; this.renderProfile(); });
         filter("group_mission_sub_success", () => { this.missionFilter = "success"; this.renderProfile(); });
         filter("group_mission_sub_ing", () => { this.missionFilter = "ing"; this.renderProfile(); });
@@ -987,8 +992,8 @@ export class Social {
         filter("group_called_sub_total", () => { this.titleFilter = "all"; this.renderProfile(); });
         filter("group_called_sub_mission", () => { this.titleFilter = "mission"; this.renderProfile(); });
         filter("group_called_sub_deco", () => { this.titleFilter = "deco"; this.renderProfile(); });
-        screen.click("button_register", () => this.registerDecoration("emblem"));
-        screen.click("button_remove", () => this.askDeleteDecoration("emblem"));
+        screen.click("button_register", () => { lobbyClick(); this.registerDecoration("emblem"); });
+        screen.click("button_remove", () => { lobbyClick(); this.askDeleteDecoration("emblem"); });
         screen.click("button_called_register", () => this.registerDecoration("title"));
         screen.click("button_called_remove", () => this.askDeleteDecoration("title"));
         screen.click("button_msgpopup_ok", () => this.confirmDeleteDecoration("emblem"));
@@ -1624,9 +1629,9 @@ export class Social {
 
     initInvites() {
         const { screen } = this;
-        screen.click("ch_inviateuserlist_dlg_invitebut", () => this.sendSelectedInvite());
-        screen.click("ch_inviateuserlist_dlg_cancelbut", () => this.closeInviteList());
-        screen.click("ch_inviteuserlist_dlg_refresh", () => this.drawInviteList());
+        screen.click("ch_inviateuserlist_dlg_invitebut", () => { waitingClick(); this.sendSelectedInvite(); });
+        screen.click("ch_inviateuserlist_dlg_cancelbut", () => { waitingClick(); this.closeInviteList(); });
+        screen.click("ch_inviteuserlist_dlg_refresh", () => { waitingClick(); this.drawInviteList(); });
         for (const [button, column] of Object.entries(INVITE_SORTS)) {
             screen.click(button, () => {
                 this.inviteSort = this.inviteSort.column === column
@@ -1635,9 +1640,9 @@ export class Social {
                 this.drawInviteList();
             });
         }
-        screen.click("ch_inviatewait_dlg_cancelbut", () => this.cancelWaitingInvite());
-        screen.click("ch_inviateresponse_dlg_acceptbut", () => this.answerInvite("accept"));
-        screen.click("ch_inviateresponse_dlg_rejectbut", () => this.answerInvite("reject"));
+        screen.click("ch_inviatewait_dlg_cancelbut", () => { waitingClick(); this.cancelWaitingInvite(); });
+        screen.click("ch_inviateresponse_dlg_acceptbut", () => { waitingClick(); this.answerInvite("accept"); });
+        screen.click("ch_inviateresponse_dlg_rejectbut", () => { waitingClick(); this.answerInvite("reject"); });
         this.inviteTimer = null;
         this.waitTimer = null;
         this.responseTimer = null;
@@ -1776,6 +1781,7 @@ export class Social {
             invite, inviter, startedAt: performance.now(),
             member: invite.member, room: invite.room, password: invite.password ?? "",
         };
+        sound("invite_notify");             // CFixInviteResponseDlg::OnCreate, slot 0x6b
         this.openModal("ch_inviateresponse_dlg_group");
         screen.show("ch_inviateresponse_dlg_title", false);
         screen.text("ch_inviateresponse_dlg_title2", formatInviteTitle(inviter));
@@ -1834,7 +1840,7 @@ export class Social {
             const item = screen.items[name];
             if (!item) continue;
             item.element.style.cursor = "pointer";
-            item.element.ondblclick = open("basic");
+            item.element.ondblclick = () => this.openProfile(this.lobby.name, "basic");
             for (const child of item.element.querySelectorAll("*"))
                 child.style.cursor = "pointer";
         }
@@ -1849,12 +1855,13 @@ export class Social {
         this.arenaScroll = 0;
         const button = screen.items.ch_ChannelChangeBut;
         button.element.onclick = async () => {
+            gameroomChange();
             this.arenaOpen = !this.arenaOpen;
             screen.checked("ch_ChannelChangeBut", !this.arenaOpen);
             this.drawArena();
             if (this.arenaOpen) await this.loadChannels();
         };
-        screen.click("ch_RefreshBtn1", async () => { if (this.arenaOpen) await this.loadChannels(); });
+        screen.click("ch_RefreshBtn1", async () => { lobbyClick(); if (this.arenaOpen) await this.loadChannels(); });
         const back = screen.get("ch_MiniChannel_Back");
         back.style.width = "231px";
         back.style.height = "394px";
@@ -1946,6 +1953,8 @@ export class Social {
 
     async selectChannel(channel) {
         if (!channel) return;
+        lobbyClick();                       // CFixMiniChannelListWnd::onLUp_4b28c0, slot 0x4d
+        this.lobby.pcRoom = false;          // the same handler clears MainFrame +0x420
         if (channel.port === this.lobby.port || channel.number === this.lobby.channelNumber) {
             this.arenaOpen = false;
             this.screen.checked("ch_ChannelChangeBut", true);

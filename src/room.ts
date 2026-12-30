@@ -103,6 +103,7 @@ export class Room {
         this.plates = seats.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action), options);
+        this.keys.onSoftDrop = () => this.softDropSound();
         this.watch = new Watch(this);
         this.musicOverride = true;          // set by CTetGameWnd::DoExActive
         this.previews = this.makePreviews();
@@ -119,6 +120,7 @@ export class Room {
     async enter({ room, game_port }) {
         Object.assign(this, { number: room, rules: "", map: "", random: 0, mapPlace: 0,
                               inGame: false, practising: false, leaving: false, mapsOpen: false,
+                              startReady: false,
                               patterns: new SurvivalPatterns(), race: null, painting: null,
                               timer: null, frozen: false, bombClock: 0 });
         this.members = SEATS.map(() => null);
@@ -312,7 +314,19 @@ export class Room {
             Room_OrderTypeLineUpTetris: (message) => {
                 if (this.modeLetter === "S") return this.survivalLineUp(message);
                 const { _2: seat, _3: hole, _4: lines } = message;
-                if (seat === this.seat || !member(seat)) return;
+                if (seat === this.seat) return;
+                if (this.modeLetter === "H") {
+                    // CTetPacket_LineUp::vf04 passes the three-field packet to the five-argument
+                    // CTetMainBody_Shadow::vf48, which raises every playing gamer's field.
+                    for (const who of this.members) {
+                        if (!who || who.state !== PLAYING) continue;
+                        const field = who === this.me && this.play ? this.play.field : who.field;
+                        for (let line = 0; line < lines; line++) field.rise(hole);
+                        who.board.draw(field);
+                    }
+                    return;
+                }
+                if (!member(seat)) return;
                 const { field, board } = member(seat);
                 for (let line = 0; line < lines; line++) field.rise(hole);
                 board.draw(field);
@@ -523,7 +537,7 @@ export class Room {
     makeOptions(tabs: any, changed: (tab?: string) => void = () => {}, initial = "tab_tip") {
         const { screen } = this, names = Object.keys(tabs), groups = Object.values(tabs);
         screen.radio(names, (tab) => {
-            sound("tab_clicked");          // CDrawTabWnd::onLUp_40ec60
+            if (!this.suppressTabSound) sound("tab_clicked"); // CDrawTabWnd::onLUp_40ec60
             screen.showOnly(groups, tabs[tab]);
             screen.show("pop_keysetting", tab === "tab_keysetting");
             changed(tab);
@@ -556,7 +570,10 @@ export class Room {
     makeButtons() {
         const { screen } = this;
         if ("button_caption_option" in screen.items) {
-            screen.click("button_caption_option", () => this.lobby.openSettings(this));
+            screen.click("button_caption_option", () => {
+                sound("button_click_01");
+                this.lobby.openSettings(this);
+            });
         }
         for (const name of HIDDEN) screen.show(name, false);
         screen.show("tab_myrecord", false);
@@ -566,24 +583,45 @@ export class Room {
                 this.drawButtons();
             }
         });
-        screen.click("button_exit", () => this.leave());
-        screen.click("button_invite", () => this.lobby.social?.openInviteList(this));
-        screen.click("button_start", () => this.askToStart());
-        screen.click("button_speed", () => this.watch.toggle());
-        screen.click("button_practice", () => this.practise());
-        screen.click("my_result_button_practice", () => this.practise());
-        screen.click("button_practice_stop", () => this.finish());
+        // The click cues of 0x4b6ae0 / 0x4b68e0: 0x30 for Start/Practice/Option,
+        // 0x31 for Invite/Exit/Stop/Map/Team/X.
+        if ("button_caption_x" in screen.items) {
+            screen.click("button_caption_x", () => {
+                sound("button_click_01");
+                this.leave();
+            });
+        }
+        // The remaining title-bar buttons of 0x4b6ae0 also use button_click_01.
+        for (const name of ["button_caption_capture", "button_caption_accuse", "button_caption_fold"]) {
+            if (name in screen.items) screen.click(name, () => sound("button_click_01"));
+        }
+        screen.click("button_exit", () => { sound("button_click_02"); this.leave(); });
+        screen.click("button_invite", () => {
+            sound("button_click_02");
+            this.lobby.social?.openInviteList(this);
+        });
+        screen.click("button_start", () => { sound("button_click_01"); this.askToStart(); });
+        screen.click("button_speed", () => { sound("button_click_01"); this.watch.toggle(); });
+        screen.click("button_practice", () => { sound("button_click_01"); this.practise(); });
+        screen.click("my_result_button_practice", () => { sound("button_click_01"); this.practise(); });
+        screen.click("button_practice_stop", () => { sound("button_click_02"); this.finish(); });
         screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
         screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
-        screen.click("button_mapselect", () => screen.get("tab_map").click());
+        screen.click("button_mapselect", () => {
+            sound("button_click_02");
+            this.suppressTabSound = true;
+            screen.get("tab_map").click();
+            this.suppressTabSound = false;
+        });
         screen.click("button_map_x", () => {
             this.mapsOpen = false;
             this.drawButtons();
         });
-        screen.click("button_exit_reserve", () => this.setLeaving(true));
-        screen.click("button_exit_cancel", () => this.setLeaving(false));
+        screen.click("button_exit_reserve", () => { sound("button_click_02"); this.setLeaving(true); });
+        screen.click("button_exit_cancel", () => { sound("button_click_02"); this.setLeaving(false); });
         if ("button_gameend" in screen.items) screen.click("button_gameend", () => this.paintingEnd(true));
         for (const team of TEAMS) screen.click(`button_team${team}`, () => {
+            sound("button_click_02");
             this.send("Room_OrderTypeChangeTeamTetris", { team });
         });
         const edit = screen.get("chat_edit");
@@ -619,6 +657,10 @@ export class Room {
         const waiting = !practising && !this.inGame, host = waiting && this.isHost;
         const ready = host && this.players.length >= 2, plays = me?.state === PLAYING;
         const reserve = this.inGame && !practising && plays && !!me.team;
+        // 0x4c0330 plays StartBT (0x51) when the local start button becomes ready.
+        const startReady = waiting && ready && !watch.pending && !this.starting;
+        if (startReady && !this.startReady) sound("StartBT");
+        this.startReady = startReady;
         watch.draw();
         screen.enable("button_speed", !!me && !watch.pending && !plays && !this.starting);
         screen.show("button_start", ready);
@@ -1023,6 +1065,8 @@ export class Room {
         }
         this.screen.items.hsv_start.animation.play(0, 1);
         sound("start");
+        // CTetSingleScene::vf38 starts the four next-close sprites with the next cue.
+        if (mode === "Z" && !useful?.next) sound("next");
         this.startMusic();
         this.touch?.show();
     }
@@ -1039,7 +1083,10 @@ export class Room {
             // In Painting a host who is out still owns the shadow deadline and the
             // remaining players' finish checks; keep its clock running until the result.
             if (!(this.inGame && this.modeLetter === "H" && this.painting)) return;
+            const elapsed = now - this.last;
             this.last = now;
+            this.painting.elapsed = (this.painting.elapsed ?? 0) + elapsed;
+            this.tickPaintingWarning(this.painting.elapsed);
             this.tickShadow(now);
             return;
         }
@@ -1057,6 +1104,8 @@ export class Room {
         }
         this.time += time;
         if (this.modeLetter === "H" && this.painting) {
+            this.painting.elapsed = (this.painting.elapsed ?? 0) + time;
+            this.tickPaintingWarning(this.painting.elapsed);
             this.tickShadow(now);
             if (!this.play) return;
         }
@@ -1070,7 +1119,7 @@ export class Room {
         // or woken this frame by held Down; the spawn freeze is skipped.
         const matrixClock = this.withItems && !!this.play
             && (!this.play.piece || this.play.piece.active || softDrop < Infinity);
-        if (this.play?.update(time, softDrop)) sound("softdrop");
+        this.play?.update(time, softDrop);
         // 0x580bd0 runs the matrix clock (bombs and dark) after its gravity tick;
         // 0x4e1a90 then ticks the other item timers after the matrix tick.
         if (this.withItems) {
@@ -1082,15 +1131,38 @@ export class Room {
     }
 
     act(action) {
-        if (!this.play || this.countdown > 0) return;
+        if (!this.play || this.countdown > 0 || !this.play.piece) return false;
         if (this.withItems && this.me.reverse > 0) {
             if (action === "left") action = "right";
             else if (action === "right") action = "left";
         }
+        const piece = this.play.piece;
+        // 0x4e7314 compares the matrix anchor x (piece+4), which is left + OFFSET_X.
+        const anchorX = piece.left + (piece.offsetX ?? 0);
         const done = this.play.act(action);
-        const name = done ? DONE[action] : FAILED[action];
-        if (name) sound(name);
+        if (done) {
+            if (action === "hold") {
+                // CTetMatrix::m_57c100 calls CTetSceneManager::vf58 (hold) and then plays it again.
+                sound("hold");
+                sound("hold");
+            } else {
+                const name = DONE[action];
+                if (name) sound(name);
+            }
+        } else if (action === "left" || action === "right") {
+            if (piece.lastFailX !== anchorX) sound("movefail");
+            piece.lastFailX = anchorX;
+        } else {
+            const name = FAILED[action];
+            if (name) sound(name);
+        }
         return done;
+    }
+
+    /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat. */
+    softDropSound() {
+        if (!this.play?.piece || this.countdown > 0) return;
+        sound("softdrop");
     }
 
     /** What happens in the player's own game. */
@@ -1193,7 +1265,11 @@ export class Room {
             this.report("Room_OrderTypeCheckCollapseTetris", { _1: Number(!!spin), _2: kind });
         }
         if (combo > 1) board.showCombo(combo - 1);
-        if (combo > 1) sound(`combo_0${Math.min(combo - 1, 8)}`);
+        if (combo > 1) {
+            // 0x4e2400: 1..5 -> combo_01..05, 6 and 7 -> combo_06, 8+ -> combo_08.
+            const count = combo - 1;
+            sound(count >= 8 ? "combo_08" : count >= 6 ? "combo_06" : `combo_0${count}`);
+        }
         if (this.practising) {
             if (mode === "S" && this.timer) this.timer.practiceLines += lines.length;
             this.raiseLevel(this.play.tally.lines);
@@ -1919,6 +1995,7 @@ export class Room {
             mask, total, inside: 0, outside: 0, ratio: 0, percent: 0, skips: 0,
             finished: false, clearedSent: false, timeoverSent: false,
             startedAt: now, deadline: now + SHADOW_DELAY, finishAt: 0, practiceDeadline: 0,
+            elapsed: 0, warnState: 0,
         };
         this.setGameEnd(false);
         this.updatePaintingUI();
@@ -1954,11 +2031,88 @@ export class Room {
                 mask, total, inside: 0, outside: 0, ratio: 0, percent: 0, skips: 0,
                 finished: false, clearedSent: false, timeoverSent: false,
                 startedAt: now, deadline: Infinity, finishAt: 0,
-                practiceDeadline: now + SHADOW_PRACTICE_LIMIT,
+                practiceDeadline: now + SHADOW_PRACTICE_LIMIT, elapsed: 0, warnState: 0,
             };
             this.setGameEnd(false);
             this.updatePaintingUI();
         } else this.mapCells = cells ?? [];
+    }
+
+    /** CTetSceneManager_Shadow::m_56f9e0: TICK warnings at the exact elapsed thresholds. */
+    tickPaintingWarning(elapsed = this.painting?.elapsed ?? this.time ?? 0) {
+        const painting = this.painting;
+        if (!painting) return;
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        let state = painting.warnState ?? 0;
+        let ticks = 0;
+        for (;;) {
+            if (state === 0) {
+                if (seconds < 1) break;
+                painting.warnState = 1;         // displays "(제한시간:3분)", no sound
+                break;
+            }
+            if (state === 1) {
+                if (minutes < 1) break;
+                painting.warnState = 2; ticks++; break;
+            }
+            if (state === 2) {
+                if (minutes < 2) break;
+                painting.warnState = 3; ticks++; break;
+            }
+            if (state === 3) {
+                if (minutes < 2 || seconds < 30) break;
+                painting.warnState = 4; ticks++; break;
+            }
+            if (state === 4) {
+                if (minutes < 2 || seconds < 50) break;
+                painting.warnState = 5; ticks++; break;
+            }
+            if (state === 5) {
+                if (minutes < 2 || seconds < 51) break;
+                painting.warnState = 6; ticks++; break;
+            }
+            if (state === 6) {
+                if (minutes < 2) break;
+                if (seconds >= 52) { painting.warnState = 7; ticks++; }
+                state = 7;
+                continue;                       // fallthrough in 0x56fb2b
+            }
+            if (state === 7) {
+                if (minutes < 2 || seconds < 53) break;
+                painting.warnState = 8; ticks++; break;
+            }
+            if (state === 8) {
+                if (minutes < 2 || seconds < 54) break;
+                painting.warnState = 9; ticks++; break;
+            }
+            if (state === 9) {
+                if (minutes < 2) break;
+                if (seconds >= 55) { painting.warnState = 10; ticks++; }
+                state = 10;
+                continue;                       // fallthrough in 0x56fbb6
+            }
+            if (state === 10) {
+                if (minutes < 2 || seconds < 56) break;
+                painting.warnState = 11; ticks++; break;
+            }
+            if (state === 11) {
+                if (minutes < 2 || seconds < 57) break;
+                painting.warnState = 12; ticks++; break;
+            }
+            if (state === 12) {
+                if (minutes < 2) break;
+                if (seconds >= 58) { painting.warnState = 13; ticks++; }
+                state = 13;
+                continue;                       // fallthrough in 0x56fc3e
+            }
+            if (state === 13) {
+                if (minutes < 2 || seconds < 59) break;
+                painting.warnState = 14; ticks++; break;
+            }
+            break;
+        }
+        for (let at = 0; at < ticks; at++) sound("Tetris_TICK");
     }
 
     updatePainting() {
@@ -2159,7 +2313,6 @@ export class Room {
         if (this.modeLetter !== "H" || !this.inGame) return;
         const { me } = this;
         if (me && me.state === PLAYING) me.shadowTimeover = true;
-        sound("lineattacked");
     }
 
     /** The player's own game is over; the others hear how it was. */
@@ -2238,12 +2391,13 @@ export class Room {
 
     isOut(member, figures) {
         if (member.state !== PLAYING) return;
+        // CTetMainBody::vf44 plays retire for every IWillDie while the game is active.
+        if (this.inGame) sound("retire");
         Object.assign(member, { state: OUT, figures });
         const { playing } = this;
         if (figures.out && playing.length) {
             member.field.cells.forEach((cell, at, cells) => cells[at] = cell && GREY);
             member.board.draw(member.field);
-            sound("retire");
         }
         if (this.itemUI) this.updateItemVisuals(member);
         if (member === this.me) this.drawPersonal();
@@ -2304,6 +2458,8 @@ export class Room {
         this.drawPlates();
         if (this.void || reports.some((row) => row.void)) {
             this.say(5716);
+            // CTetMainBody::vf3c plays TE_BG_lose1 (0x43) with the 5716 message.
+            sound("TE_BG_lose1");
             this.hideResult();
         } else this.showResult(reports);
         this.void = false;
@@ -2841,7 +2997,6 @@ export class Room {
         const targets = triple && !TRIPLE_EXCLUDES.has(item)
             ? useTargets(item, targetSeat, view[this.seat], view, teamMode)
             : [targetSeat];
-        sound("item_use");
         let further = 0;
         for (const seat of targets) {
             this.report("Room_OrderTypeItemUseTetris",
@@ -2858,6 +3013,8 @@ export class Room {
             this.report("Room_OrderTypeItemApplyTetris", { _1: item, _2: amplified });
             this.applyItemTo(me, item, !!amplified);
         }
+        // 0x574ec0 plays item_use at the tail, after a local self/team apply.
+        sound("item_use");
     }
 
     discardFirstItem() {
@@ -2873,10 +3030,11 @@ export class Room {
     rotateFirstItem() {
         const { play, me } = this;
         if (!play || !this.withItems || !this.isPlayingMember(me)) return;
+        // 0x4e57e0 case 0x11 plays the cue before 0x4e5390 checks whether there is more than one.
+        sound("tt3itemshift");
         if (!me.items || me.items.length < 2) return;
         me.items.push(me.items.shift());
         me.turns = ((me.turns ?? 0) + 1) % me.items.length;
-        sound("tt3itemshift");
         this.drawMemberItems(me);
     }
 
@@ -3153,6 +3311,9 @@ export class Room {
             refreshField(true);
             break;
         case 7:
+            // 0x4e3c43 case 7 plays item_switch for every ItemApply observer; the local
+            // target's tail sound below plays it a second time.
+            sound("item_switch");
             this.playFieldAnim(member, "change");
             break;
         case 8:
@@ -3312,6 +3473,8 @@ export class Room {
     makePreviews() {
         const { screen } = this, group = screen.get("group_my_game_info");
         const [groupX, groupY] = screen.items.group_my_game_info.at;
+        const nextClick = screen.items.hsv_close0?.element;
+        if (nextClick) nextClick.onclick = () => this.pcRoomNextCue();
         return PREVIEWS.map(([left, top, width, height, size]) => {
             const canvas = canvasOf(width, height), context = canvas.getContext("2d");
             canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
@@ -3391,7 +3554,23 @@ export class Room {
             sound("next");
         }
         if (close.stage >= NEXT_CLOSE.length && close.elapsed >= NEXT_CLOSE_END) {
+            // CMyGameInfoDraw::Logic plays next again at 7000 ms when MainFrame +0x420 is set.
+            if (this.lobby?.pcRoom) this.pcRoomNextCue();
             this.nextClose = null;
+        }
+    }
+
+    /** CMyGameInfoDraw::Logic at 7000 ms and ui::onLUp_41df90 (PC-room event flag only). */
+    pcRoomNextCue() {
+        if (!this.lobby?.pcRoom) return;
+        sound("next");
+        for (const name of ["hsv_close0", "hsv_close1"]) this.screen.show?.(name, false);
+        for (const name of ["itemmode_close1", "itemmode_close2"]) {
+            const item = this.screen.items?.[name];
+            if (!item) continue;
+            this.screen.show?.("group_nextclose_ani", true);
+            this.screen.show?.(name, true);
+            item.animation?.play(0, 1, { stay: true });
         }
     }
 

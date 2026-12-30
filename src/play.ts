@@ -248,6 +248,7 @@ export class Play {
         // refresh in 57fd20 then clears the contact and lock counters (0x57fdbc).
         piece.turn = old.turn;
         piece.rotated = old.rotated;
+        piece.lastFailX = old.lastFailX ?? 0;
         piece.active = old.active;
         piece.lowest = old.lowest;
         piece.grounded = old.grounded;

@@ -60,7 +60,7 @@ export const ITEM_RULES = [
 
 export const ITEM_SOUNDS = [
     "item_at_plus01", "item_at_plus02", "tt3ibomb", "item_speedup", "item_dark",
-    "item_delete", "item_twist", "item_switch", "item_reverse", "item_blind",
+    "item_delete", "item_twist", "item_switch", "item_reverse", "",
     "item_ated_del01", "item_ated_del02", "item_mirror", "item_cut", "tt3ton10drop",
     "item_drop", "item_push", "item_clear", "item_slow", "item_shield",
     "item_dispel", "item_amplify", "item_triple",

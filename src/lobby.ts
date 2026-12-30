@@ -16,7 +16,7 @@ import { Single } from "./single.ts";
 import { Screen, loadPack } from "./screen.ts";
 import { openSettings } from "./settings-window.ts";
 import { Social } from "./social.ts";
-import { playMusic, setVolumes } from "./sound.ts";
+import { gooutClick, lobbyClick, playMusic, setVolumes } from "./sound.ts";
 import { nicknameChangeAvailable } from "./shop-logic.ts";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
@@ -42,6 +42,7 @@ export class Lobby {
         this.rooms = new Map();             // by number
         this.members = new Map();           // by nickname
         this.day = { rooms: 0, rooms_allowed: 30 };
+        this.pcRoom = false;                // MainFrame +0x420, set by the XDR "PCRoom" event
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
@@ -264,7 +265,8 @@ export class Lobby {
                 if (tp) parts.push(`${Number(tp).toLocaleString("en")} TP`);
                 if (parts.length) this.dialogs.say(`등급 상승 보상: ${parts.join(" / ")}`);
             },
-            Channel_GaeaPrizeDataSvcKorToC: ({ event, value }) => {
+            Channel_GaeaPrizeDataSvcKorToC: ({ event, name, value }) => {
+                if (event === 0x78 && name === "PCRoom") this.pcRoom = true;
                 if (event !== HAPPY_CUBES) return;
                 this.cubes = value;
                 this.room?.drawPoints();
@@ -372,6 +374,7 @@ export class Lobby {
             element.hidden = true;          // wait for the room list
             element.style.left = `${index % 2 * ROW[0]}px`;
             element.onclick = ({ target }) => {
+                lobbyClick();
                 const number = this.roomRows[index].room;
                 if (target.closest("[data-name]").dataset.name.includes("_join")) this.join(number);
                 else this.select(number);
@@ -602,6 +605,7 @@ export class Lobby {
             });
         }
         screen.radio(TABS, () => {
+            lobbyClick();
             this.selected = this.memberKey = this.lastKey = null;
             this.redraw();
         });
@@ -803,7 +807,7 @@ export class Lobby {
         const buttons = { ch_channel_chat_hide: true, ch_channel_guildchat_hide: true,
                           ch_channel_chat_show: false, ch_channel_guildchat_show: false };
         for (const [button, hidden] of Object.entries(buttons)) {
-            screen.click(button, () => this.hideChat(hidden));
+            screen.click(button, () => { lobbyClick(); this.hideChat(hidden); });
         }
         this.hideChat(false);
     }
@@ -852,6 +856,8 @@ export class Lobby {
             screen.click(name, () => {
                 choose({ lobbyMusic: !options.lobbyMusic });
                 this.lobbyMusic();
+                // ui::onLUp_4f51f0 is silent when turning off; 4f5240 clicks when turning on.
+                if (options.lobbyMusic) lobbyClick();
             });
         }
         setLanguage();
@@ -859,20 +865,21 @@ export class Lobby {
             if (event.key === "F2") { event.preventDefault(); this.openSettings(); }
         });
         let turn = 0;
-        screen.click("ch_ChannelSortRoomNumberBtn", () => this.sortRooms(() => 0));
-        screen.click("ch_ChannelSortEmptyRoomBtn", () => this.sortRooms(
-            (room) => Number(!(room.state === WAITING && room.players.length < ROOM_SIZE))));
+        screen.click("ch_ChannelSortRoomNumberBtn", () => { lobbyClick(); this.sortRooms(() => 0); });
+        screen.click("ch_ChannelSortEmptyRoomBtn", () => { lobbyClick(); this.sortRooms(
+            (room) => Number(!(room.state === WAITING && room.players.length < ROOM_SIZE))); });
         screen.click("ch_ChannelSortGameModeBtn", () => {
+            lobbyClick();
             const first = turn++ % 4;
             this.sortRooms(({ options }) => !options ? 4 : options[0] === "H" ? 0
                 : ("NYRS".indexOf(options[0]) - first + 4) % 4);
         });
-        screen.click("ch_ChannelCreateRoomBut", () => this.create());
-        screen.click("ch_ChannelSingleMode", () => this.playAlone());
-        screen.click("ch_ChannelDiretConnetBut", () => this.quickJoin());
-        screen.click("ch_ChannelOption", () => dialogs.quickJoinOptions());
-        screen.click("ch_RoomInfo_Exit", () => this.select(null));
-        screen.click("ch_Button_Enter", () => this.join(this.selected));
+        screen.click("ch_ChannelCreateRoomBut", () => { lobbyClick(); this.create(); });
+        screen.click("ch_ChannelSingleMode", () => { lobbyClick(); this.playAlone(); });
+        screen.click("ch_ChannelDiretConnetBut", () => { lobbyClick(); this.quickJoin(); });
+        screen.click("ch_ChannelOption", () => { lobbyClick(); dialogs.quickJoinOptions(); });
+        screen.click("ch_RoomInfo_Exit", () => { lobbyClick(); this.select(null); });
+        screen.click("ch_Button_Enter", () => { lobbyClick(); this.join(this.selected); });
         screen.click("ch_Channel_Shop", () => this.openShop("shop"));
         screen.click("ch_channel_myItem_but", () => this.openShop("items"));
         screen.click("button_happycube", () => this.openHappyCube());
@@ -882,10 +889,13 @@ export class Lobby {
         screen.click("button_season2help_close", () => this.hideHelp());
         this.updateNicknameVisibility();
         for (const button of ["ch_ChannelExitBut", "ch_MainFrame_ExitBut"]) {
-            screen.click(button, () => this.exitChannel());
+            screen.click(button, () => { gooutClick(); this.exitChannel(); });
         }
-        screen.click("ch_MainFrame_FullBut", () => document.documentElement.requestFullscreen());
-        screen.click("ch_MainFrame_WindowBut", () => document.exitFullscreen());
+        screen.click("ch_MainFrame_FullBut", () => { lobbyClick(); document.documentElement.requestFullscreen(); });
+        screen.click("ch_MainFrame_WindowBut", () => { lobbyClick(); document.exitFullscreen(); });
+        for (const button of ["ch_MainFrame_MiniBut", "ch_MainFrame_AccuseBut"]) {
+            if (button in screen.items) screen.click(button, () => lobbyClick());
+        }
         document.addEventListener("fullscreenchange", () => {
             const full = !!document.fullscreenElement;
             screen.show("ch_MainFrame_FullBut", !full);

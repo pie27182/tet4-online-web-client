@@ -72,6 +72,10 @@ export const OFFSET_Y = [
     ...KICKS.map((places) => places.map((rotation) => rotation[0][1])),
     [1, 1, 1, 1],                          // ten tons has no rotation entry
 ];
+export const OFFSET_X = [
+    ...KICKS.map((places) => places.map((rotation) => rotation[0][0])),
+    [1, 1, 1, 1],
+];
 export const PIECE_TYPES = PIECES.length;
 export const T = 0;
 export const O = 1;
@@ -82,6 +86,7 @@ export const SHAPES = PIECES.length;
 export class Piece {
     type: number;
     rotation: number;
+    offsetX: number;
     offsetY: number;
     rotated: boolean;
     box: number[];
@@ -95,11 +100,14 @@ export class Piece {
     delays?: number;
     grounded?: boolean;
     turn?: number;
+    lastFailX: number;
 
     constructor(type: number, box: any = undefined) {
         const { rows, colour, dx = 0, heavy } = PIECES[type];
         this.type = type;
+        this.lastFailX = 0;
         this.rotation = 0;
+        this.offsetX = OFFSET_X[type]?.[0] ?? 1;
         this.offsetY = OFFSET_Y[type]?.[0] ?? 1;
         this.rotated = false;
         this.box = box ? Array.from(box)
@@ -135,6 +143,7 @@ export class Piece {
             const [newX, newY] = places[rotation][number];
             yield {
                 rotation, box, left: this.left + x - newX, top: this.top + y - newY, number,
+                offsetX: OFFSET_X[this.type]?.[rotation] ?? 1,
                 offsetY: OFFSET_Y[this.type]?.[rotation] ?? 1,
             };
         }

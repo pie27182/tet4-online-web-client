@@ -28,6 +28,9 @@ export class Keys {
     held: [string, string][];
     repeats: Map<string, number>;
     repeating: Set<string>;
+    onSoftDrop?: () => void;
+    downTimer: number;
+    downRepeating: boolean;
 
     /** `act` does what a key means, and tells if that was possible. */
     constructor(act: (action: string) => any, options: any = {}) {
@@ -36,6 +39,8 @@ export class Keys {
         this.held = [];                     // [key, action], the last pressed at the end
         this.repeats = new Map();           // by action: milliseconds until the next time
         this.repeating = new Set();         // actions that have passed DAS
+        this.downTimer = 0;
+        this.downRepeating = false;
     }
 
     /** The player's own keys (keys-window.js) take the place of the original's; the number pad
@@ -76,7 +81,12 @@ export class Keys {
             this.repeats.set(action, das);
             this.repeating.delete(action);
         }
-        if (action !== "down") {
+        if (action === "down") {
+            // Action 4: The launcher's 0x659370 waits 0x1c ms before the first repeat.
+            this.downTimer = 0x1c;
+            this.downRepeating = false;
+            this.onSoftDrop?.();
+        } else {
             // Launcher hook 0x6595c4 sends left/right twelve times when DAS is 0.
             const count = (action === "left" || action === "right") && das === 0 ? 12 : 1;
             for (let at = 0; at < count; at++) this.act(action);
@@ -96,11 +106,17 @@ export class Keys {
             this.repeats.set(side, this.times()[0]);
             this.repeating.delete(side);
         }
+        if (!this.held.some(([, action]) => action === "down")) {
+            this.downTimer = 0;
+            this.downRepeating = false;
+        }
     }
 
     releaseAll() {
         this.held = [];
         this.repeating.clear();
+        this.downTimer = 0;
+        this.downRepeating = false;
     }
 
     sideways() {
@@ -108,6 +124,21 @@ export class Keys {
     }
 
     update(time) {
+        if (this.onSoftDrop && this.held.some(([, action]) => action === "down")) {
+            this.downTimer -= time;
+            if (this.downTimer <= 0) {
+                this.onSoftDrop();
+                const interval = Math.max(this.options.speeds?.sdf ?? SPEEDS.sdf, 10);
+                if (!this.downRepeating) {
+                    // 0x4c8ca0 first transition stores the current time; repeats use the ARR.
+                    this.downRepeating = true;
+                    this.downTimer = interval;
+                } else {
+                    const overshoot = -this.downTimer;
+                    this.downTimer = interval - (overshoot % interval);
+                }
+            }
+        }
         const action = this.sideways();
         if (!action) return;
         const [das, interval] = this.times();

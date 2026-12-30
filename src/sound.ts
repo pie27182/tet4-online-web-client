@@ -15,6 +15,23 @@ const musicBuffers = new Map<string, AudioBuffer>();
 const musicLoading = new Map<string, Promise<AudioBuffer>>();
 let listenersAdded = false;
 const resume = () => { if (context?.state === "suspended") context.resume().catch(() => {}); };
+let observer: ((name: string) => void) | null = null;
+
+/** Tests observe the effects that would be played, without an AudioContext. */
+export function observeSounds(fn: ((name: string) => void) | null) {
+    observer = fn;
+}
+
+/** The lobby's Sound toggle gates the main-frame mouse sounds (0x4f59d0). */
+export function lobbySound(name: string) {
+    if (options.lobbyMusic) play(name);
+}
+
+/** The lobby's main-frame sounds (FUN_004f59d0) and the direct dialog clicks. */
+export const lobbyClick = () => lobbySound("TETRIS_WAITING_MOUSE_CLICK");
+export const gooutClick = () => lobbySound("TETRIS_GOOUT_CLICK");
+export const gameroomChange = () => lobbySound("TETRIS_GAMEROOM_CHANGE");
+export const waitingClick = () => play("TETRIS_WAITING_MOUSE_CLICK");
 
 /** Browsers allow sound only after a click or a key. */
 export async function startSound() {
@@ -42,6 +59,7 @@ const decodeEffect = async (file: Blob) => context!.decodeAudioData(await file.a
 
 /** One of the effects, `TE_SE_...`, or another sound by its whole name. */
 export async function play(name: string) {
+    observer?.(name);
     if (!options.effects || !context || !effects) return;
     const file = [`te_se_${name}`, name].map((one) => one.toLowerCase())
         .find((one) => one in (pack?.files ?? {}));

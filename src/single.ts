@@ -3,7 +3,7 @@
 
 import { Animation } from "./animation.ts";
 import { options } from "./options.ts";
-import { play as sound, playMusic } from "./sound.ts";
+import { lobbySound, play as sound, playMusic } from "./sound.ts";
 import { Room, releaseFocus } from "./room.ts";
 import { levelOf } from "./rules.ts";
 import { Tips } from "./tips.ts";
@@ -93,11 +93,31 @@ export class Single extends Room {
         };
         screen.get("s_gamespeed").append(this.slider);
         screen.radio(RADIOS, (name) => this.pick(RADIOS.indexOf(name)));
-        screen.click("s_button_start", () => this.askToStart());
-        screen.click("s_button_exit", () => this.leave());
-        screen.click("s_button_close", () => this.leave());
-        screen.click("s_button_maximize", () => document.fullscreenElement ? document.exitFullscreen()
-            : document.documentElement.requestFullscreen());
+        if ("s_button_option" in screen.items) screen.click("s_button_option", () => {
+            sound("button_click_01");                   // 0x45cfc0
+            this.lobby.openSettings(this);
+        });
+        if ("s_button_capture" in screen.items) screen.click("s_button_capture", () => {
+            sound("button_click_01");                   // 0x45cff0
+        });
+        if ("s_button_minimize" in screen.items) screen.click("s_button_minimize", () => {
+            lobbySound("TETRIS_WAITING_MOUSE_CLICK");   // ui::onLUp_4f5030
+            sound("button_click_01");                   // 0x45d030
+        });
+        screen.click("s_button_maximize", () => {
+            lobbySound("TETRIS_WAITING_MOUSE_CLICK");   // ui::onLUp_4f7850 / 4f7820
+            sound("button_click_01");                   // 0x45d060 / 0x45d0b0
+            document.fullscreenElement ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen();
+        });
+        if ("s_button_window" in screen.items) screen.click("s_button_window", () => {
+            lobbySound("TETRIS_WAITING_MOUSE_CLICK");
+            sound("button_click_01");
+            document.exitFullscreen?.();
+        });
+        screen.click("s_button_exit", () => { sound("button_click_01"); this.leave(); });
+        screen.click("s_button_close", () => { sound("button_click_01"); this.leave(); });
+        screen.click("s_button_start", () => { sound("button_click_01"); this.askToStart(); });
         screen.click("s_button_result_ok", () => this.wait());
         screen.click("s_button_result_retry", () => this.askToStart());
     }
@@ -318,15 +338,14 @@ export class Single extends Room {
 
     landed(me, piece, landing) {
         const { play } = this, { rows, hardRows = rows, lines, spin, kind, combo } = landing;
-        // vf14 raises the level before vf30 scores the clear (0x580190).
-        if (this.mode === MARATHON) this.raiseLevel(play.tally.lines);
+        // 0x580190: clear sound (vf08), combo sound (vf0c), level (vf14), then score.
+        super.landed(me, piece, landing);
         // 0x57c8e0's score table has no entry for a mini T-spin double or triple:
         // the attack keeps 0x4e1cd0's kind, but the base score is NOTHING (0).
         const { base, total } = landingScore(scoringKind(kind, spin, lines.length),
                                              this.mainLevel ?? play.level, combo, hardRows);
         this.score += total;
         if (this.mode !== FORTY && base) this.showFlyingScore(piece.top, base);
-        super.landed(me, piece, landing);
         this.drawRecords();
         const goal = [MARATHON_LINES, FORTY_LINES][this.mode];
         if (!goal || play.tally.lines < goal) return;

@@ -1,6 +1,7 @@
 // The shop and My Items: goods, buying, gifts, emblems and titles, clubs and the coupon page.
 
 import { Screen } from "./screen.ts";
+import { lobbyClick } from "./sound.ts";
 import { SHOP_DESCRIPTIONS } from "./english.ts";
 import { t } from "./language.ts";
 import { options } from "./options.ts";
@@ -192,7 +193,7 @@ export class Shop {
                 row.show("ts_shop_itemelem_over", false);
                 this.hideTooltip();
             };
-            row.element.onclick = () => { if (row.group) this.pickGroup(row.group.code); };
+            row.element.onclick = () => { if (row.group) { lobbyClick(); this.pickGroup(row.group.code); } };
             screen.items.ts_shop_itemlist_panel.element.append(row.element);
             this.shopRows.push(row);
         }
@@ -328,6 +329,7 @@ export class Shop {
     setupButtons() {
         const { screen } = this;
         screen.radio(SHOP_TABS, (name) => {
+            lobbyClick();                       // CItemShop::onLUp_5077f0
             this.state.tab = SHOP_TABS.indexOf(name);
             this.state.page = 0;
             this.state.selected = null;
@@ -343,13 +345,17 @@ export class Shop {
             this.state.page = this.state.page + 1;
             this.drawShopList();
         });
-        screen.radio(MYITEM_TABS, (name) => this.setMyTab(MYITEM_TABS.indexOf(name)));
+        screen.radio(MYITEM_TABS, (name) => {
+            lobbyClick();                       // CShopMyItem::onLUp_526580
+            this.setMyTab(MYITEM_TABS.indexOf(name));
+        });
         screen.check(MYITEM_TABS, MYITEM_TABS[0]);
         screen.click("ts_frame_btn_myitem", () => this.switchMode("items"));
-        screen.click("ts_frame_btn_shop", () => this.switchMode("shop"));
-        for (const name of ["ts_frame_btn_exitshop", "ts_frame_btn_exitmyitem", "ts_frame_btn_close"]) {
-            screen.click(name, () => this.close());
+        screen.click("ts_frame_btn_shop", () => { lobbyClick(); this.switchMode("shop"); });
+        for (const name of ["ts_frame_btn_exitshop", "ts_frame_btn_exitmyitem"]) {
+            screen.click(name, () => { lobbyClick(); this.close(); });
         }
+        screen.click("ts_frame_btn_close", () => this.close());
         screen.click("ts_frame_btn_nickchange", () => {
             if (nicknameChangeAvailable(this.inventory)) this.lobby.openNicknameChange();
             else this.say("닉네임 바꾸기 아이템이 없습니다.");
@@ -362,15 +368,17 @@ export class Shop {
             this.lobby.screen.get("ch_MainFrame_SoundOffBut").click();
             this.refreshSound();
         });
-        screen.click("ts_frame_btn_full", () => document.documentElement.requestFullscreen());
-        screen.click("ts_frame_btn_window", () => document.exitFullscreen());
+        screen.click("ts_frame_btn_full", () => { lobbyClick(); document.documentElement.requestFullscreen(); });
+        screen.click("ts_frame_btn_window", () => { lobbyClick(); document.exitFullscreen(); });
+        if ("ts_frame_btn_minimize" in screen.items)
+            screen.click("ts_frame_btn_minimize", () => lobbyClick());
         screen.click("ts_frame_btn_help_tp", () => this.lobby.showHelp("TP"));
         screen.click("ts_frame_btn_help_happycube", () => this.lobby.showHelp("HappyCube"));
         screen.click("shop_myinfo_btn_happycube", () => this.lobby.openHappyCube());
-        screen.click("myitem_myinfo_btn_happycube", () => this.lobby.openHappyCube());
-        screen.click("shop_myinfo_btn_missiondata", () => this.lobby.openProfile("mission"));
-        screen.click("myitem_myinfo_btn_emblemlist", () => this.lobby.openProfile("emblems"));
-        screen.click("shop_myinfo_btn_refillhancoin", () => this.lobby.showHelp("TP"));
+        screen.click("myitem_myinfo_btn_happycube", () => { lobbyClick(); this.lobby.openHappyCube(); });
+        screen.click("shop_myinfo_btn_missiondata", () => { lobbyClick(); this.lobby.openProfile("mission"); });
+        screen.click("myitem_myinfo_btn_emblemlist", () => { lobbyClick(); this.lobby.openProfile("emblems"); });
+        screen.click("shop_myinfo_btn_refillhancoin", () => { lobbyClick(); this.lobby.showHelp("TP"); });
         // My Items: club buttons
         screen.click("autopayitem_btn_reservewithdraw", () => this.openReserve());
         screen.click("autopayitem_btn_cancelwithdraw", () => this.openCancel());
