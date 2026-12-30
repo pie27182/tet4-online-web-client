@@ -32,7 +32,7 @@ const make = (tag: string, values: any = {}, ...inside: any[]) => {
     return element;
 };
 
-/** In the language of the game; the sign-in page has English only. */
+/** In the language of the game. */
 export function openKeys({ english = options.english } = {}) {
     const say = (words: string[]) => words[Number(english)];
     const boxes: Record<string, any[]> = {}, speeds: Record<string, any> = {};

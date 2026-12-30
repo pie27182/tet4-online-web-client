@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -51,38 +51,38 @@
 <svg class="mosaic" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tiles)"/></svg>
 <div class="logo"></div>
 <form id="account" class="window" data-op="login">
-    <h1><span class="login">Sign in</span><span class="register">Create an account</span></h1>
-    <label>Account name
+    <h1><span class="login" data-en="Sign in">로그인</span><span class="register" data-en="Create an account">계정 만들기</span></h1>
+    <label><span data-en="Account name">계정 이름</span>
         <input name="name" required pattern="[a-z0-9_]{3,12}" autocomplete="username" autofocus
-            title="3 to 12 small letters, digits or underscores">
+            title="영문 소문자, 숫자, 밑줄 3~12자" data-en-title="3 to 12 small letters, digits or underscores">
     </label>
-    <label>Password
+    <label><span data-en="Password">비밀번호</span>
         <input name="password" type="password" required minlength="8" maxlength="128"
-            autocomplete="current-password" title="At least 8 characters">
+            autocomplete="current-password" title="8자 이상" data-en-title="At least 8 characters">
     </label>
-    <p class="register">Character
-        <label><input name="gender" type="radio" value="M" checked> Male</label>
-        <label><input name="gender" type="radio" value="F"> Female</label>
+    <p class="register"><span data-en="Character">캐릭터</span>
+        <label><input name="gender" type="radio" value="M" checked> <span data-en="Male">남성</span></label>
+        <label><input name="gender" type="radio" value="F"> <span data-en="Female">여성</span></label>
     </p>
     <output></output>
     <footer>
-        <button class="window-button main"><span class="login">Sign in</span><span class="register">Create account</span></button>
-        <button class="window-button" type="button"><span class="login">New account</span><span class="register">Back</span></button>
+        <button class="window-button main"><span class="login" data-en="Sign in">로그인</span><span class="register" data-en="Create account">계정 만들기</span></button>
+        <button class="window-button" type="button"><span class="login" data-en="New account">새 계정</span><span class="register" data-en="Back">뒤로</span></button>
     </footer>
 </form>
 <form id="nickname" class="window" hidden>
-    <h1>Choose a nickname</h1>
-    <label>Nickname
+    <h1 data-en="Choose a nickname">닉네임 설정</h1>
+    <label><span data-en="Nickname">닉네임</span>
         <input name="member" required maxlength="12" autocomplete="off">
     </label>
-    <small>4 to 12 letters or digits. A Korean syllable counts as two.</small>
+    <small data-en="4 to 12 letters or digits. A Korean syllable counts as two.">영문/숫자 4~12자. 한글 한 글자는 두 글자로 계산합니다.</small>
     <output></output>
     <footer>
-        <button class="window-button main">Enter lobby</button>
-        <button class="window-button" type="button">Back</button>
+        <button class="window-button main" data-en="Enter lobby">로비 입장</button>
+        <button class="window-button" type="button" data-en="Back">뒤로</button>
     </footer>
 </form>
-<button id="entry-keys" class="window-button">Keys and speed</button>
+<button id="entry-keys" class="window-button" data-en="Keys and speed">키 / 속도 설정</button>
 </section>
 </body>
 </html>

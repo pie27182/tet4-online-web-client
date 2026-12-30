@@ -926,7 +926,11 @@ const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 
-const setLanguage = () => document.querySelector("#game").lang = options.english ? "en" : "ko";
+const setLanguage = () => {
+    const lang = options.english ? "en" : "ko";
+    document.querySelector("#game").lang = lang;
+    document.documentElement.lang = lang;
+};
 
 /** As much of a text as fits into so many bytes. */
 function cut(text, bytes) {
