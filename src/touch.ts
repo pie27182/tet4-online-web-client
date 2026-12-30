@@ -6,9 +6,9 @@
 // Gesture mapping (see gesture.ts):
 //   drag sideways        move the piece; a diagonal drag also soft drops
 //   drag down and hold   soft drop
-//   aggressive flick down hard drop on release
-//   flick up             hold
-//   tap left/right side  rotate CCW/CW (can be done while another finger drags)
+//   aggressive flick down hard drop on release (pure drop: sideways drift ignored)
+//   flick up             hold (sideways drift ignored)
+//   tap left/right side  rotate CCW/CW on fixed halves (usable while another finger drags)
 
 import { TouchGesture, gestureMetrics } from "./gesture.ts";
 

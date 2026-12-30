@@ -36,22 +36,18 @@ test("taps rotate CCW left of the board centre and CW right of it", () => {
     assert.deepEqual(actions, ["counterclockwise", "clockwise"]);
 });
 
-test("after a CCW tap the split moves left until CW or a new piece", () => {
+test("left and right halves stay fixed: tapping the same side rotates the same way", () => {
     const { gesture, actions } = recogniser();
     gesture.down(1, 150, 200, 0, rect);     // < 156 -> CCW
     gesture.up(1, 150, 200, 60);
-    gesture.down(2, 150, 200, 80, rect);    // split now 144.8 -> CW
+    gesture.down(2, 150, 200, 80, rect);    // same side stays CCW
     gesture.up(2, 150, 200, 140);
-    assert.deepEqual(actions, ["counterclockwise", "clockwise"]);
-
-    actions.length = 0;
+    gesture.pieceChanged();
     gesture.down(3, 150, 200, 160, rect);
     gesture.up(3, 150, 200, 220);
-    assert.deepEqual(actions, ["counterclockwise"]);
-    gesture.pieceChanged();
-    gesture.down(4, 150, 200, 240, rect);
-    gesture.up(4, 150, 200, 300);
-    assert.deepEqual(actions, ["counterclockwise", "counterclockwise"]);
+    gesture.down(4, 162, 200, 240, rect);   // > 156 -> CW
+    gesture.up(4, 162, 200, 300);
+    assert.deepEqual(actions, ["counterclockwise", "counterclockwise", "counterclockwise", "clockwise"]);
 });
 
 test("a long press is not a tap and leaving the tap slop cancels rotation", () => {
@@ -149,13 +145,33 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     assert.deepEqual(short.actions, []);
 });
 
-test("a diagonal downward flick both moves sideways and hard drops", () => {
+test("a sideways drift during a hard drop flick is discarded: pure hard drop only", () => {
     const { gesture, actions } = recogniser();
     const far = metrics.hardDropDistance * 1.4;
+    // One diagonal event: horizontal component must not leak before the drop.
     gesture.down(1, 100, 100, 0, rect);
     gesture.move(1, 100 + metrics.columnDistance * 1.2, 100 + far, 40);
     gesture.up(1, 100 + metrics.columnDistance * 1.2, 100 + far, 45);
-    assert.deepEqual(actions, ["right", "drop"]);
+    assert.deepEqual(actions, ["drop"]);
+
+    // Multiple events drifting several columns across during the same flick.
+    actions.length = 0;
+    gesture.down(2, 100, 100, 100, rect);
+    gesture.move(2, 100 + metrics.columnDistance * 1.5, 100 + far * 0.4, 125);
+    gesture.move(2, 100 - metrics.columnDistance * 1.2, 100 + far * 0.8, 145);
+    gesture.move(2, 100 - metrics.columnDistance * 3.1, 100 + far, 160);
+    gesture.up(2, 100 - metrics.columnDistance * 3.1, 100 + far, 165);
+    assert.deepEqual(actions, ["drop"]);
+});
+
+test("a downward flick that slows down becomes a normal diagonal drag on release", () => {
+    const { gesture, actions } = recogniser();
+    const far = metrics.hardDropDistance * 1.4;
+    gesture.down(1, 100, 100, 0, rect);
+    gesture.move(1, 100 + metrics.columnDistance * 2.7, 100 + far, 40);
+    gesture.move(1, 100 + metrics.columnDistance * 2.7, 100 + far, 400); // held, not dropped
+    gesture.up(1, 100 + metrics.columnDistance * 2.7, 100 + far, 410);
+    assert.deepEqual(actions, ["right", "right"]);
 });
 
 test("a quick upward flick holds the piece while a slow drag does not", () => {
@@ -164,6 +180,12 @@ test("a quick upward flick holds the piece while a slow drag does not", () => {
     fast.gesture.move(1, 200, 400 - metrics.holdDistance * 1.4, 40);
     fast.gesture.up(1, 200, 400 - metrics.holdDistance * 1.4, 45);
     assert.deepEqual(fast.actions, ["hold"]);
+
+    const drifted = recogniser();
+    drifted.gesture.down(1, 200, 400, 0, rect);
+    drifted.gesture.move(1, 200 + metrics.columnDistance * 2.2, 400 - metrics.holdDistance * 1.4, 40);
+    drifted.gesture.up(1, 200 + metrics.columnDistance * 2.2, 400 - metrics.holdDistance * 1.4, 45);
+    assert.deepEqual(drifted.actions, ["hold"]); // pure hold, no sideways steps
 
     const slow = recogniser();
     slow.gesture.down(1, 200, 400, 0, rect);

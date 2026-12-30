@@ -2,8 +2,9 @@
 // distance and multi-touch rules are unit-testable in Node.
 //
 // One pointer may drag sideways while another drags down, and one or more other
-// fingers may tap left/right to rotate at the same time. Sideways and downward
-// components of a diagonal drag work simultaneously.
+// fingers may tap the fixed left/right halves to rotate at the same time.
+// Sideways and downward components of a diagonal drag work simultaneously;
+// a fast vertical flick ignores any sideways drift (pure hard drop/hold).
 //
 // Distances and speeds are derived from the viewport's short side (bounded in
 // CSS pixels) so a gesture feels the same on a small phone and a tablet instead
@@ -44,6 +45,9 @@ interface PointerState {
     softDown: boolean;
     taps: boolean;
     consumed: boolean;
+    // A fast vertical flick locks out horizontal steps until release, so an
+    // accidental sideways drift during a hard drop/hold does not move the piece.
+    flick: "drop" | "hold" | null;
     samples: Sample[];
 }
 
@@ -56,7 +60,7 @@ export function gestureMetrics(width: number, height: number): TouchMetrics {
     const unit = Math.max(24, Math.min(44, shortSide * 0.075));
     return {
         unit,
-        tapDistance: Math.max(10, unit * 0.38), // a tap may wobble a little
+        tapDistance: Math.max(12, unit * 0.42), // a tap may wobble a little
         tapTime: 450,                           // ms; a long press is not a tap
         columnDistance: unit * 0.9,             // drag per column of movement
         softStart: unit * 0.7,                  // downward component that starts soft drop
@@ -73,9 +77,7 @@ export class TouchGesture {
     private metrics: TouchMetrics;
     private pointers = new Map<number, PointerState>();
     private softActive = false;
-    private prevRotationCCW = false;
     private splitCenter = 0;
-    private splitHysteresis = 0;
 
     constructor(handlers: TouchGestureHandlers, metrics: TouchMetrics = gestureMetrics(844, 390)) {
         this.handlers = handlers;
@@ -94,10 +96,12 @@ export class TouchGesture {
         return this.pointers.has(pointerId);
     }
 
-    /** New piece spawned: reset horizontal leftovers and the rotation split line. */
+    /** New piece spawned: reset horizontal leftovers and any pending flick. */
     pieceChanged() {
-        this.prevRotationCCW = false;
-        for (const pointer of this.pointers.values()) pointer.horizontalDrag = 0;
+        for (const pointer of this.pointers.values()) {
+            pointer.horizontalDrag = 0;
+            pointer.flick = null;
+        }
     }
 
     down(pointerId: number, clientX: number, clientY: number, time: number,
@@ -105,7 +109,6 @@ export class TouchGesture {
         if (this.pointers.has(pointerId)) return false;
         if (this.pointers.size === 0) {
             this.splitCenter = rect.left + rect.width / 2;
-            this.splitHysteresis = Math.min(rect.width / 10, this.metrics.unit * 0.45);
         }
         this.pointers.set(pointerId, {
             id: pointerId,
@@ -116,6 +119,7 @@ export class TouchGesture {
             softDown: false,
             taps,
             consumed: false,
+            flick: null,
             samples: [{ x: clientX, y: clientY, t: time }],
         });
         return true;
@@ -126,21 +130,39 @@ export class TouchGesture {
         if (!p) return;
         const dx = clientX - p.x;
         p.x = clientX; p.y = clientY;
-        p.samples.push({ x: clientX, y: clientY, t: time });
-        const cutoff = time - RELEASE_WINDOW;
-        while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
+        this.addSample(p, clientX, clientY, time);
 
         const rx = clientX - p.startX, ry = clientY - p.startY;
         if (Math.abs(rx) > this.metrics.tapDistance || Math.abs(ry) > this.metrics.tapDistance) {
             p.tapValid = false;
             p.consumed = true;
         }
-        // Horizontal and vertical components are independent: a diagonal drag
-        // moves sideways and soft drops at the same time.
-        if (dx) {
-            p.horizontalDrag += dx;
-            this.drainHorizontal(p);
+        if (dx) p.horizontalDrag += dx;
+        const velocityY = this.verticalVelocity(p);
+        if (!p.flick) {
+            // Start buffering horizontal movement as soon as the pointer looks
+            // like a deliberate vertical flick. The check happens before any
+            // horizontal step, so even the first diagonal event stays pure.
+            const verticalEnough = Math.abs(ry) >= this.metrics.softStop &&
+                Math.abs(ry) >= Math.abs(rx) * 0.6;
+            if (verticalEnough && ry > 0 &&
+                velocityY >= this.metrics.hardDropSpeed * 0.5) {
+                p.flick = "drop";
+            } else if (verticalEnough && ry < 0 &&
+                       -velocityY >= this.metrics.holdSpeed * 0.5) {
+                p.flick = "hold";
+            }
+        } else if (p.flick === "drop" &&
+                   velocityY < this.metrics.hardDropSpeed * 0.25) {
+            p.flick = null;             // slowed down or held still: not a flick
+        } else if (p.flick === "hold" &&
+                   -velocityY < this.metrics.holdSpeed * 0.25) {
+            p.flick = null;
         }
+        // Horizontal and vertical components are independent: a diagonal drag
+        // moves sideways and soft drops at the same time, except during a
+        // vertical flick whose sideways drift is discarded on release.
+        if (!p.flick) this.drainHorizontal(p);
         if (!p.softDown && ry >= this.metrics.softStart) {
             p.softDown = true;
             p.consumed = true;
@@ -163,18 +185,20 @@ export class TouchGesture {
             return false;
         }
         const dx = clientX - p.startX, dy = clientY - p.startY;
-        p.samples.push({ x: clientX, y: clientY, t: time });
-        const cutoff = time - RELEASE_WINDOW;
-        while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
-        let velocityY = 0;
-        if (p.samples.length >= 2) {
-            const first = p.samples[0], last = p.samples[p.samples.length - 1];
-            const dt = last.t - first.t;
-            if (dt > 0) velocityY = (last.y - first.y) / dt;
-        }
+        this.addSample(p, clientX, clientY, time);
+        const velocityY = this.verticalVelocity(p);
         const duration = time - p.startTime;
         const tap = p.taps && p.tapValid && duration <= this.metrics.tapTime &&
             Math.abs(dx) <= this.metrics.tapDistance && Math.abs(dy) <= this.metrics.tapDistance;
+        const hardDrop = dy >= this.metrics.hardDropDistance &&
+            velocityY >= this.metrics.hardDropSpeed;
+        const hold = !hardDrop && -dy >= this.metrics.holdDistance &&
+            -velocityY >= this.metrics.holdSpeed;
+        if (hardDrop || hold) {
+            p.horizontalDrag = 0;       // pure drop / hold: discard sideways drift
+        } else if (p.horizontalDrag) {
+            this.drainHorizontal(p);    // a flick that slowed down was a normal drag
+        }
         p.softDown = false;
         this.pointers.delete(pointerId);
         this.syncSoft();
@@ -183,10 +207,10 @@ export class TouchGesture {
             return true;
         }
         let acted = false;
-        if (dy >= this.metrics.hardDropDistance && velocityY >= this.metrics.hardDropSpeed) {
+        if (hardDrop) {
             this.handlers.action("drop");
             acted = true;
-        } else if (-dy >= this.metrics.holdDistance && -velocityY >= this.metrics.holdSpeed) {
+        } else if (hold) {
             this.handlers.action("hold");
             acted = true;
         }
@@ -204,15 +228,21 @@ export class TouchGesture {
     }
 
     private rotate(clientX: number) {
-        let split = this.splitCenter;
-        if (this.prevRotationCCW) split -= this.splitHysteresis;
-        if (clientX >= split) {
-            this.prevRotationCCW = false;
-            this.handlers.action("clockwise");
-        } else {
-            this.prevRotationCCW = true;
-            this.handlers.action("counterclockwise");
-        }
+        if (clientX >= this.splitCenter) this.handlers.action("clockwise");
+        else this.handlers.action("counterclockwise");
+    }
+
+    private addSample(p: PointerState, x: number, y: number, time: number) {
+        p.samples.push({ x, y, t: time });
+        const cutoff = time - RELEASE_WINDOW;
+        while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
+    }
+
+    private verticalVelocity(p: PointerState) {
+        if (p.samples.length < 2) return 0;
+        const first = p.samples[0], last = p.samples[p.samples.length - 1];
+        const dt = last.t - first.t;
+        return dt > 0 ? (last.y - first.y) / dt : 0;
     }
 
     private drainHorizontal(p: PointerState) {
