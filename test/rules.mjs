@@ -178,6 +178,32 @@ test("hold limits come from the room options and the item (0x591b40, 0x591bd0)",
     assert.equal(play.hold(), false);
 });
 
+test("hold redraws after the held piece and swap counter update (0x57c100/vf18)", () => {
+    const seen = [];
+    const play = new Play(new Field(), {
+        moved() {}, landed() {},
+        held() {
+            seen.push({ used: play.holds.used, held: play.held, box: Array.from(play.heldBox) });
+        },
+    });
+    play.begin();
+    const first = play.piece.type;
+    assert.equal(play.hold(), true);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].used, 0);                    // storing the first piece is free
+    assert.equal(seen[0].held, first);
+    assert.deepEqual(seen[0].box, Array.from(new Piece(first).box));
+
+    play.drop();
+    play.update(1);
+    const second = play.piece.type;
+    assert.equal(play.hold(), true);
+    assert.equal(seen.length, 2);
+    assert.equal(seen[1].used, 1);                    // swapping increments before the redraw
+    assert.equal(seen[1].held, second);
+    assert.deepEqual(seen[1].box, Array.from(new Piece(second).box));
+});
+
 test("held pieces are stored in rotation 0 (0x57c1d2)", () => {
     const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
     play.begin();

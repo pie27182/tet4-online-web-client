@@ -238,15 +238,16 @@ export class Play {
         this.heldBox = box;
         this.heldHappy = !!happy;
         this.mayHold = false;
-        this.events.held();
         if (!hasHeld) {
             // The first hold stores the piece and does not count (0x57c25e).
             this.next({ keepClock: true });
             this.mayHold = false;
+            this.events.held();
             return true;
         }
         holds.used++;
         this.swapIn(held, heldBox, heldHappy);
+        this.events.held();
         return true;
     }
 
