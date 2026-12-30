@@ -11,38 +11,43 @@
     position: relative; width: 156px; height: 103px; background: url(/game/logo.webp);
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-/* Entry sheet: one clean column, grouped fields, one primary action, quiet secondary link. */
-#entry .window { width: 336px; padding: 46px 22px 16px; }
+/* Entry sheets: one fixed-size window, shared by the sign-in form and its inline settings. */
+#entry .window {
+    width: 336px; height: 320px; padding: 46px 22px 16px;
+    display: flex; flex-direction: column;
+}
 #entry .window > label { gap: 4px; margin-bottom: 12px; }
 #entry .window input:not([type=radio], [type=checkbox], [type=range]) { width: 100%; height: 28px; }
 #entry .window p { align-items: center; gap: 16px; margin: 0 0 12px; }
 #entry .window p.character { gap: 14px; }
-#entry .window p.character[hidden] { display: none; }
+/* Reserve the character row so the sheet keeps its height and nothing jumps when it appears. */
+#entry .window p.character[hidden] { display: flex !important; visibility: hidden; pointer-events: none; }
 #entry .window p label { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 #entry .window input[type=radio] { margin: 0; }
 #entry .window output { min-height: 16px; margin: 2px 0 4px; font: 11px/16px Mona; }
 #entry .window output:empty { display: block; visibility: hidden; }
-#entry .window footer {
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    gap: 8px; margin-top: 4px;
+#entry .window footer { margin-top: auto; }
+#entry #account footer {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
 }
 #entry .window footer .window-button { box-sizing: border-box; min-width: 0; padding: 0 12px; }
-#entry .window footer .window-button.main {
+#entry #account footer .window-button.main {
     grid-column: 2; width: 148px; height: 32px; border: 1px solid #577111; border-radius: 6px;
     background: linear-gradient(#c8df44 0, #adc71c 48%, #91a909 100%) padding-box;
     box-shadow: inset 0 1px 0 #ffffff66, 0 1px 2px #00000040;
     color: #fff; font-weight: bold; text-shadow: 0 1px 0 #5d7200;
 }
-#entry .window footer .window-button.main:hover {
+#entry #account footer .window-button.main:hover {
     background: linear-gradient(#d6eb5e 0, #bcd62b 48%, #9fb90d 100%) padding-box; color: #fff;
 }
-#entry .window footer .window-button.main:active { padding-top: 1px; }
-#entry .entry-settings {
+#entry #account footer .window-button.main:active { padding-top: 1px; }
+#account .entry-settings {
     grid-column: 3; justify-self: end; width: 32px; height: 32px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
 }
 .entry-settings svg { display: block; width: 16px; height: 16px; flex: none; }
 .window .entry-settings:hover { color: #4f6b10; }
+#entry .settings-window .setting-row { flex: none; }
 
 /* The green window of look/windows.css for any size: a dark rim, the glossy title, a light sheet */
 .window {

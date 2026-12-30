@@ -16,34 +16,43 @@ const LEVELS = {
     effectsVolume: "Effects volume",
 };
 
-export function openSettings(saved) {
+/** The settings form shared by the lobby dialog and the entry page's in-window sheet. */
+export function createSettingsForm(saved, { titleId = "", onClose = () => {} } = {}) {
     const input = (type, name, words) => `<label class="setting-row">
         <span>${words}</span><input type="${type}" name="${name}" ${
             type === "range" ? 'min="0" max="100"' : ""}></label>`;
-    const dialog = document.createElement("dialog");
-    dialog.setAttribute("aria-labelledby", "settings-title");
-    dialog.innerHTML = `<form class="window settings-window" method="dialog">
-        <h1 id="settings-title">Settings</h1>
+    const form = document.createElement("form");
+    form.className = "window settings-window";
+    form.method = "dialog";
+    form.innerHTML = `<h1${titleId ? ` id="${titleId}"` : ""}>Settings</h1>
         ${Object.entries(SWITCHES).map(([name, words]) => input("checkbox", name, words)).join("")}
         ${Object.entries(LEVELS).map(([name, words]) => input("range", name, words)).join("")}
         <footer>
             <button type="button" class="window-button" name="keys">Keys</button>
             <button class="window-button">Save</button>
             <button type="button" class="window-button" name="cancel">Cancel</button>
-        </footer>
-    </form>`;
-    const form = dialog.querySelector("form")!, elements: any = form.elements;
+        </footer>`;
+    const elements: any = form.elements;
     for (const name in SWITCHES) elements[name].checked = options[name];
     for (const name in LEVELS) elements[name].value = options[name];
     elements.keys.onclick = () => openKeys({ english: true });
-    elements.cancel.onclick = () => dialog.close();
-    form.onsubmit = () => {
+    elements.cancel.onclick = () => onClose();
+    form.onsubmit = (event) => {
+        event.preventDefault();
         const changes = {};
         for (const name in SWITCHES) changes[name] = elements[name].checked;
         for (const name in LEVELS) changes[name] = elements[name].valueAsNumber;
         choose(changes);
         saved(changes);
+        onClose();
     };
+    return form;
+}
+
+export function openSettings(saved) {
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("aria-labelledby", "settings-title");
+    dialog.append(createSettingsForm(saved, { titleId: "settings-title", onClose: () => dialog.close() }));
     dialog.onclose = () => dialog.remove();
     document.body.append(dialog);
     dialog.showModal();

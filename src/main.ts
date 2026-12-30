@@ -6,7 +6,7 @@ import { loadLetters } from "./language.ts";
 import { Lobby } from "./lobby.ts";
 import { Connection, ask } from "./net.ts";
 import { loadPack } from "./screen.ts";
-import { openSettings } from "./settings-window.ts";
+import { createSettingsForm } from "./settings-window.ts";
 import { setVolumes, startSound } from "./sound.ts";
 
 const [ACCOUNTS, DIRECTORY] = [10455, 15000];       // ports
@@ -24,9 +24,31 @@ const tell = (form, text) => form.querySelector("output").textContent = text;
 // keeps the language chosen in settings (Korean like the desktop by default).
 document.documentElement.lang = "en";
 document.title = "Tetris";
-for (const button of document.querySelectorAll<HTMLButtonElement>("#entry .entry-settings")) {
-    button.onclick = () => openSettings(() => setVolumes());
+const settingsButton = account.querySelector<HTMLButtonElement>(".entry-settings");
+let settingsForm: HTMLFormElement | null = null;
+
+function closeEntrySettings() {
+    settingsForm?.remove();
+    settingsForm = null;
+    account.hidden = false;
+    settingsButton?.focus();
 }
+
+function openEntrySettings() {
+    if (settingsForm) return;
+    account.hidden = true;
+    settingsForm = createSettingsForm(() => setVolumes(), { onClose: closeEntrySettings });
+    settingsForm.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            closeEntrySettings();
+        }
+    });
+    account.after(settingsForm);
+    settingsForm.querySelector<HTMLInputElement>("input")?.focus();
+}
+
+settingsButton.onclick = openEntrySettings;
 
 const files = Promise.all([loadPack("lobby"), loadMessages("/messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
