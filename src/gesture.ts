@@ -6,6 +6,14 @@
 // Sideways and downward components of a diagonal drag work simultaneously;
 // a fast vertical flick ignores any sideways drift (pure hard drop/hold).
 //
+// Refinements are deliberately tiny so the feel stays the same:
+// - Touch slop only absorbs a few pixels of finger jitter; crossing it keeps
+//   the full displacement, so drags start at the same distance as before.
+// - Gesture disambiguation locks a fast vertical flick and keeps soft drop out
+//   of it, so a hard drop cannot leak sideways moves or soft-drop rows/sound.
+// - Intent prediction ignores a lift-off pause and keeps the recent velocity
+//   when the pointerup event arrives a few ms after the last move.
+//
 // Distances and speeds are derived from the viewport's short side (bounded in
 // CSS pixels) so a gesture feels the same on a small phone and a tablet instead
 // of shrinking with the scaled game field.
@@ -25,6 +33,7 @@ export interface TouchMetrics {
     unit: number;
     tapDistance: number;
     tapTime: number;
+    touchSlop: number;
     columnDistance: number;
     softStart: number;
     softStop: number;
@@ -46,13 +55,17 @@ interface PointerState {
     taps: boolean;
     consumed: boolean;
     moved: boolean;
-    // A fast vertical flick locks out horizontal steps until release, so an
-    // accidental sideways drift during a hard drop/hold does not move the piece.
+    /** Tiny movement below touchSlop is ignored without losing real drag distance. */
+    slopPassed: boolean;
+    // A fast vertical flick locks out horizontal steps and soft drop until
+    // release, so an accidental sideways drift does not move the piece and the
+    // flick does not start soft drop before the drop/hold.
     flick: "drop" | "hold" | null;
     samples: Sample[];
 }
 
 const RELEASE_WINDOW = 100;            // ms of recent movement used for flick velocity
+const RELEASE_PAUSE = 32;              // rest longer than this before lifting cancels a flick
 
 /** Comfortable gesture distances for a viewport. The short side sets the unit
  *  (24..44 CSS px): small phones use the lower bound, tablets the upper one. */
@@ -63,6 +76,7 @@ export function gestureMetrics(width: number, height: number): TouchMetrics {
         unit,
         tapDistance: Math.max(8, unit * 0.32),  // a tap may wobble a little
         tapTime: 450,                           // ms; a long press is not a tap
+        touchSlop: Math.max(2, Math.min(5, unit * 0.1)), // tiny finger-jitter dead zone
         columnDistance: Math.max(12, unit * 0.55), // drag per column of movement
         softStart: unit * 0.85,                 // deliberate downward drag starts soft drop
         softStop: unit * 0.35,                  // moving back near the start stops it
@@ -103,6 +117,7 @@ export class TouchGesture {
             pointer.horizontalDrag = 0;
             pointer.moved = false;
             pointer.flick = null;
+            pointer.slopPassed = true;
         }
     }
 
@@ -122,6 +137,7 @@ export class TouchGesture {
             taps,
             consumed: false,
             moved: false,
+            slopPassed: false,
             flick: null,
             samples: [{ x: clientX, y: clientY, t: time }],
         });
@@ -136,11 +152,19 @@ export class TouchGesture {
         this.addSample(p, clientX, clientY, time);
 
         const rx = clientX - p.startX, ry = clientY - p.startY;
+        if (!p.slopPassed) {
+            if (Math.max(Math.abs(rx), Math.abs(ry)) <= this.metrics.touchSlop) return;
+            p.slopPassed = true;
+            // Keep the full displacement from the start so the first column
+            // still moves at exactly the same distance, without a jump/stick.
+            p.horizontalDrag = rx;
+        } else if (dx) {
+            p.horizontalDrag += dx;
+        }
         if (Math.abs(rx) > this.metrics.tapDistance || Math.abs(ry) > this.metrics.tapDistance) {
             p.tapValid = false;
             p.consumed = true;
         }
-        if (dx) p.horizontalDrag += dx;
         const velocityY = this.verticalVelocity(p);
         if (!p.flick) {
             // Start buffering horizontal movement as soon as the pointer looks
@@ -163,9 +187,16 @@ export class TouchGesture {
             p.flick = null;
         }
         // Horizontal and vertical components are independent: a diagonal drag
-        // moves sideways and soft drops at the same time, except during a
-        // vertical flick whose sideways drift is discarded on release.
-        if (!p.flick) this.drainHorizontal(p);
+        // moves sideways and soft drops at the same time. A predicted vertical
+        // flick is pure: no sideways steps and no soft-drop bubbling/scoring.
+        if (p.flick) {
+            if (p.softDown) {
+                p.softDown = false;
+                this.syncSoft();
+            }
+            return;
+        }
+        this.drainHorizontal(p);
         if (!p.softDown && ry >= this.metrics.softStart) {
             p.softDown = true;
             p.consumed = true;
@@ -188,8 +219,22 @@ export class TouchGesture {
             return false;
         }
         const dx = clientX - p.startX, dy = clientY - p.startY;
-        this.addSample(p, clientX, clientY, time);
-        const velocityY = this.verticalVelocity(p);
+        const last = p.samples[p.samples.length - 1];
+        const pause = last ? time - last.t : 0;
+        let velocityY = 0;
+        if (pause <= RELEASE_PAUSE) {
+            // Intent prediction: a pointerup a few ms after the last move is
+            // still part of the same flick, so do not let the duplicate final
+            // sample dilute its velocity. A resting finger (longer pause) has
+            // no flick velocity at all.
+            if (!last || last.x !== clientX || last.y !== clientY) {
+                this.addSample(p, clientX, clientY, time);
+            } else {
+                const cutoff = time - RELEASE_WINDOW;
+                while (p.samples.length > 1 && p.samples[0].t < cutoff) p.samples.shift();
+            }
+            velocityY = this.verticalVelocity(p);
+        }
         const duration = time - p.startTime;
         const tap = p.taps && p.tapValid && duration <= this.metrics.tapTime &&
             Math.abs(dx) <= this.metrics.tapDistance && Math.abs(dy) <= this.metrics.tapDistance;

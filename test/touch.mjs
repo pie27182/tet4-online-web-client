@@ -25,6 +25,26 @@ test("gesture distances adapt to screen size and stay bounded in CSS pixels", ()
     assert.ok(small.columnDistance < phone.columnDistance && phone.columnDistance < tablet.columnDistance);
     assert.ok(small.hardDropDistance < phone.hardDropDistance && phone.hardDropDistance < tablet.hardDropDistance);
     assert.ok(phone.hardDropSpeed > 5 * 0.089); // several times the old 8 cells/s (~0.089 px/ms)
+    assert.ok(phone.touchSlop >= 2 && phone.touchSlop <= 5);
+    assert.ok(phone.touchSlop < phone.tapDistance && phone.touchSlop < phone.columnDistance);
+});
+
+test("tiny touch slop ignores jitter without delaying drags or cancelling taps", () => {
+    const { gesture, actions } = recogniser();
+    const jitter = metrics.touchSlop * 0.8;
+    gesture.down(1, 200, 100, 0, rect);
+    gesture.move(1, 200 + jitter, 100, 20);
+    gesture.move(1, 200, 100, 40);
+    assert.deepEqual(actions, []);
+    gesture.up(1, 200, 100, 60);           // a small wobble is still a tap (> centre -> CW)
+    assert.deepEqual(actions, ["clockwise"]);
+
+    actions.length = 0;
+    gesture.down(2, 200, 100, 100, rect);
+    gesture.move(2, 200 + jitter, 100, 110);
+    gesture.move(2, 200 + metrics.columnDistance * 1.01, 100, 130);
+    assert.deepEqual(actions, ["right"]); // full displacement counts, no extra delay/jump
+    gesture.up(2, 200 + metrics.columnDistance * 1.01, 100, 150);
 });
 
 test("taps rotate CCW left of the board centre and CW right of it", () => {
@@ -125,7 +145,7 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     fast.gesture.move(1, 200, 100 + far, 80);
     fast.gesture.up(1, 200, 100 + far, 90);
     assert.deepEqual(fast.actions, ["drop"]);
-    assert.equal(fast.soft.at(-1), false);
+    assert.deepEqual(fast.soft, []);        // pure flick: no soft drop leak
 
     const held = recogniser();
     held.gesture.down(1, 200, 100, 0, rect);
@@ -133,7 +153,7 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     held.gesture.move(1, 200, 100 + far, 80);
     held.gesture.up(1, 200, 100 + far, 300);
     assert.deepEqual(held.actions, []);
-    assert.equal(held.soft.at(-1), false);
+    assert.deepEqual(held.soft, []);
 
     const slow = recogniser();
     slow.gesture.down(1, 200, 100, 0, rect);
@@ -141,7 +161,21 @@ test("hard drop needs a long, quick downward flick and holding still cancels it"
     slow.gesture.move(1, 200, 100 + far, 400);
     slow.gesture.up(1, 200, 100 + far, 410);
     assert.deepEqual(slow.actions, []);
-    assert.equal(slow.soft.at(-1), false);
+    assert.deepEqual(slow.soft, [true, false]); // slow downward drag is soft drop
+
+    // A resting finger before lifting is not a flick; a short lift-off gap is.
+    const paused = recogniser();
+    paused.gesture.down(1, 200, 100, 0, rect);
+    paused.gesture.move(1, 200, 100 + far / 2, 40);
+    paused.gesture.move(1, 200, 100 + far, 80);
+    paused.gesture.up(1, 200, 100 + far, 114); // 34 ms rest > RELEASE_PAUSE
+    assert.deepEqual(paused.actions, []);
+    const quickLift = recogniser();
+    quickLift.gesture.down(1, 200, 100, 0, rect);
+    quickLift.gesture.move(1, 200, 100 + far / 2, 40);
+    quickLift.gesture.move(1, 200, 100 + far, 80);
+    quickLift.gesture.up(1, 200, 100 + far, 110); // 30 ms lift latency still predicted
+    assert.deepEqual(quickLift.actions, ["drop"]);
 
     const short = recogniser();
     short.gesture.down(1, 200, 100, 0, rect);
