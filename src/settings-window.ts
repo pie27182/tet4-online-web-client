@@ -76,7 +76,7 @@ export function createEntrySettingsForm(saved, { onClose = () => {} } = {}) {
         <footer>
             <button type="button" class="window-button" name="reset">Reset keys</button>
             <button type="button" class="window-button" name="cancel">Cancel</button>
-            <button class="window-button" name="save">Save</button>
+            <button class="window-button main" name="save">Save</button>
         </footer>`;
     form.querySelector(".entry-settings-grid").prepend(editor.element);
     const elements: any = form.elements;
