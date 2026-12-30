@@ -930,6 +930,7 @@ const setLanguage = () => {
     const lang = options.english ? "en" : "ko";
     document.querySelector("#game").lang = lang;
     document.documentElement.lang = lang;
+    document.title = options.english ? "Tetris" : "테트리스";
 };
 
 /** As much of a text as fits into so many bytes. */

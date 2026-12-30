@@ -25,6 +25,7 @@ const tell = (form, text) => form.querySelector("output").textContent = text;
 /** The entry page follows the game language: Korean like the desktop client by default. */
 function localizeEntry() {
     document.documentElement.lang = options.english ? "en" : "ko";
+    document.title = say("테트리스", "Tetris");
     for (const element of document.querySelectorAll<HTMLElement>("#entry [data-en]")) {
         if (element.dataset.ko === undefined) element.dataset.ko = element.textContent ?? "";
         element.textContent = options.english ? element.dataset.en! : element.dataset.ko;
