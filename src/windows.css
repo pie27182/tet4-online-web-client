@@ -75,11 +75,6 @@
     background: linear-gradient(#ffffff, #fcfcfc 16px, #f4f4f4) padding-box;
     padding-top: 0; translate: 0 1px;
 }
-#entry .window .window-button.main { color: #ee6a20; }
-#entry .window .window-button.main:hover,
-#entry .window .window-button.main:active {
-    background: linear-gradient(#fff0bc 2px, #ffe4a3) padding-box; color: #c03c0e;
-}
 #entry #account footer .window-button.main {
     grid-column: 2; width: clamp(108px, 42vw, 128px); max-width: 100%; height: 28px;
 }
