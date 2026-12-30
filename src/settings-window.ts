@@ -66,8 +66,10 @@ export function createEntrySettingsForm(saved, { onClose = () => {} } = {}) {
         <div class="entry-settings-grid">
             <fieldset class="settings-group">
                 <legend>General</legend>
-                ${Object.entries(SWITCHES).map(([name, words]) => input("checkbox", name, words)).join("")}
-                ${Object.entries(LEVELS).map(([name, words]) => input("range", name, words)).join("")}
+                <div class="general-rows">
+                    ${Object.entries(SWITCHES).map(([name, words]) => input("checkbox", name, words)).join("")}
+                    ${Object.entries(LEVELS).map(([name, words]) => input("range", name, words)).join("")}
+                </div>
             </fieldset>
         </div>
         <output></output>
@@ -76,7 +78,7 @@ export function createEntrySettingsForm(saved, { onClose = () => {} } = {}) {
             <button type="button" class="window-button" name="cancel">Cancel</button>
             <button class="window-button" name="save">Save</button>
         </footer>`;
-    form.querySelector(".entry-settings-grid").append(editor.element);
+    form.querySelector(".entry-settings-grid").prepend(editor.element);
     const elements: any = form.elements;
     for (const name in SWITCHES) elements[name].checked = options[name];
     for (const name in LEVELS) elements[name].value = options[name];

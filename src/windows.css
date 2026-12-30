@@ -62,22 +62,27 @@
 /* One unified settings sheet: general options on the left, keys and speeds on the right. */
 #entry .entry-settings-window { width: min(600px, 100%); container-type: inline-size; }
 .entry-settings-grid {
-    display: grid; grid-template-columns: minmax(230px, .92fr) minmax(280px, 1.08fr);
-    grid-template-areas: "general keys" "speed speed";
+    display: grid; grid-template-columns: minmax(280px, 1.2fr) minmax(210px, .9fr);
+    grid-template-areas: "keys speed" "general general";
     gap: 12px 20px; align-items: start;
 }
 .entry-settings-window .keys-editor { display: contents; }
 .entry-settings-grid > .settings-group { grid-area: general; }
 .entry-settings-grid .keys-editor > fieldset:first-child { grid-area: keys; }
 .entry-settings-grid .keys-editor > fieldset + fieldset { grid-area: speed; margin-top: 0; }
+.entry-settings-window .general-rows {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column; column-gap: 24px;
+}
 @container (max-width: 529px) {
     .entry-settings-grid {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "general" "keys" "speed";
+        grid-template-areas: "keys" "speed" "general";
     }
+    .entry-settings-window .general-rows { display: block; }
 }
 .entry-settings-window .settings-group { display: block; }
-.entry-settings-window .setting-row { gap: 8px; margin-bottom: 5px; }
+.entry-settings-window .setting-row { gap: 8px; margin-bottom: 4px; }
 .entry-settings-window .setting-row > span { min-width: 0; }
 .entry-settings-window input[type=range] { width: min(96px, 48%); }
 #entry .entry-settings-window footer { display: flex; justify-content: center; gap: 8px; }
