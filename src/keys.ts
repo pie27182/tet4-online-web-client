@@ -64,8 +64,17 @@ export class Keys {
     press({ code, repeat }) {
         const action = this.action(code);
         if (!action || repeat) return !!action;
-        this.held.push([code, action]);
-        const das = this.times()[0];
+        this.pressAction(action, code);
+        return true;
+    }
+
+    /** Press an action directly (touch controls bypass custom key bindings). Touch sideways
+     *  input waits a little longer before its first repeat so a deliberate tap is one cell,
+     *  and never turns a zero keyboard DAS into the twelve-step burst. */
+    pressAction(action, key, { touch = false } = {}) {
+        this.held.push([key, action]);
+        const configured = this.times()[0];
+        const das = touch ? Math.max(configured, 180) : configured;
         if (action === "left" || action === "right") {
             this.repeats.set(action, das);
             this.repeating.delete(action);
@@ -79,8 +88,12 @@ export class Keys {
     }
 
     release({ code }) {
+        this.releaseAction(code);
+    }
+
+    releaseAction(key) {
         const before = this.sideways();
-        this.held = this.held.filter(([key]) => key !== code);
+        this.held = this.held.filter(([held]) => held !== key);
         const side = this.sideways();
         if (side && side !== before) {
             this.repeats.set(side, this.times()[0]);

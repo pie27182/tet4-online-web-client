@@ -1,0 +1,177 @@
+/* Touch play overlay. It is hidden completely on desktop and between games. */
+.tet4-touch {
+    --tt-size: clamp(46px, min(14vh, 13vw), 64px);
+    --tt-gap: clamp(6px, 1.4vh, 10px);
+    --tt-pad: clamp(8px, 1.5vh, 14px);
+    --tt-ink: #eef5ff;
+    --tt-line: rgba(170, 211, 255, .42);
+    --tt-face: rgba(8, 21, 46, .62);
+    --tt-face-active: rgba(64, 142, 255, .78);
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    color: var(--tt-ink);
+    font: 700 20px/1 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+.tet4-touch[hidden] { display: none !important; }
+.tet4-touch button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--tt-line);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.tet4-touch-board {
+    position: fixed;
+    pointer-events: auto;
+    touch-action: none;
+    background: transparent;
+}
+.tet4-pad {
+    position: fixed;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--tt-gap);
+    pointer-events: none;
+}
+.tet4-pad-left { left: max(8px, env(safe-area-inset-left)); align-items: center; }
+.tet4-pad-right { right: max(8px, env(safe-area-inset-right)); align-items: flex-end; }
+.tet4-row {
+    display: flex;
+    gap: var(--tt-gap);
+    pointer-events: none;
+}
+.tet4-key {
+    width: var(--tt-size);
+    height: var(--tt-size);
+    padding: 0;
+    border-radius: 17px;
+    background: var(--tt-face);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 12px rgba(0, 0, 0, .28);
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    transition: transform .06s ease, background-color .06s ease, border-color .06s ease;
+}
+.tet4-key-wide { width: calc(var(--tt-size) * 2 + var(--tt-gap)); }
+.tet4-key-text {
+    font: 800 clamp(10px, 2.8vw, 12px)/1 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .045em;
+}
+.tet4-key-primary {
+    background: linear-gradient(180deg, rgba(72, 148, 255, .88), rgba(35, 94, 193, .86));
+    border-color: rgba(188, 224, 255, .68);
+}
+.tet4-key.active {
+    transform: scale(.94);
+    background: var(--tt-face-active);
+    border-color: rgba(224, 242, 255, .85);
+}
+.tet4-key-primary.active { background: rgba(112, 178, 255, .92); }
+.tet4-pill {
+    pointer-events: auto;
+    min-width: 54px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--tt-face);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 3px 10px rgba(0, 0, 0, .25);
+    font: 800 10px/1 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .05em;
+    touch-action: manipulation;
+}
+.tet4-pill:active { transform: scale(.95); background: var(--tt-face-active); }
+.tet4-mode-actions {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+.tet4-mode-actions[hidden], .tet4-item-open[hidden] { display: none !important; }
+.tet4-item-open {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 2;
+}
+.tet4-sheet {
+    position: fixed;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(92vw, 440px);
+    padding: 10px;
+    border: 1px solid var(--tt-line);
+    border-radius: 20px;
+    background: rgba(6, 15, 33, .94);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    display: grid;
+    gap: 8px;
+    pointer-events: auto;
+    touch-action: manipulation;
+    z-index: 3;
+}
+.tet4-sheet[hidden] { display: none !important; }
+.tet4-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 0 4px;
+    font: 800 10px/1 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .07em;
+    color: rgba(226, 240, 255, .78);
+}
+.tet4-sheet-close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .08);
+    font: 700 20px/1 system-ui, sans-serif;
+}
+.tet4-sheet-grid, .tet4-sheet-actions {
+    display: grid;
+    gap: 6px;
+}
+.tet4-sheet-grid { grid-template-columns: repeat(5, 1fr); }
+.tet4-sheet-grid:empty { display: none; }
+.tet4-sheet-actions { grid-template-columns: repeat(4, 1fr); }
+.tet4-sheet-grid button, .tet4-sheet-actions button {
+    min-height: 40px;
+    padding: 0 6px;
+    border-radius: 12px;
+    background: rgba(42, 89, 164, .52);
+    border-color: rgba(158, 207, 255, .34);
+    font: 800 10px/1 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .03em;
+}
+.tet4-sheet-grid button {
+    min-height: 50px;
+    font-size: 14px;
+    background: rgba(34, 76, 145, .66);
+}
+.tet4-sheet button:active { transform: scale(.96); background: var(--tt-face-active); }
+
+@media (orientation: portrait) and (pointer: coarse) {
+    .tet4-touch {
+        --tt-size: clamp(46px, min(12vh, 16vw), 58px);
+    }
+    .tet4-pad { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tet4-key, .tet4-pill { transition: none; }
+}

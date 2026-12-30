@@ -27,6 +27,7 @@ import { COLUMNS, HAPPY_CELL, HAPPY_FACE, HIDDEN as HIDDEN_ROWS, ROWS, Field, NO
 import { Screen } from "./screen.ts";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.ts";
 import { Tips } from "./tips.ts";
+import { TouchControls, touchCapable } from "./touch.ts";
 import { Watch, snapshot } from "./watch.ts";
 
 const ticks = new Worker(new URL("./ticks.ts", import.meta.url), { type: "module" });       // one for all games: none has to wait for it
@@ -103,6 +104,7 @@ export class Room {
         addEventListener("keydown", this.pressed = (event) => this.press(event));
         addEventListener("keyup", this.released = (event) => this.keys.release(event));
         addEventListener("blur", this.gone = () => this.keys.releaseAll());
+        this.touch = touchCapable() ? new TouchControls(this) : null;
     }
 
     // ---- The connection
@@ -157,6 +159,7 @@ export class Room {
         removeEventListener("keydown", this.pressed);
         removeEventListener("keyup", this.released);
         removeEventListener("blur", this.gone);
+        this.touch?.destroy();
         this.screen.element.remove();
         this.lobby.leftRoom();
     }
@@ -1008,6 +1011,7 @@ export class Room {
         this.screen.items.hsv_start.animation.play(0, 1);
         sound("start");
         this.startMusic();
+        this.touch?.show();
     }
 
     /** The first draw of a visit plays the sixth slot; later ones are random (0x4b8e40). */
@@ -2182,6 +2186,7 @@ export class Room {
         this.play = null;
         this.frozen = false;
         this.keys.releaseAll();
+        this.touch?.hide();
         if (!(this.inGame && this.modeLetter === "H" && this.painting)) ticks.postMessage(false);
         this.screen.items.hsv_start?.animation.stop();
         this.screen.items.hsv_skip?.animation.stop();

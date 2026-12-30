@@ -145,10 +145,16 @@ function choose(channels) {
     return three.find(({ full }) => (chance -= 1 - full) < 0) ?? three[0];
 }
 
-/** The screen keeps its size where there is room for it, and fills the monitor in full screen. */
+/** The screen keeps its size where there is room for it, and fills the monitor in full screen.
+ *  visualViewport follows the collapsing address bar on phones so the board stays fitted. */
 function fit() {
-    const scale = Math.min(innerWidth / 1024, innerHeight / 768);
+    const width = window.visualViewport?.width ?? innerWidth;
+    const height = window.visualViewport?.height ?? innerHeight;
+    const scale = Math.min(width / 1024, height / 768);
     game.style.zoom = String(document.fullscreenElement ? scale : Math.min(scale, 1));
 }
 addEventListener("resize", fit);
+addEventListener("orientationchange", fit);
+window.visualViewport?.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("scroll", fit);
 fit();
