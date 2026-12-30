@@ -63,7 +63,7 @@ test("a long press is not a tap and leaving the tap slop cancels rotation", () =
     assert.deepEqual(actions, []);
 });
 
-test("horizontal drag moves one column per adaptive column distance and discards leftovers", () => {
+test("horizontal drag moves one column per adaptive column distance and short swipes still move", () => {
     const { gesture, actions } = recogniser();
     const step = metrics.columnDistance;
     gesture.down(1, 200, 200, 0, rect);
@@ -74,12 +74,13 @@ test("horizontal drag moves one column per adaptive column distance and discards
     gesture.move(1, 200 + step * 0.5, 200, 48); // 1.9 cells back
     assert.deepEqual(actions, ["right", "right", "left"]);
     gesture.up(1, 200 + step * 0.5, 200, 60);
+    assert.deepEqual(actions, ["right", "right", "left"]); // a drag that already moved is not a tap
 
     actions.length = 0;
     gesture.down(2, 200, 200, 100, rect);
     gesture.move(2, 200 + step * 0.6, 200, 120);
     gesture.up(2, 200 + step * 0.6, 200, 140);
-    assert.deepEqual(actions, []);
+    assert.deepEqual(actions, ["right"]); // short horizontal swipe still moves one column
 });
 
 test("a diagonal drag moves sideways and soft drops at the same time", () => {

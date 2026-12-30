@@ -37,8 +37,15 @@ const RANDOM_MAPS = [[], [0, 1, 2, 3], [1, 3], [2, 3]];     // the kinds in a ra
 const TEAMS = [0, 1, 2, 3];                 // none, A, B and C
 const [WAITING, PLAYING, OUT] = [0, 1, 2];
 const COUNTDOWN = 3255;                     // milliseconds from the start until pieces fall
-const SHUT_AFTER = 5000;                    // and until the lower next pieces are hidden
-const OPEN_NEXT = 2;                        // those that everyone sees
+// 0x41dd50: the four lower next boxes close one by one after the countdown starts.
+const NEXT_CLOSE = [
+    [5299, "hsv_close3"], [5600, "hsv_close2"], [5900, "hsv_close1"], [6200, "hsv_close0"],
+] as const;
+const NEXT_CLOSE_END = 7000;
+const NEXT_CLOSE_SPRITES = [
+    "hsv_close0", "hsv_close1", "hsv_close2", "hsv_close3",
+    "itemmode_close1", "itemmode_close2",
+];
 const RESULT_TIME = 10000;
 const NEVER = 0xFFFFFFFF;
 
@@ -201,7 +208,7 @@ export class Room {
                 if (!own) return;
                 if (this.play && !this.practising) {
                     this.play.holds.most = holdLimit(this.rules, own.hold);
-                    this.shut = own.next ? Infinity : SHUT_AFTER;
+                    this.resetNextClose(!own.next);
                     this.drawHold();
                 }
             },
@@ -646,6 +653,7 @@ export class Room {
     press(event) {
         const { target, code, ctrlKey } = event;
         if (event.defaultPrevented || target.closest("dialog")) return;
+        if (document.querySelector("#game .modal:not([hidden])")) return;
         if (ctrlKey && code === "KeyS") {
             this.askToStart();
             return event.preventDefault();
@@ -663,11 +671,12 @@ export class Room {
                 return event.preventDefault();
             }
         }
-        if (this.withItems && this.play && this.itemAction(code, event)) {
+        // A player's own bound movement keys take priority over fixed item shortcuts.
+        if (this.keys.action(code)) {
+            if (this.keys.press(event)) event.preventDefault();
+        } else if (this.withItems && this.play && this.itemAction(code, event)) {
             return event.preventDefault();
-        }
-        if (this.keys.press(event)) event.preventDefault();
-        else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
+        } else if (code === "KeyG" && !event.repeat) this.choose({ ghost: !options.ghost });
     }
 
     // ---- Before a game
@@ -688,6 +697,7 @@ export class Room {
             if (bar) bar.element.style.height = "0px";
             this.hideRaceMarkers();
         }
+        this.hideNextClose();
         this.drawButtons();
         this.drawNumbers();
         this.drawNext(0);
@@ -878,7 +888,7 @@ export class Room {
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
                               mapPlace: place, random, map });
         this.watch.waiting = 0;
-        this.screen.show("group_nextclose_ani", false);
+        this.hideNextClose();
         const mode = this.modeLetter;
         if (mode === "S") {
             let pattern = cells?.length >= 200 ? Array.from(cells.slice(0, 200)) : null;
@@ -977,7 +987,7 @@ export class Room {
         releaseFocus();
         const useful = this.lobby.day, mode = this.modeLetter;
         this.me.board.prepare();
-        this.screen.show("group_nextclose_ani", false);
+        this.hideNextClose();
         const emblem = this.lobby.ownProfile?.emblem ??
             this.lobby.members.get(this.lobby.name)?.emblem;
         // 0x4c49d0: no Happy Cube in the practice arena (k23e 01D0A) or Single Mode (Z).
@@ -991,7 +1001,7 @@ export class Room {
                                happy: this.happyActive });
         this.time = 0;
         this.countdown = COUNTDOWN;
-        this.shut = useful?.next ? Infinity : SHUT_AFTER;
+        this.resetNextClose(mode !== "Z" && !useful?.next);
         this.last = performance.now();
         ticks.onmessage = () => this.tick(performance.now());
         ticks.postMessage(true);
@@ -1032,6 +1042,7 @@ export class Room {
         }
         const time = now - this.last;
         this.last = now;
+        this.tickNextClose(time);
         if (this.countdown > 0) {
             this.countdown -= time;
             if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
@@ -1049,7 +1060,6 @@ export class Room {
             this.drawTime();
             return;
         }
-        if (this.shut > 0 && (this.shut -= time) <= 0) this.shutNext();
         if (this.withItems) this.tickItems(time);
         this.keys.update(time);
         if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
@@ -2186,6 +2196,8 @@ export class Room {
 
     stopPlay() {
         this.play = null;
+        this.nextClose = null;
+        this.hideNextClose();
         this.frozen = false;
         this.keys.releaseAll();
         this.touch?.hide();
@@ -3246,7 +3258,9 @@ export class Room {
             const canvas = canvasOf(width, height), context = canvas.getContext("2d");
             canvas.style.left = `${left + this.screen.items.group_field_matrix_main.at[0] - FIELD_LEFT - groupX}px`;
             canvas.style.top = `${top - groupY}px`;
-            group.append(canvas);
+            const close = screen.items.group_nextclose_ani?.element;
+            if (close?.parentElement === group) group.insertBefore(canvas, close);
+            else group.append(canvas);
             const path = size === 16 ? "tet4/images/happycube/happycubeblock_16.png"
                 : "tet4/images/happycube/happycubeblock_12.png";
             let happy = null;
@@ -3296,18 +3310,31 @@ export class Room {
         });
     }
 
-    shutNext() {
-        this.drawNext(OPEN_NEXT);
-        this.screen.show("group_nextclose_ani");
-        for (const at of [0, 1, 2, 3]) {
-            this.screen.items[`hsv_close${at}`].animation.play(0, 1, { stay: true });
+    resetNextClose(enabled: boolean) {
+        this.hideNextClose();
+        this.nextClose = enabled && this.play ? { elapsed: 0, stage: 0 } : null;
+    }
+
+    hideNextClose() {
+        for (const name of NEXT_CLOSE_SPRITES) {
+            this.screen.items[name]?.animation?.stop();
         }
-        if (this.withItems) {
-            for (const name of ["itemmode_close1", "itemmode_close2"]) {
-                this.screen.items[name]?.animation.play(0, 1, { stay: true, wait: 1500 });
-            }
+        this.screen?.show?.("group_nextclose_ani", false);
+    }
+
+    tickNextClose(time: number) {
+        const close = this.nextClose;
+        if (!close) return;
+        close.elapsed += time;
+        while (close.stage < NEXT_CLOSE.length && close.elapsed > NEXT_CLOSE[close.stage][0]) {
+            const [, name] = NEXT_CLOSE[close.stage++];
+            this.screen.show("group_nextclose_ani", true);
+            this.screen.items[name].animation.play(0, 1, { stay: true });
+            sound("next");
         }
-        sound("next");
+        if (close.stage >= NEXT_CLOSE.length && close.elapsed >= NEXT_CLOSE_END) {
+            this.nextClose = null;
+        }
     }
 
     drawHold() {

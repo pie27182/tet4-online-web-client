@@ -24,7 +24,10 @@ export function touchCapable(): boolean {
     } catch { /* ignore unusual location implementations */ }
     const media = typeof matchMedia === "function" ? matchMedia.bind(window) : null;
     if (media?.("(pointer: coarse)").matches) return true;
-    return !!media?.("(hover: none)").matches && (navigator.maxTouchPoints ?? 0) > 0;
+    const touchPoints = navigator.maxTouchPoints ?? 0;
+    if (!!media?.("(hover: none)").matches && touchPoints > 0) return true;
+    // Phones asking for the desktop site may report a fine pointer; keep touch play.
+    return touchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent ?? "");
 }
 
 const PASSIVE_TARGETS = "dialog, input, textarea, select, option, .room-range";
@@ -42,6 +45,12 @@ export class TouchControls {
     private onCancel = (event: PointerEvent) => this.pointerUp(event, true);
     private onBlur = () => this.cancelAll();
     private onVisibility = () => { if (document.hidden) this.cancelAll(); };
+    private onTouchMove = (event: TouchEvent) => {
+        if (!this.active) return;
+        const target = event.target as Element | null;
+        if (target?.closest?.(PASSIVE_TARGETS)) return;
+        event.preventDefault();
+    };
     private onSelectStart = (event: Event) => {
         if (!this.active) return;
         const target = event.target as Element | null;
@@ -71,10 +80,11 @@ export class TouchControls {
             action: (action) => this.gestureAction(action),
             soft: (down) => this.gestureSoft(down),
         });
-        addEventListener("pointerdown", this.onDown, true);
-        addEventListener("pointermove", this.onMove, true);
-        addEventListener("pointerup", this.onUp, true);
-        addEventListener("pointercancel", this.onCancel, true);
+        addEventListener("pointerdown", this.onDown, { capture: true, passive: false });
+        addEventListener("pointermove", this.onMove, { capture: true, passive: false });
+        addEventListener("pointerup", this.onUp, { capture: true, passive: false });
+        addEventListener("pointercancel", this.onCancel, { capture: true, passive: false });
+        addEventListener("touchmove", this.onTouchMove, { capture: true, passive: false });
         addEventListener("click", this.onClick, true);
         addEventListener("selectstart", this.onSelectStart, true);
         addEventListener("contextmenu", this.onContextMenu, true);
@@ -107,6 +117,7 @@ export class TouchControls {
         removeEventListener("pointermove", this.onMove, true);
         removeEventListener("pointerup", this.onUp, true);
         removeEventListener("pointercancel", this.onCancel, true);
+        removeEventListener("touchmove", this.onTouchMove, true);
         removeEventListener("click", this.onClick, true);
         removeEventListener("selectstart", this.onSelectStart, true);
         removeEventListener("contextmenu", this.onContextMenu, true);

@@ -291,7 +291,6 @@ export class Single extends Room {
         this.begin();
         this.play.holds.most = NO_LIMIT;
         this.play.level = this.mainLevel = this.mode === FORTY ? this.speed - 1 : 0;
-        this.shut = Infinity;
         playMusic(startTrack(this.mode));
         this.drawHold();
         this.drawNumbers();

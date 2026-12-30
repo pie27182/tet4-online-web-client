@@ -42,7 +42,14 @@ export class Dialogs {
         content.clear();
         content.add(text);
         screen.show("ch_MessageBox_Cancelbut", question);
-        screen.get("ch_MessageBox_Okbut").style.left = question ? "" : "113px";
+        const ok = screen.get("ch_MessageBox_Okbut"), back = screen.get("ch_MessageBox_back");
+        if (ok.dataset.pairLeft === undefined) {
+            ok.dataset.pairLeft = ok.style.left || "182px";
+            const left = parseFloat(back.style.left) || 0, width = parseFloat(back.style.width) || 300;
+            const button = parseFloat(ok.style.width) || 73;
+            ok.dataset.soloLeft = `${Math.round(left + (width - button) / 2)}px`;
+        }
+        ok.style.left = question ? ok.dataset.pairLeft : ok.dataset.soloLeft!;
         return this.open("ch_MessageBox_Dlg_group", {
             ch_MessageBox_Okbut: () => true, ch_MessageBox_Cancelbut: () => false,
         });

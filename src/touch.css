@@ -14,4 +14,8 @@ body.tet4-touch-active *:not(input):not(textarea) {
     -webkit-user-drag: none !important;
 }
 body.tet4-touch-active ::selection { background: transparent; }
-body.tet4-touch-active #game { touch-action: none; }
+body.tet4-touch-active #game,
+body.tet4-touch-active #game *:not(input):not(textarea):not(select):not(dialog):not(.room-range) {
+    touch-action: none;
+    overscroll-behavior: none;
+}

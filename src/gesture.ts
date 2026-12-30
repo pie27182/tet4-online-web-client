@@ -45,6 +45,7 @@ interface PointerState {
     softDown: boolean;
     taps: boolean;
     consumed: boolean;
+    moved: boolean;
     // A fast vertical flick locks out horizontal steps until release, so an
     // accidental sideways drift during a hard drop/hold does not move the piece.
     flick: "drop" | "hold" | null;
@@ -60,9 +61,9 @@ export function gestureMetrics(width: number, height: number): TouchMetrics {
     const unit = Math.max(24, Math.min(44, shortSide * 0.075));
     return {
         unit,
-        tapDistance: Math.max(12, unit * 0.42), // a tap may wobble a little
+        tapDistance: Math.max(8, unit * 0.32),  // a tap may wobble a little
         tapTime: 450,                           // ms; a long press is not a tap
-        columnDistance: unit * 0.9,             // drag per column of movement
+        columnDistance: Math.max(12, unit * 0.55), // drag per column of movement
         softStart: unit * 0.7,                  // downward component that starts soft drop
         softStop: unit * 0.35,                  // moving back near the start stops it
         hardDropDistance: unit * 1.6,           // a deliberate downward flick
@@ -100,6 +101,7 @@ export class TouchGesture {
     pieceChanged() {
         for (const pointer of this.pointers.values()) {
             pointer.horizontalDrag = 0;
+            pointer.moved = false;
             pointer.flick = null;
         }
     }
@@ -119,6 +121,7 @@ export class TouchGesture {
             softDown: false,
             taps,
             consumed: false,
+            moved: false,
             flick: null,
             samples: [{ x: clientX, y: clientY, t: time }],
         });
@@ -196,8 +199,15 @@ export class TouchGesture {
             -velocityY >= this.metrics.holdSpeed;
         if (hardDrop || hold) {
             p.horizontalDrag = 0;       // pure drop / hold: discard sideways drift
-        } else if (p.horizontalDrag) {
-            this.drainHorizontal(p);    // a flick that slowed down was a normal drag
+        } else {
+            if (p.horizontalDrag) this.drainHorizontal(p); // a slowed flick was a drag
+            if (!p.moved && Math.abs(dx) > this.metrics.tapDistance &&
+                Math.abs(dx) > Math.abs(dy)) {
+                // A short horizontal swipe still moves one column.
+                this.handlers.action(dx > 0 ? "right" : "left");
+                p.moved = true;
+                p.consumed = true;
+            }
         }
         p.softDown = false;
         this.pointers.delete(pointerId);
@@ -250,11 +260,13 @@ export class TouchGesture {
         while (p.horizontalDrag >= step) {
             p.horizontalDrag -= step;
             p.consumed = true;
+            p.moved = true;
             this.handlers.action("right");
         }
         while (p.horizontalDrag <= -step) {
             p.horizontalDrag += step;
             p.consumed = true;
+            p.moved = true;
             this.handlers.action("left");
         }
     }

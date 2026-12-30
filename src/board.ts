@@ -57,11 +57,11 @@ export class Board {
                                    COLUMNS * size + 2 * MARGIN, (ROWS + 9) * size + 2 * MARGIN);
     }
 
-    /** A surface for the rows from -1 on; the large field uses WebGL2 when it can. */
+    /** The visible 10x20 field; hidden rows are clipped above it. */
     layer(webgl = false): BoardLayer {
         const { size } = this;
-        const layer = createBoardLayer(COLUMNS * size, (ROWS + 1) * size, size, webgl);
-        layer.canvas.style.top = `${-size}px`;
+        const layer = createBoardLayer(COLUMNS * size, ROWS * size, size, webgl);
+        layer.canvas.style.top = "0px";
         this.items.blocks.element.append(layer.canvas);
         this.items.blocks.element.hidden = false;
         return layer;
@@ -104,7 +104,7 @@ export class Board {
             this.face(layer, column, row);
             return;
         }
-        layer.drawCell(cell === HAPPY_CELL ? 3 : cell, size, column * size, (row + 1) * size);
+        layer.drawCell(cell === HAPPY_CELL ? 3 : cell, size, column * size, row * size);
     }
 
     draw(field) {
@@ -119,7 +119,7 @@ export class Board {
             }
             layer.alpha = 1;
         }
-        for (let row = this.large ? -1 : 0; row < ROWS; row++) {
+        for (let row = 0; row < ROWS; row++) {
             for (let column = 0; column < COLUMNS; column++) {
                 const cell = field.at(column, row);
                 if (cell) this.paint(layer, cell, column, row);
@@ -131,12 +131,12 @@ export class Board {
     face(layer: BoardLayer, column: number, row: number) {
         const image = this.happyImage;
         if (!image?.complete || !image.naturalWidth) {
-            layer.drawCell(3, this.size, column * this.size, (row + 1) * this.size);
+            layer.drawCell(3, this.size, column * this.size, row * this.size);
             return;
         }
         const { size } = this;
         layer.drawImage(image, column * size + (size - image.naturalWidth) / 2,
-                        (row + 1) * size + (size - image.naturalHeight) / 2);
+                        row * size + (size - image.naturalHeight) / 2);
     }
 
     /** The piece, and its ghost in the row where it would land. */
