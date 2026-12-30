@@ -59,9 +59,12 @@
 #entry #account output:empty { display: block; visibility: hidden; }
 #entry .window footer {
     position: absolute; left: 8px; right: 8px; bottom: 10px; height: 28px; margin: 0;
-    display: flex; align-items: center; justify-content: flex-end; gap: 1px;
+    display: flex; align-items: center; justify-content: center; gap: 1px;
 }
-#entry #account footer { display: flex; justify-content: flex-end; }
+#entry #account footer {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    justify-content: normal;
+}
 #entry .window .window-button {
     position: relative; box-sizing: border-box; min-width: 64px; height: 28px; padding: 0 10px;
     border: 2px solid #8b9f05; border-radius: 5px;
@@ -75,9 +78,11 @@
     padding-top: 0; translate: 0 1px;
 }
 #entry .window footer .window-button.main { min-width: 63px; }
-#entry #account footer .window-button.main { width: 113px; max-width: 100%; height: 28px; }
+#entry #account footer .window-button.main {
+    grid-column: 2; width: 113px; max-width: 100%; height: 28px;
+}
 #entry #account footer .entry-settings {
-    min-width: 0; width: 28px; height: 28px; padding: 0;
+    grid-column: 3; justify-self: end; min-width: 0; width: 28px; height: 28px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
 }
 .entry-settings svg { display: block; width: 15px; height: 15px; flex: none; }
