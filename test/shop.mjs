@@ -4,7 +4,7 @@ import {
     ITEMS_PER_PAGE, PAYMENT_ROWS, EMBLEMS_PER_PAGE, TITLES_PER_PAGE, MISSIONS_PER_PAGE,
     NO_MISSION, GRADE_EMBLEM, HAMMER, HAMMER_GROUP, EXCEPTION_ITEM_MESSAGE,
     parseProductCode, parsePeriod, periodText, formatPrice, listPriceText,
-    boardGroups, listPage, pageCount, pageSlice, findGroup, missionProducts,
+    boardGroups, listPage, pageCount, pageSlice, findGroup, missionProducts, buyInfoLayout,
     parseDateMs, formatDate, formatDateTime, formatRemaining, parseMarkup, descriptionText,
     itemStatus, activeItems, exceptionGifts, hammerCount, ownsItem, nicknameChangeAvailable,
     inventoryPoints, giftView, giftsView, giftUseFields, membershipState, membershipView,
@@ -107,6 +107,48 @@ test("boards split groups into pages and drop groups of unknown products", () =>
     assert.equal(page.pages, 1);
     assert.equal(page.items[0].code, "PU0HT10003");
     assert.equal(findGroup(goods, metadata, "PF0TT10015").name, "해피큐브 해머");
+});
+
+test("tabs follow the ProductGroupData order of ShopDataList.xml, unknown groups last", () => {
+    const ordered = {
+        boards: [{ code: "BDT003", groups: ["PDUNKNOWN", "PD0TT20017", "PU0HT10003", "PM0HT10002"] }],
+        groups: [
+            { code: "PDUNKNOWN", products: ["PD0TT29999U000"] },
+            { code: "PD0TT20017", products: ["PD0TT20017U000"] },
+            { code: "PU0HT10003", products: ["PU0HT10003D001"] },
+            { code: "PM0HT10002", products: ["PM0HT10002D030"] },
+        ],
+        products: [
+            { code: "PD0TT29999U000", price: 1 },
+            { code: "PD0TT20017U000", price: 200 },
+            { code: "PU0HT10003D001", price: 1500 },
+            { code: "PM0HT10002D030", price: 5500 },
+        ],
+        missions: [],
+    };
+    const testMeta = {
+        groups: {
+            PU0HT10003: { name: "플러스방장" },
+            PM0HT10002: { name: "자유Club" },
+            PD0TT20017: { name: "콤보" },
+        },
+    };
+    assert.deepEqual(boardGroups(ordered, testMeta, 0).map((group) => group.code),
+        ["PU0HT10003", "PM0HT10002", "PD0TT20017", "PDUNKNOWN"]);
+    assert.deepEqual(listPage(ordered, testMeta, 0, 0).items.map((group) => group.code),
+        ["PU0HT10003", "PM0HT10002", "PD0TT20017", "PDUNKNOWN"]);
+});
+
+test("buy window hides the coupon panel and centers a solo buy button", () => {
+    assert.deepEqual(buyInfoLayout({ gift: false, coupons: [] }), {
+        showCoupon: false, offsetY: 51, showSend: false, buyX: 130,
+    });
+    assert.deepEqual(buyInfoLayout({ gift: true }), {
+        showCoupon: false, offsetY: 51, showSend: true, buyX: 88,
+    });
+    assert.deepEqual(buyInfoLayout({ gift: false, coupons: ["coupon1"] }), {
+        showCoupon: true, offsetY: 0, showSend: false, buyX: 130,
+    });
 });
 
 test("the colour markup of descriptions becomes lines of text", () => {

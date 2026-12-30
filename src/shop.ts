@@ -12,7 +12,7 @@ import {
     giftsView, giftView, giftUseFields, itemName, itemIcon, cleanDecorationName,
     missionProducts, missionRows, missionCounts,
     clampQuantity, purchaseSummary, buyRequestFields, localRefusal, buyResultView,
-    receiverCheck, membershipView, paymentPage, decorationItems, wearFields,
+    buyInfoLayout, receiverCheck, membershipView, paymentPage, decorationItems, wearFields,
     canWearDecoration, canDeleteDecoration, deleteMessageName,
     inventoryPoints, nicknameChangeAvailable, hammerCount, prizeName, formatDateMs,
 } from "./shop-logic.ts";
@@ -774,8 +774,16 @@ export class Shop {
         const refusal = this.localRefusal(product, false);
         purchase.text("ts_buyinfo_txt_message",
             refusal || group.buyInfoMsg || group.buyInfoCheckMsg || "");
-        purchase.show("ts_buyinfo_btn_send", true);
-        purchase.enable("ts_buyinfo_btn_send", !!product.gift);
+        const layout = buyInfoLayout(product);
+        purchase.show("ts_buyinfo_panel_coupon", layout.showCoupon);
+        for (const name of ["ts_buyinfo_panel_total", "ts_buyinfo_panel_bottom"]) {
+            const item = purchase.items[name];
+            item.element.style.top = `${item.at[1] - layout.offsetY}px`;
+        }
+        purchase.show("ts_buyinfo_btn_send", layout.showSend);
+        purchase.enable("ts_buyinfo_btn_send", layout.showSend);
+        const bottom = purchase.items.ts_buyinfo_panel_bottom;
+        purchase.get("ts_buyinfo_btn_buy").style.left = `${layout.buyX - bottom.at[0]}px`;
         purchase.enable("ts_buyinfo_btn_buy", !this.state.waiting);
     }
 

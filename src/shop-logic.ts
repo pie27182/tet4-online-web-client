@@ -29,6 +29,7 @@ export const MYITEM_TABS = [
 export const PRODUCT_RADIOS = [
     "ts_buyinfo_btn_product_0", "ts_buyinfo_btn_product_1", "ts_buyinfo_btn_product_2",
 ];
+export const BUYINFO_COUPON_HEIGHT = 51;      // ts_buyinfo_panel_coupon 317 x 51
 
 const DAY = 86400, HOUR = 3600;
 
@@ -88,6 +89,12 @@ export function boardGroups(goods: any, metadata: any, boardIndex: number) {
     const missions = new Map((goods.missions ?? []).map((each) => [
         parseProductCode(each.code).group, Number(each.mission)]));
     const done = new Set((metadata?.missionDone ?? []).map(Number));
+    // The client sorts each tab by the group's ProductGroupData order in
+    // ShopDataList.xml (FUN_00514ee0 / FUN_0051c510); groups absent from the
+    // XML keep the 0x7fffffff index and follow the known ones.
+    const order = new Map<string, number>(
+        Object.keys(metadata?.groups ?? {}).map((code, index) => [code, index]));
+    const rank = (code: string) => order.get(code) ?? 0x7fffffff;
     const result = [];
     for (const code of (board.groups ?? []) as string[]) {
         const group: any = groups.get(code);
@@ -118,7 +125,7 @@ export function boardGroups(goods: any, metadata: any, boardIndex: number) {
             missionDone: mission !== NO_MISSION && done.has(mission),
         });
     }
-    return result;
+    return result.sort((one, other) => rank(one.code) - rank(other.code));
 }
 
 export function pageCount(count, size) {
@@ -455,6 +462,23 @@ export function buyRequestFields({ code, quantity = 1, gift = false, receiver = 
 
 export function needsQuantity(product) {
     return !!product?.per_piece;
+}
+
+/**
+ * The buy window's layout: the coupon panel only shows when the product has
+ * coupons; otherwise the total and bottom panels move up by its height
+ * (FUN_0054b2e0). The send button only shows for giftable products, and the
+ * buy button is centered when it stands alone (FUN_0054bf90).
+ */
+export function buyInfoLayout(product, couponHeight = BUYINFO_COUPON_HEIGHT) {
+    const coupons = Array.isArray(product?.coupons) && product.coupons.length > 0;
+    const gift = !!product?.gift;
+    return {
+        showCoupon: coupons,
+        offsetY: coupons ? 0 : couponHeight,
+        showSend: gift,
+        buyX: gift ? 88 : 130,
+    };
 }
 
 export function canGift(product) {
