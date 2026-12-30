@@ -18,30 +18,31 @@
     background: url(/game/logo.webp) center / contain no-repeat;
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-/* Entry sheets use the exact green frame, gradient header, light sheet and olive footer of the
-   game's exit window (popupgamecomplete). */
+/* Entry sheets use the in-game green window itself: a 1px dark rim, the glossy green frame
+   with its gradient title bar, and the light rounded sheet inset five pixels all round. */
 #entry .window {
-    --entry-footer: 45px;
     position: relative; isolation: isolate; box-sizing: border-box;
     width: min(400px, 100%); height: auto;
-    padding: 46px clamp(16px, 4.2vw, 22px) calc(var(--entry-footer) + 12px);
+    padding: 46px clamp(16px, 4.2vw, 19px) 14px;
     display: flex; flex-direction: column; border-radius: 7.5px;
-    background:
-        linear-gradient(#e6e534 .5px, #dddd14 1.5px, #d9d804 2.5px, #d6d604 3.5px, #bec604 11.5px,
-            #bac404 12.5px, #9bb005 22.5px, #99ae05 23.5px, #97ad05 28.5px) 1px 1px / calc(100% - 2px) calc(100% - 2px) no-repeat,
-        #577111;
-    box-shadow:
-        inset 1px 0 #e4ec7e66, inset -1px 0 #e4ec7e66, inset 0 -1px #e4ec7e66,
-        inset 2px 0 #dfe97d26, inset -2px 0 #dfe97d26, inset 0 -2px #dfe97d26,
-        0 4px 8px #000000a0;
+    background: #577111; box-shadow: none;
 }
 #entry .window::before {
-    content: ""; position: absolute; left: 5px; right: 5px; top: 34px; bottom: var(--entry-footer);
-    z-index: -1; pointer-events: none; border-radius: 4px; background: #efefef; box-shadow: inset 0 1px #fff;
+    content: ""; position: absolute; inset: 1px; z-index: -2; pointer-events: none; border-radius: 6.5px;
+    background:
+        linear-gradient(#e6e534 .5px, #dddd14 1.5px, #d9d804 2.5px, #d6d604 3.5px, #bec604 11.5px,
+            #bac404 12.5px, #9bb005 22.5px, #99ae05 23.5px, #97ad05 28.5px);
+    box-shadow:
+        inset 1px 0 #e4ec7e66, inset -1px 0 #e4ec7e66, inset 0 -1px #e4ec7e66,
+        inset 2px 0 #dfe97d26, inset -2px 0 #dfe97d26, inset 0 -2px #dfe97d26;
+}
+#entry .window::after {
+    content: ""; position: absolute; inset: 30px 5px 5px; z-index: -1; pointer-events: none;
+    border-radius: 4px; background: #efefef; box-shadow: inset 0 1px #fff;
 }
 #entry .window h1 {
-    left: 0; right: 0; top: 9px; text-align: center;
-    font: bold 12px/16px Mona; color: #fff; text-shadow: 0 1px 1px #00000066;
+    position: absolute; left: 17px; top: 9px; margin: 0;
+    font: bold 12px/14px Mona; color: #fff; text-shadow: none;
 }
 #entry .window > label { gap: 4px; margin-bottom: 12px; }
 #entry .window input:not([type=radio], [type=checkbox], [type=range]) { width: 100%; height: 28px; }
@@ -56,7 +57,7 @@
 #entry #account output { min-height: 16px; margin: 2px 0 4px; }
 #entry #account output:empty { display: block; visibility: hidden; }
 #entry .window footer {
-    position: absolute; left: 12px; right: 12px; bottom: 10px; height: 28px; margin: 0;
+    position: static; height: auto; margin: 12px 0 0;
     display: flex; align-items: center;
 }
 #entry #account footer {
@@ -221,7 +222,6 @@ dialog::backdrop { background: #06102466; }
     #entry .logo { display: none; }
 }
 @media (pointer: coarse) {
-    #entry .window footer { bottom: 7px; height: 34px; }
     #entry #account footer .entry-settings { width: 34px; height: 34px; }
     #entry .entry-settings-window .setting-row { min-height: 34px; margin-bottom: 4px; }
     #entry .key { height: 34px; }
