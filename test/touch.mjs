@@ -15,6 +15,10 @@ const recogniser = (m = metrics) => {
 };
 
 test("gesture distances adapt to screen size and stay bounded in CSS pixels", () => {
+    // Hard drop stays at the original comfortable distance/speed; soft drop is
+    // the only threshold made slightly stricter.
+    assert.equal(metrics.hardDropDistance, metrics.unit * 1.6);
+    assert.equal(metrics.hardDropSpeed, metrics.unit * 0.020);
     const small = gestureMetrics(480, 320);
     const phone = gestureMetrics(844, 390);
     const portrait = gestureMetrics(390, 844);
@@ -30,14 +34,39 @@ test("gesture distances adapt to screen size and stay bounded in CSS pixels", ()
     assert.ok(phone.softStart < phone.hardDropDistance); // distinct soft drop and hard drop
 });
 
-test("hard drop accepts an easier, lighter downward flick than before", () => {
+test("a hard drop flick does not shift sideways from its approach", () => {
     const { gesture, actions, soft } = recogniser();
-    const distance = metrics.unit * 1.3;   // old threshold was 1.6 * unit
-    gesture.down(1, 200, 100, 0, rect);
-    gesture.move(1, 200, 100 + distance, 70);
-    gesture.up(1, 200, 100 + distance, 80);
+    const far = metrics.hardDropDistance * 1.4;
+    const x = 100 + metrics.columnDistance * 1.2;
+    gesture.down(1, 100, 100, 0, rect);
+    // Vertical-dominant fast approach: horizontal step is queued, not committed.
+    gesture.move(1, x, 100 + metrics.columnDistance * 1.45, 100);
+    assert.deepEqual(actions, []);
+    // Continuing into the flick discards the queued step.
+    gesture.move(1, x, 100 + far, 140);
+    gesture.up(1, x, 100 + far, 150);
     assert.deepEqual(actions, ["drop"]);
-    assert.deepEqual(soft, []);            // pure drop, no soft-drop leak
+    assert.deepEqual(soft, []);
+});
+
+test("a mostly horizontal diagonal swipe stays a drag instead of hard dropping", () => {
+    const { gesture, actions } = recogniser();
+    const far = metrics.hardDropDistance * 1.4;
+    const drift = far * 2.5;
+    gesture.down(1, 100, 100, 0, rect);
+    gesture.move(1, 100 + drift, 100 + far, 40);
+    gesture.up(1, 100 + drift, 100 + far, 50);
+    assert.equal(actions.includes("drop"), false);
+    assert.ok(actions.includes("right"));
+});
+
+test("a small downward drift during a horizontal drag does not start soft drop", () => {
+    const { gesture, actions, soft } = recogniser();
+    gesture.down(1, 100, 100, 0, rect);
+    gesture.move(1, 100 + metrics.softStart * 2.4, 100 + metrics.softStart * 1.1, 200);
+    assert.deepEqual(soft, []);
+    assert.ok(actions.includes("right"));
+    gesture.up(1, 100 + metrics.softStart * 2.4, 100 + metrics.softStart * 1.1, 220);
 });
 
 test("tiny touch slop ignores jitter without delaying drags or cancelling taps", () => {

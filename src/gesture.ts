@@ -10,7 +10,9 @@
 // - Touch slop only absorbs a few pixels of finger jitter; crossing it keeps
 //   the full displacement, so drags start at the same distance as before.
 // - Gesture disambiguation locks a fast vertical flick and keeps soft drop out
-//   of it, so a hard drop cannot leak sideways moves or soft-drop rows/sound.
+//   of it. A vertically dominant fast approach buffers horizontal steps until
+//   the gesture is known not to be a flick, so a hard drop cannot shift the
+//   piece diagonally.
 // - Intent prediction ignores a lift-off pause and keeps the recent velocity
 //   when the pointerup event arrives a few ms after the last move.
 //
@@ -57,6 +59,11 @@ interface PointerState {
     moved: boolean;
     /** Tiny movement below touchSlop is ignored without losing real drag distance. */
     slopPassed: boolean;
+    velocityY: number;
+    // Horizontal steps that arrived while a vertical flick looked likely. They
+    // are emitted if the gesture turns out to be a drag, and discarded if a
+    // hard drop/hold takes over, preventing diagonal shifts on flicks.
+    pending: ("left" | "right")[];
     // A fast vertical flick locks out horizontal steps and soft drop until
     // release, so an accidental sideways drift does not move the piece and the
     // flick does not start soft drop before the drop/hold.
@@ -66,6 +73,7 @@ interface PointerState {
 
 const RELEASE_WINDOW = 100;            // ms of recent movement used for flick velocity
 const RELEASE_PAUSE = 32;              // rest longer than this before lifting cancels a flick
+const AXIS_BIAS = 0.75;                // vertical intent must be this much stronger than drift
 
 /** Comfortable gesture distances for a viewport. The short side sets the unit
  *  (24..44 CSS px): small phones use the lower bound, tablets the upper one. */
@@ -80,8 +88,8 @@ export function gestureMetrics(width: number, height: number): TouchMetrics {
         columnDistance: Math.max(12, unit * 0.55), // drag per column of movement
         softStart: unit * 0.85,                 // deliberate downward drag starts soft drop
         softStop: unit * 0.35,                  // moving back near the start stops it
-        hardDropDistance: unit * 1.25,          // an easier downward flick
-        hardDropSpeed: unit * 0.016,            // CSS px/ms, quick but forgiving
+        hardDropDistance: unit * 1.6,           // a deliberate downward flick
+        hardDropSpeed: unit * 0.020,            // CSS px/ms, quick and aggressive
         holdDistance: unit * 1.5,               // a deliberate upward flick
         holdSpeed: unit * 0.015,                // CSS px/ms
     };
@@ -118,6 +126,8 @@ export class TouchGesture {
             pointer.moved = false;
             pointer.flick = null;
             pointer.slopPassed = true;
+            pointer.velocityY = 0;
+            pointer.pending.length = 0;
         }
     }
 
@@ -138,6 +148,8 @@ export class TouchGesture {
             consumed: false,
             moved: false,
             slopPassed: false,
+            velocityY: 0,
+            pending: [],
             flick: null,
             samples: [{ x: clientX, y: clientY, t: time }],
         });
@@ -165,7 +177,7 @@ export class TouchGesture {
             p.tapValid = false;
             p.consumed = true;
         }
-        const velocityY = this.verticalVelocity(p);
+        const velocityY = p.velocityY = this.verticalVelocity(p);
         if (!p.flick) {
             // Start buffering horizontal movement as soon as the pointer looks
             // like a deliberate vertical flick. The check happens before any
@@ -173,7 +185,7 @@ export class TouchGesture {
             const verticalEnough = Math.abs(ry) >= this.metrics.softStop &&
                 Math.abs(ry) >= Math.abs(rx) * 0.6;
             if (verticalEnough && ry > 0 &&
-                velocityY >= this.metrics.hardDropSpeed * 0.75) {
+                velocityY >= this.metrics.hardDropSpeed * 0.6) {
                 p.flick = "drop";
             } else if (verticalEnough && ry < 0 &&
                        -velocityY >= this.metrics.holdSpeed * 0.6) {
@@ -190,21 +202,31 @@ export class TouchGesture {
         // moves sideways and soft drops at the same time. A predicted vertical
         // flick is pure: no sideways steps and no soft-drop bubbling/scoring.
         if (p.flick) {
+            p.pending.length = 0;
             if (p.softDown) {
                 p.softDown = false;
                 this.syncSoft();
             }
             return;
         }
-        this.drainHorizontal(p);
-        if (!p.softDown && ry >= this.metrics.softStart) {
+        const verticalDominant = Math.abs(ry) >= Math.abs(rx) * AXIS_BIAS;
+        const verticalPressure = verticalDominant && !p.softDown &&
+            (velocityY >= this.metrics.hardDropSpeed * 0.35 ||
+             -velocityY >= this.metrics.holdSpeed * 0.35);
+        if (p.pending.length && !verticalPressure) this.flushPending(p);
+        this.drainHorizontal(p, verticalPressure);
+        let startedSoft = false;
+        if (!p.softDown && ry >= this.metrics.softStart &&
+            ry >= Math.abs(rx) * AXIS_BIAS) {
             p.softDown = true;
             p.consumed = true;
+            startedSoft = true;
             this.syncSoft();
         } else if (p.softDown && ry <= this.metrics.softStop) {
             p.softDown = false;
             this.syncSoft();
         }
+        if (startedSoft) this.flushPending(p);
     }
 
     /** Returns true when this pointer was consumed as a gesture (so a click that
@@ -238,13 +260,16 @@ export class TouchGesture {
         const duration = time - p.startTime;
         const tap = p.taps && p.tapValid && duration <= this.metrics.tapTime &&
             Math.abs(dx) <= this.metrics.tapDistance && Math.abs(dy) <= this.metrics.tapDistance;
-        const hardDrop = dy >= this.metrics.hardDropDistance &&
+        const verticalDominant = Math.abs(dy) >= Math.abs(dx) * AXIS_BIAS;
+        const hardDrop = dy > 0 && verticalDominant && dy >= this.metrics.hardDropDistance &&
             velocityY >= this.metrics.hardDropSpeed;
-        const hold = !hardDrop && -dy >= this.metrics.holdDistance &&
-            -velocityY >= this.metrics.holdSpeed;
+        const hold = !hardDrop && dy < 0 && verticalDominant &&
+            -dy >= this.metrics.holdDistance && -velocityY >= this.metrics.holdSpeed;
         if (hardDrop || hold) {
             p.horizontalDrag = 0;       // pure drop / hold: discard sideways drift
+            p.pending.length = 0;
         } else {
+            this.flushPending(p);
             if (p.horizontalDrag) this.drainHorizontal(p); // a slowed flick was a drag
             if (!p.moved && Math.abs(dx) > this.metrics.tapDistance &&
                 Math.abs(dx) > Math.abs(dy)) {
@@ -300,19 +325,27 @@ export class TouchGesture {
         return dt > 0 ? (last.y - first.y) / dt : 0;
     }
 
-    private drainHorizontal(p: PointerState) {
+    private flushPending(p: PointerState) {
+        if (!p.pending.length) return;
+        for (const action of p.pending) this.handlers.action(action);
+        p.pending.length = 0;
+    }
+
+    private drainHorizontal(p: PointerState, defer = false) {
         const step = this.metrics.columnDistance;
-        while (p.horizontalDrag >= step) {
-            p.horizontalDrag -= step;
+        const emit = (action: "left" | "right") => {
             p.consumed = true;
             p.moved = true;
-            this.handlers.action("right");
+            if (defer) p.pending.push(action);
+            else this.handlers.action(action);
+        };
+        while (p.horizontalDrag >= step) {
+            p.horizontalDrag -= step;
+            emit("right");
         }
         while (p.horizontalDrag <= -step) {
             p.horizontalDrag += step;
-            p.consumed = true;
-            p.moved = true;
-            this.handlers.action("left");
+            emit("left");
         }
     }
 
