@@ -12,9 +12,15 @@
     position: relative; width: 156px; height: 103px; background: url(/game/logo.webp);
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-#entry .window footer { gap: 6px; }
-#entry .window footer .window-button { min-width: 0; padding: 0 8px; }
-.entry-settings { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+#entry .window footer { gap: 0; }
+#entry .window footer .window-button { min-width: 0; padding: 0 12px; }
+#account .entry-switch { display: block; margin: -4px 0 8px; text-align: center; font: 11px/16px Mona; }
+.entry-switch a { color: #4f6b10; text-decoration: underline; cursor: pointer; }
+.entry-switch a:hover { color: #2084c4; }
+#account .entry-settings {
+    position: absolute; right: 9px; bottom: 9px; padding: 0 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
 .entry-settings svg { display: block; width: 13px; height: 13px; flex: none; }
 .window .entry-settings:hover { color: #4f6b10; }
 

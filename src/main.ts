@@ -31,12 +31,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#entry .entry
 const files = Promise.all([loadPack("lobby"), loadMessages("/messages.txt"), loadLetters(), loadBlocks()]);  // while one types
 files.catch(() => {});                              // the sign-in tells of it
 
-account.querySelector("[type=button]").onclick = () => {
-    const { dataset, elements } = account, login = dataset.op !== "login";
-    dataset.op = login ? "login" : "register";
-    elements.password.autocomplete = login ? "current-password" : "new-password";
-    tell(account, "");
-};
+for (const link of account.querySelectorAll<HTMLAnchorElement>(".entry-switch a")) {
+    link.onclick = (event) => {
+        event.preventDefault();
+        const { dataset, elements } = account, login = dataset.op !== "login";
+        dataset.op = login ? "login" : "register";
+        elements.password.autocomplete = login ? "current-password" : "new-password";
+        tell(account, "");
+    };
+}
 
 account.onsubmit = async (event) => {
     event.preventDefault();
