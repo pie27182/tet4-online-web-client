@@ -1349,9 +1349,35 @@ export class Room {
         this.drawNumbers();
     }
 
+    /** FUN_00572900: the number of opponents an attack is multiplied by for +0x924. */
+    attackRecipients() {
+        const counts = [0, 0, 0, 0];
+        let lastTeam = 0;
+        for (const member of this.members ?? []) {
+            if (!member) continue;
+            // FUN_004e1000/1030/1020: starting/playing/out participants count;
+            // waiting non-participants do not.
+            if (member.state !== PLAYING && member.state !== OUT) continue;
+            const team = member.team ?? 0;
+            if ((team >>> 0) > 3) continue;
+            counts[team]++;
+            if (team >= 1 && team <= 3) lastTeam = team;
+        }
+        const total = counts[0] + counts[1] + counts[2] + counts[3];
+        if (counts[0] > 1) return total - 1;
+        if (counts[lastTeam] === 1) return total - 1;
+        if (counts.filter((count) => count > 0).length > 1) {
+            const mine = this.me?.team ?? 0;
+            let recipients = 0;
+            for (let team = 1; team <= 3; team++) if (team !== mine) recipients += counts[team];
+            return recipients;
+        }
+        return 0;
+    }
+
     attack(lines, kind) {
         if (!lines) return;
-        this.play.tally.sent += lines;
+        this.play.tally.sent += lines * this.attackRecipients();
         this.report("Room_OrderTypeGarbageSendTetris",
                   { _1: lines, _2: Math.floor(Math.random() * 10), _3: kind });
     }
@@ -1720,7 +1746,7 @@ export class Room {
             }
             if (!race.sentClear && this.play) {
                 race.sentClear = true;
-                const clear = iAmClearFields(this.seat, me.cleared ?? 0, 1);
+                const clear = iAmClearFields(this.seat, this.play.holds.used, 1);
                 this.report("Room_OrderTypeIAmClearTetris", clear);
                 this.somebodyFinished(clear);
             }
@@ -1851,7 +1877,7 @@ export class Room {
         if (!member) return;
         if (this.me?.state === PLAYING && seat === this.seat && (this.me.remaining ?? 0) === 0) {
             this.report("Room_OrderTypeIAmClearTetris",
-                        iAmClearFields(this.seat, this.me.cleared ?? 0, 1));
+                        iAmClearFields(this.seat, this.play?.holds.used ?? 0, 1));
             return;
         }
         const cells = this.mapCells.length ? this.mapCells : this.cellsOf(this.map);
@@ -2151,7 +2177,7 @@ export class Room {
             }
             if (this.play) {
                 this.report("Room_OrderTypeIAmClearTetris",
-                            iAmClearFields(this.seat, this.play.tally.lines, 1));
+                            iAmClearFields(this.seat, this.play.holds.used, 1));
             }
         }
     }
@@ -2340,7 +2366,7 @@ export class Room {
         let time = Math.round(this.time);
         const figures = {
             out, lines, tetrises, tspins: spins, max_combo: combo, attack_lines: attacks,
-            cleared: lines, time, speed: lines / minutes, attack_speed: attacks / minutes,
+            cleared: 0, time: 0, speed: lines / minutes, attack_speed: attacks / minutes,
             percent: 0, skips: 0,
         };
         if (mode === "R" && this.race && me) {

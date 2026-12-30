@@ -9,7 +9,7 @@ import {
     stackHeight, switchField, tenTons, tickBombs, twistField, useTargets,
 } from "../src/items.ts";
 import { Field, HAPPY_CELL, Piece, TON10, cellsOf } from "../src/rules.ts";
-import { Play } from "../src/play.ts";
+import { LOOKAHEAD, Play, resetBag } from "../src/play.ts";
 import { snapshot } from "../src/watch.ts";
 
 const fieldWith = (cells) => {
@@ -376,6 +376,10 @@ test("triple adds the other targets before the chosen one (0x574ec0)", () => {
     assert.deepEqual(useTargets(7, 2, members[0], members, false), [2]);
     assert.deepEqual(useTargets(17, 2, members[0], members, false), [2]);
     assert.deepEqual(useTargets(22, 2, members[0], members, false), [2]);
+    // A non-team triple aimed at oneself does not add every opponent (0x57512b);
+    // team mode still adds the target's team mates before the chosen target.
+    assert.deepEqual(useTargets(2, 0, members[0], members, false), [0]);
+    assert.deepEqual(useTargets(2, 0, members[0], members, true), [1, 0]);
 });
 
 test("pieces 7-10 and the ten tons exist with their colours and cells", () => {
@@ -533,6 +537,7 @@ test("a mirror in a team favours a team mate who has none", () => {
 });
 
 test("a Happy Cube bag roll marks its O and takes no item cell", () => {
+    resetBag();
     const values = [0.01, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5];
     const random = () => values.shift() ?? 0.5;
     const play = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
@@ -548,11 +553,13 @@ test("a Happy Cube bag roll marks its O and takes no item cell", () => {
 });
 
 test("Happy Cube needs the game-start roll and only comes once a game", () => {
+    resetBag();
     const plain = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                            { items: true, happy: false, random: () => 0 });
     assert.equal(plain.happyQueue.some(Boolean), false);
     plain.begin();
     assert.equal(plain.piece.happy, undefined);
+    resetBag();
     const lucky = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                            { items: true, happy: true, random: () => 0 });
     assert.equal(lucky.happyQueue.filter(Boolean).length, 1);
@@ -561,6 +568,28 @@ test("Happy Cube needs the game-start roll and only comes once a game", () => {
         lucky.draw();
         assert.equal(lucky.drawnHappy, false);     // no second bag may roll it again
     }
+});
+
+test("the global 7-bag persists between games and across 7/11-type modes (0x4e7840)", () => {
+    resetBag();
+    const first = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                           { random: () => 0 });
+    assert.equal(first.queue.length, LOOKAHEAD);     // ten lookahead pieces kept ahead
+    // bag [0..6]: draws 0..6 then 0,1,2, leaving [3,4,5,6]
+    assert.deepEqual(first.queue, [0, 1, 2, 3, 4, 5, 6, 0, 1, 2]);
+    const second = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                            { random: () => 0 });
+    assert.deepEqual(second.queue.slice(0, 4), [3, 4, 5, 6]);
+    assert.deepEqual(second.queue.slice(4), [0, 1, 2, 3, 4, 5]);
+    // A Painting game consumes whatever remains from the shared bag before refilling 11 types.
+    resetBag();
+    const painting = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                              { types: 11, random: () => 0 });
+    assert.deepEqual(painting.queue, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const normal = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
+                            { types: 7, random: () => 0 });
+    assert.equal(normal.queue[0], 10);                // leftover 11-type entry is consumed first
+    resetBag();
 });
 
 test("item slots increase to twelve with the T20040 emblem", () => {

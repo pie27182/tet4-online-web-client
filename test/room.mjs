@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Play, NEXT } from "../src/play.ts";
+import { Play, LOOKAHEAD } from "../src/play.ts";
 import { Keys } from "../src/keys.ts";
 import { Field } from "../src/rules.ts";
 import { Watch, snapshot } from "../src/watch.ts";
@@ -87,7 +87,7 @@ test("the first hold and a drop advance the preview, swapping does not", () => {
     assert.equal(play.piece.type, seen[1][0]);
     assert.equal(play.hold(), true);
     assert.equal(seen.length, 3);
-    assert.equal(seen[2].length, NEXT);
+    assert.equal(seen[2].length, LOOKAHEAD);
     assert.deepEqual(seen[2], play.queue);
 });
 

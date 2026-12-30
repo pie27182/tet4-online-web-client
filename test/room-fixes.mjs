@@ -415,3 +415,107 @@ test("share sends leave-reservation state in _2, destination in _5 and combo in 
     Room.prototype.share.call(room, 2);
     assert.equal(sent[0][1]._2, 0);
 });
+
+test("non-team self-target triple sends only to the caster (0x57512b)", () => {
+    const me = { seat: 0, state: 1, team: 0, items: [12], turns: 0, amplify: 0, triple: 3000,
+                 field: new Field() };
+    const one = { seat: 1, state: 1, team: 0, field: new Field() };
+    const two = { seat: 2, state: 1, team: 0, field: new Field() };
+    const sent = [];
+    const room = own(Object.create(Room.prototype), {
+        play: {}, me, members: [me, one, two], seat: 0, withItems: true, practising: false,
+        isPlayingMember: (member) => member?.state === 1,
+        drawMemberItems() {}, animateItem() {}, itemChat() {}, startSwitch() {},
+        itemMemberView() {
+            return {
+                0: { seat: 0, team: 0, field: me.field, playing: true },
+                1: { seat: 1, team: 0, field: one.field, playing: true },
+                2: { seat: 2, team: 0, field: two.field, playing: true },
+            };
+        },
+        report(name, values) { sent.push([name, values]); },
+        applyItemTo() {},
+    });
+    Room.prototype.useFirstItem.call(room, 0);
+    assert.deepEqual(sent, [
+        ["Room_OrderTypeItemUseTetris", { _1: 0, _2: 12, _3: 0, _4: 0, _5: 0 }],
+        ["Room_OrderTypeItemApplyTetris", { _1: 12, _2: 0 }],
+    ]);
+});
+
+test("attack tally counts opposing participants like FUN_00572900", () => {
+    const at = (members, me) => {
+        const room = own(Object.create(Room.prototype), {
+            members, me, play: { tally: { sent: 0 } }, report() {},
+        });
+        Room.prototype.attack.call(room, 1, 0);
+        return room.play.tally.sent;
+    };
+    const player = (seat, state, team = 0) => ({ seat, state, team });
+    // PLAYING=1, OUT=2, WAITING=0.
+    const me = player(0, 1);
+    assert.equal(at([me], me), 0);
+    assert.equal(at([me, player(1, 1)], me), 1);
+    assert.equal(at([me, player(1, 1), player(2, 1)], me), 2);
+    // OUT participants still count; WAITING non-participants do not.
+    assert.equal(at([me, player(1, 2), player(2, 1), player(3, 0)], me), 2);
+    // Balanced team game: only other-team active participants multiply the attack.
+    const teamMe = player(0, 1, 1);
+    assert.equal(at([teamMe, player(1, 1, 1), player(2, 1, 2), player(3, 1, 2)], teamMe), 2);
+});
+
+test("IAmClear carries the hold-swap counter in _0 (gamer+0x8bc)", () => {
+    const sent = [];
+    const me = { seat: 0, state: 1, remaining: 0, board: { draw() {} }, field: new Field() };
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "R", race: {}, practising: false, seat: 0, me, members: [me],
+        play: { holds: { used: 4 } },
+        report(name, values) { sent.push([name, values]); },
+    });
+    Room.prototype.mapUpdate.call(room, 0, "");
+    assert.deepEqual(sent, [["Room_OrderTypeIAmClearTetris", { _0: 4, seat: 0, _2: 1 }]]);
+
+    // Race finish path.
+    sent.length = 0;
+    const raceMe = { seat: 0, state: 1, remaining: 0, cleared: 9, field: new Field() };
+    const raceRoom = own(Object.create(Room.prototype), {
+        modeLetter: "R", practising: false, seat: 0, me: raceMe, members: [raceMe],
+        participants: [raceMe], race: { teamMode: false, sentClear: false, goal: 5 },
+        play: { holds: { used: 2 } },
+        updateRaceRanks() {}, drawRace() {}, sendGage() {},
+        somebodyFinished(clear) { this.finished = clear; },
+        report(name, values) { sent.push([name, values]); },
+    });
+    Room.prototype.raceCleared.call(raceRoom, []);
+    assert.deepEqual(sent, [["Room_OrderTypeIAmClearTetris", { _0: 2, seat: 0, _2: 1 }]]);
+    assert.deepEqual(raceRoom.finished, { _0: 2, seat: 0, _2: 1 });
+
+    // Painting completion path.
+    sent.length = 0;
+    const field = new Field();
+    for (let row = 0; row < 20; row++) for (let col = 0; col < 10; col++) field.set(col, row, 1);
+    const paintMe = { seat: 0, state: 1, field };
+    const paintRoom = own(Object.create(Room.prototype), {
+        modeLetter: "H", practising: false, seat: 0, me: paintMe, members: [paintMe],
+        painting: { mask: new Uint8Array(200).fill(1), clearedSent: false, percent: 0, skips: 0 },
+        play: { field, holds: { used: 5 }, tally: { lines: 12 } },
+        updatePaintingUI() {}, setGameEnd() {},
+        report(name, values) { sent.push([name, values]); },
+    });
+    Room.prototype.updatePainting.call(paintRoom);
+    assert.deepEqual(sent, [["Room_OrderTypeIAmClearTetris", { _0: 5, seat: 0, _2: 1 }]]);
+});
+
+test("normal-mode IWillDie leaves cleared and time zero (game::ReportDeath)", () => {
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "N", practising: false, time: 60000, frozen: false,
+        me: {}, play: { tally: { lines: 7, sent: 3, tetrises: 0, spins: 0, combo: 2 } },
+        stopPlay() {}, report(name, figures) { this.sent = [name, figures]; },
+    });
+    Room.prototype.finish.call(room);
+    assert.equal(room.sent[0], "Room_OrderTypeIWillDieTetris");
+    assert.equal(room.sent[1].cleared, 0);
+    assert.equal(room.sent[1].time, 0);
+    assert.equal(room.sent[1].lines, 7);
+    assert.equal(room.sent[1].speed, 7);
+});

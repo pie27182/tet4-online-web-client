@@ -56,9 +56,9 @@ export function gageSeat(values) {
     return values.findIndex((value) => value !== 0xFFFFFFFF);
 }
 
-/** The fields of Room_OrderTypeIAmClearTetris: u32 f0, u8 seat, u8 f2. */
-export const iAmClearFields = (seat, cleared, flag = 1) =>
-    ({ _0: cleared >>> 0, seat, _2: flag });
+/** The fields of Room_OrderTypeIAmClearTetris: u32 f0 (gamer+0x8bc hold-swap count), u8 seat, u8 f2. */
+export const iAmClearFields = (seat, swaps, flag = 1) =>
+    ({ _0: swaps >>> 0, seat, _2: flag });
 
 // ---- The judge: pairs, PlacesRace and PlacesPainting
 

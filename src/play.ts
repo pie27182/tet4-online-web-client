@@ -6,7 +6,13 @@
 import { HAPPY_CELL, HIDDEN, NOTHING, TON10, Piece, cellsOf, fallTime, itemLevel, kindOf } from "./rules.ts";
 
 const [LOCK_TIME, MOST_DELAYS, SPAWN_FREEZE] = [500, 15, 200];     // Tet4 0x4c0750
-export const NEXT = 6;
+export const NEXT = 6;                          // the six next boxes drawn on the field
+export const LOOKAHEAD = 10;                    // matrix +0x54..+0x78: ten queued next pieces
+
+// CTetMatrix's bag is one global list (DAT_0064ce10 / DAT_0064ce1c, 0x4e7840).
+// A partial bag carries over into the next game, even between 7- and 11-type modes.
+const sharedBag: number[] = [];
+export const resetBag = () => { sharedBag.length = 0; };
 
 export class Play {
     [key: string]: any;
@@ -25,14 +31,13 @@ export class Play {
         this.happyUsed = false;                 // only one Happy Cube in a game
         this.happyRoll = false;                 // this bag's O is the Happy Cube
         this.drawnHappy = false;
-        this.bag = [];
         this.queue = [];
         this.happyQueue = [];                   // the Happy Cube O takes no item cell
-        for (let at = 0; at < NEXT; at++) {
+        for (let at = 0; at < LOOKAHEAD; at++) {
             this.queue.push(this.draw());
             this.happyQueue.push(this.drawnHappy);
         }
-        this.boxes = Array(NEXT).fill(null);    // item cells and bombs of each queued piece
+        this.boxes = Array(LOOKAHEAD).fill(null); // item cells and bombs of each queued piece
         this.held = null;
         this.heldBox = null;
         this.heldHappy = false;
@@ -40,6 +45,15 @@ export class Play {
         this.combo = 0;                         // pieces that cleared lines, one after another
         this.chain = 0;                         // four lines or a turned T, the same
         this.tally = { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0, comboCount: 0 };
+    }
+
+    get bag() {
+        return sharedBag;
+    }
+
+    set bag(value) {
+        sharedBag.length = 0;
+        sharedBag.push(...value);
     }
 
     /** All seven (or eleven), in any order, then all of them again. When a new bag is

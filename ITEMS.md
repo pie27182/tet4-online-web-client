@@ -53,7 +53,7 @@ no target. Alone and practising: oneself.
   one at the end. The reverse effect swaps only left and right.
 - `ItemUse(seat; _1 target, _2 item, _3 turns, _4 amplified, _5 a further throw of a triple)` (0x4e3bb0, 0x574ec0),
   sound `item_use`. With triple (not items 7, 17, 22) also at all others, or at the target's whole team; the
-  chosen one last.
+  chosen one last. In a non-team room a triple aimed at oneself skips the other targets.
 - On oneself: `ItemApply(item, amplified)` at once. The target, if it plays (0x576400): with a mirror on, and if it is not
   from the own team, waits 1000 ms, then `ItemReflect(from, item)`, sound `item_reflect`; else sends
   `ItemApply(item, amplified)`. Everyone runs the effect on their copy of that player when `ItemApply` comes.

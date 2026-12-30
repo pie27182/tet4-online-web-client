@@ -554,6 +554,8 @@ export function useTargets(item: number, target: number, me: any, members: Recor
     if (!targetMember) return [target];
     const list = [target];
     if (TRIPLE_EXCLUDES.has(item)) return list;
+    // 0x57512b: in a non-team room, targeting oneself skips the extra-target loop.
+    if (!teamMode && me && target === me.seat) return list;
     const others = [];
     for (const member of Object.values(members) as any[]) {
         if (!member || !member.playing || member.seat === target) continue;
