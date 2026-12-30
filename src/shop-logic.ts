@@ -68,16 +68,19 @@ export function formatNumber(value) {
 }
 
 export function formatPrice(amount, currency = "TP") {
-    const unit = { TP: "TP", WON: "원", HANCOIN: "H" }[currency] ?? currency;
-    return `${formatNumber(amount)}${currency === "WON" ? "" : " "}${unit}`;
+    // 0x563a10: TP has the TP formatter; HANCOIN and WON both use the WON formatter.
+    if (currency === "TP") return `${formatNumber(amount)} TP`;
+    if (!currency || currency === "WON" || currency === "HANCOIN")
+        return `${formatNumber(amount)}원`;
+    return `${formatNumber(amount)} ${currency}`;
 }
 
 export function listPriceText(products) {
     if (!products?.length) return "";
-    const prices = products.map((product) => Number(product.price) || 0);
-    const currency = products[0].currency || "TP";
-    const least = Math.min(...prices), most = Math.max(...prices);
-    return formatPrice(least, currency) + (least === most ? "" : "~");
+    const product = products[0];
+    if (product.monthly) return `월 ${formatPrice(product.price, "WON")}`;
+    return formatPrice(product.price, product.currency || "TP") +
+        (products.length > 1 ? "부터" : "");
 }
 
 /** The boards' groups with their products, leaving out groups with no product the client knows. */
@@ -185,6 +188,10 @@ export function findGroup(goods, metadata, groupCode) {
 
 // ---- Dates, time left and the markup of the descriptions
 
+export function inventoryNow(inventory, fallback = Date.now()) {
+    return parseDateMs(inventory?.now) ?? fallback;
+}
+
 export function parseDateMs(text) {
     if (!text || !/^\d{14}$/.test(String(text))) return null;
     const digits = String(text);
@@ -260,6 +267,12 @@ export function descriptionText(input, fallback) {
 
 // ---- Inventory: items in use, gifts, clubs
 
+const pad2 = (value) => String(value).padStart(2, "0");
+const clockText = (ms) => {
+    const date = new Date(ms);
+    return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+};
+
 export function itemStatus(item, nowMs = Date.now()) {
     const kind = String(item?.kind || "").toUpperCase();
     const count = Number(item?.count) || 0;
@@ -271,13 +284,29 @@ export function itemStatus(item, nowMs = Date.now()) {
     const startMs = parseDateMs(item?.start);
     const remaining = endMs == null ? null : endMs - nowMs;
     const expired = endMs != null && remaining <= 0;
-    const days = remaining == null ? 0 : Math.max(0, Math.floor(remaining / (DAY * 1000)));
-    return {
-        kind, count, endMs, remaining, expired,
-        durationText: endMs == null ? "" : expired ? "기간 만료" : `${days}일 남음`,
-        limitText: startMs != null && endMs != null
-            ? `${formatDateMs(startMs)}~${formatDateMs(endMs)}` : "",
-    };
+    if (endMs == null) {
+        return { kind, count, endMs: null, remaining, expired: false,
+                 durationText: "", limitText: "" };
+    }
+    const totalSeconds = Math.max(0, Math.floor((remaining ?? 0) / 1000));
+    const days = Math.floor(totalSeconds / DAY);
+    const hours = Math.floor(totalSeconds % DAY / HOUR);
+    const minutes = Math.floor(totalSeconds % HOUR / 60);
+    if (days >= 3651) {
+        // 0x509030 / 0x509140: beyond 3650 days the item is shown as unlimited.
+        return { kind, count, endMs, remaining, expired,
+                 durationText: "무제한", limitText: "무제한" };
+    }
+    const durationText = `${days}일 ${hours}시간 ${minutes}분 남음`;
+    let limitText = "";
+    if (startMs != null) {
+        const start = new Date(startMs), end = new Date(endMs);
+        const endText = start.getFullYear() === end.getFullYear()
+            ? `${pad2(end.getMonth() + 1)}.${pad2(end.getDate())} ${clockText(endMs)}`
+            : `${formatDateMs(endMs)} ${clockText(endMs)}`;
+        limitText = `${formatDateMs(startMs)}~${endText}`;
+    }
+    return { kind, count, endMs, remaining, expired, durationText, limitText };
 }
 
 export function isActiveItem(item, nowMs = Date.now()) {
@@ -296,13 +325,36 @@ export function inventoryGifts(inventory) {
     return inventory?.gifts?.items ?? [];
 }
 
-export function exceptionGifts(inventory) {
-    return inventoryGifts(inventory).filter((gift) => gift.message === EXCEPTION_ITEM_MESSAGE);
+export const GIFT_LIFETIME_MS = 365 * DAY * 1000;     // 0x1e13380 seconds (FUN_005053b0)
+
+export function isExceptionGift(gift) {
+    const code = String(gift?.code ?? "");
+    return (code.startsWith("PF0HT10021") || code.startsWith("PF0HT10022")) &&
+        gift?.message === EXCEPTION_ITEM_MESSAGE;
 }
 
-export function hammerCount(inventory) {
+export function giftExpMs(gift) {
+    const received = parseDateMs(gift?.received);
+    return received == null ? null : received + GIFT_LIFETIME_MS;
+}
+
+export function giftRemainingMs(gift, nowMs = Date.now()) {
+    const expMs = giftExpMs(gift);
+    return expMs == null ? null : expMs - nowMs;
+}
+
+const giftActive = (gift, nowMs) => {
+    const remaining = giftRemainingMs(gift, nowMs);
+    return remaining == null || remaining > 0;
+};
+
+export function exceptionGifts(inventory, nowMs = Date.now()) {
+    return inventoryGifts(inventory).filter((gift) => isExceptionGift(gift) && giftActive(gift, nowMs));
+}
+
+export function hammerCount(inventory, nowMs = Date.now()) {
     let count = 0;
-    for (const item of activeItems(inventory)) {
+    for (const item of activeItems(inventory, nowMs)) {
         if (item.code === HAMMER) count += Number(item.count) || 0;
     }
     return count;
@@ -338,67 +390,50 @@ export function itemIcon(code, metadata) {
     return metadata?.items?.[code]?.icon || metadata?.items?.[code]?.icon_s || "";
 }
 
-/** Where a gift's picture and duration come from. */
+/** Where a gift's picture and duration come from. Every gift lives 365 days (FUN_005053b0). */
 export function giftView(gift, metadata, nowMs = Date.now()) {
     const parsed = parseProductCode(gift.code);
     const info = metadata?.groups?.[parsed.group] ?? metadata?.items?.[parsed.item] ?? {};
     const groupName = metadata?.groups?.[parsed.group]?.name || metadata?.items?.[parsed.item]?.name ||
         gift.name || parsed.item || gift.code;
     const receivedMs = parseDateMs(gift.received);
-    const expMs = receivedMs != null && parsed.seconds ? receivedMs + parsed.seconds * 1000 : null;
-    const exception = gift.message === EXCEPTION_ITEM_MESSAGE;
+    const expMs = receivedMs == null ? null : receivedMs + GIFT_LIFETIME_MS;
+    const exception = isExceptionGift(gift);
     const remaining = expMs == null ? null : expMs - nowMs;
-    let usingDuration = "";
-    let usingLimit = "";
-    if (exception) {
-        if (parsed.uses) usingDuration = `${parsed.uses}회 남음`;
-        else if (expMs == null) usingDuration = "무제한";
-        else {
-            const total = Math.max(0, Math.floor(remaining / 1000));
-            const days = Math.floor(total / DAY);
-            const hours = Math.floor(total % DAY / HOUR), minutes = Math.floor(total % HOUR / 60);
-            usingDuration = days >= 3651 ? "무제한" : `${days}일 ${hours}시간 ${minutes}분 남음`;
-            if (receivedMs != null) {
-                const start = new Date(receivedMs), end = new Date(expMs), pad = (v) => String(v).padStart(2, "0");
-                const endText = start.getFullYear() === end.getFullYear()
-                    ? `${pad(end.getMonth() + 1)}.${pad(end.getDate())} ${pad(end.getHours())}:${pad(end.getMinutes())}`
-                    : `${formatDateMs(expMs)} ${pad(end.getHours())}:${pad(end.getMinutes())}`;
-                usingLimit = `${formatDateMs(receivedMs)}~${endText}`;
-            }
-        }
-    }
-    const duration = parsed.uses ? `${parsed.uses}회 남음`
-        : parsed.kind === "D" ? `${parsed.count}일 남음`
-        : parsed.kind === "H" ? `${parsed.count}시간 남음` : periodText(parsed.period);
+    const totalSeconds = Math.max(0, Math.floor((remaining ?? 0) / 1000));
+    const days = Math.floor(totalSeconds / DAY);
+    const duration = expMs == null ? "" : `${days}일 남음`;
+    const expRange = receivedMs != null && expMs != null
+        ? `${formatDateMs(receivedMs)}~${formatDateMs(expMs)}` : "";
     return {
         ...gift,
         name: groupName,
         period: parsed.period,
         duration,
-        usingDuration,
-        usingLimit,
+        usingDuration: duration,
+        usingLimit: expRange,
         expDate: expMs == null ? "" : formatDateMs(expMs),
-        expRange: receivedMs != null && expMs != null
-            ? `${formatDateMs(receivedMs)}~${formatDateMs(expMs)}` : "",
+        expRange,
         expMs,
         receivedMs,
+        remainingMs: remaining,
         exception,
         icon: info.icon || itemIcon(parsed.item, metadata),
         description: info.description || "",
-        comment: info.comment || metadata?.items?.[parsed.item]?.comment || "",
+        comment: exception ? "" : (info.comment || metadata?.items?.[parsed.item]?.comment || ""),
     };
 }
 
 export function giftsView(inventory, metadata, nowMs = Date.now()) {
+    // FUN_00525ee0: the Gift tab has only non-exception gifts, in packet order, and drops expired ones.
     return inventoryGifts(inventory)
-        .map((gift) => giftView(gift, metadata, nowMs))
-        .sort((one, other) => (other.receivedMs ?? 0) - (one.receivedMs ?? 0));
+        .filter((gift) => !isExceptionGift(gift) && giftActive(gift, nowMs))
+        .map((gift) => giftView(gift, metadata, nowMs));
 }
 
-/** The gift's period, for Shop_RequestUseGiftToS. */
+/** The fields of Shop_RequestUseGiftToS: code and the gift's name (FUN_005055e0). */
 export function giftUseFields(gift) {
-    const parsed = parseProductCode(gift?.code);
-    return { id: gift?.id ?? 0, code: gift?.code ?? "", period: parsed.period };
+    return { id: gift?.id ?? 0, code: gift?.code ?? "", period: gift?.name ?? "" };
 }
 
 export function membershipState(payment) {
@@ -406,8 +441,23 @@ export function membershipState(payment) {
     return String(payment?.state ?? "");
 }
 
-export function membershipView(membership: any = {}) {
-    const payments = membership?.payments ?? [];
+function paymentDuration(startText, endText) {
+    const startMs = parseDateMs(startText), endMs = parseDateMs(endText);
+    if (startMs == null || endMs == null) {
+        return `${formatDate(startText)}~${formatDate(endText)}`;
+    }
+    const start = new Date(startMs), end = new Date(endMs);
+    const endPart = start.getFullYear() === end.getFullYear()
+        ? `${pad2(end.getMonth() + 1)}.${pad2(end.getDate())}`
+        : formatDateMs(endMs);
+    return `${formatDateMs(startMs)}~${endPart}`;
+}
+
+export function membershipView(membership: any = {}, nowMs = Date.now()) {
+    const payments = (membership?.payments ?? []).filter((payment) => {
+        const startMs = parseDateMs(payment.start);
+        return startMs == null || nowMs - startMs < GIFT_LIFETIME_MS;
+    });
     const clubInfo = membership?.club && membership.club.code ? membership.club : null;
     const club = clubInfo ? { ...clubInfo, state: membershipState(clubInfo) } : null;
     const nextMs = parseDateMs(membership?.next_payment) ?? (club ? parseDateMs(club.end) : null);
@@ -420,14 +470,18 @@ export function membershipView(membership: any = {}) {
         endText: club ? formatDate(club.end) : "",
         nextPaymentText: nextMs == null ? "" : formatDateTimeMs(nextMs),
         nextPaymentDateText: nextMs == null ? "" : formatDateMs(nextMs),
-        payments: payments.slice().reverse().map((payment, index) => ({
-            ...payment,
-            state: membershipState(payment),
-            no: index + 1,
-            dateText: formatDate(payment.start),
-            priceText: formatPrice(payment.price, payment.paid_by === "TP" ? "TP" : "WON"),
-            durationText: `${formatDate(payment.start)}~${formatDate(payment.end)}`,
-        })),
+        credit: Number(membership?.credit) || 0,
+        payments: payments.slice().reverse().map((payment, index) => {
+            const price = (Number(payment.price) || 0) - (Number(payment.discount) || 0);
+            return {
+                ...payment,
+                state: membershipState(payment),
+                no: index + 1,
+                dateText: formatDate(payment.start),
+                priceText: formatPrice(price, "WON"),
+                durationText: paymentDuration(payment.start, payment.end),
+            };
+        }),
     };
 }
 
@@ -464,8 +518,9 @@ export function purchaseSummary({ product, quantity = 1, points = 0, refunds = [
     const unit = Number(product?.price) || 0;
     const subtotal = unit * qty;
     const refunded = refundTotal(refunds);
+    // 0x546c90: the summary starts with its own discount at zero and only subtracts refunds.
     const discount = product?.monthly
-        ? Math.min(refunded + (Number(credit) || 0), Math.max(subtotal - CLUB_LEAST, 0)) : 0;
+        ? Math.min(refunded, Math.max(subtotal - CLUB_LEAST, 0)) : 0;
     const total = Math.max(subtotal - discount, 0);
     const lack = Math.max(total - (Number(points) || 0), 0);
     return {
@@ -561,7 +616,8 @@ export function localRefusal(product, {
         (code) => metadata?.missionByItem?.[code])].filter((mission) => mission != null);
     if (missions.some((mission) => !missionDone.has(Number(mission))))
         return "아직 미션을 달성하지 않아 구매할 수 없습니다.";
-    if (inventory) {
+    // 0x543d20: a product with a Sex constraint leaves before the generic slot check.
+    if (!constraint && inventory) {
         const kind = metadata?.groups?.[group]?.type || product.type || "";
         if (kind === "EMBLEM" || kind === "TITLE") {
             const shelf = kind === "EMBLEM" ? inventory.emblems : inventory.titles;
@@ -577,6 +633,9 @@ export function localRefusal(product, {
     }
     if (gift) {
         if (!product.gift) return "선물할 수 없는 상품입니다.";
+        // 0x552530: T10021/T10022 (rating-time items) are never sent as gifts.
+        if (has("T10021") || has("T10022"))
+            return "등급으로 선물이 불가능합니다.";
         if (!receiver || receiver === selfName) return "닉네임을 확인해 주세요.";
     }
     return "";
@@ -604,7 +663,7 @@ export function buyResultView(info, metadata) {
 // ---- Happy Cube
 
 export function cubeView(cubes, inventory, nowMs = Date.now()) {
-    const count = Math.max(0, Number(cubes) || 0), hammers = hammerCount(inventory);
+    const count = Math.max(0, Number(cubes) || 0), hammers = hammerCount(inventory, nowMs);
     return { cubes: count, hammers, canOpen: count > 0 && hammers > 0,
              state: count > 0 && hammers > 0 ? "ready" : count > 0 ? "no-hammer" : "no-cube" };
 }
@@ -674,13 +733,14 @@ export function missionRows(missions = [], states = []) {
                 state: stateCode, done: stateCode === 99,
             };
         })
-        .filter((mission) => !HIDDEN_MISSIONS.has(mission.mission))
+        .filter((mission) => !HIDDEN_MISSIONS.has(mission.mission) && mission.state !== 5)
         .sort((one, other) => one.mission - other.mission);
 }
 
 export function missionCounts(rows) {
     const done = rows.filter((row) => row.done).length;
-    return { total: rows.length, done, active: rows.length - done };
+    const active = rows.filter((row) => row.state === 10).length;
+    return { total: rows.length, done, active };
 }
 
 export function missionPage(rows, page) {
@@ -715,7 +775,7 @@ export function ownSummary({ member = {}, profile = {}, inventory = {}, points =
         rating: Number(member.rating) || 0,
         points: formatPrice(points, "TP"),
         cubes: Number(cubes) || 0,
-        hammers: hammerCount(inventory),
+        hammers: hammerCount(inventory, nowMs),
         emblems: decorationItems(inventory, "emblems", nowMs),
         titles: decorationItems(inventory, "titles", nowMs),
     };

@@ -417,11 +417,11 @@ test("Painting generic LineUp raises every playing gamer silently (CTetMainBody_
     assert.deepEqual(rises, []);
 });
 
-test("PC-room next click cue requires the event flag and starts itemmode_close", () => {
+test("PC-room next click cue requires the event flag and starts hsv_pcclose", () => {
     const screen = {
         shown: [],
         show(name, on) { this.shown.push([name, on]); },
-        items: Object.fromEntries(["hsv_close0", "hsv_close1", "itemmode_close1", "itemmode_close2"]
+        items: Object.fromEntries(["hsv_close0", "hsv_close1", "hsv_pcclose0", "hsv_pcclose1"]
             .map((name) => [name, { animation: { play(...args) { screen.shown.push([name, args]); } } }])),
     };
     const make = (pc) => own(Object.create(Room.prototype), { screen, lobby: { pcRoom: pc } });
@@ -433,6 +433,6 @@ test("PC-room next click cue requires the event flag and starts itemmode_close",
     seen = capture(() => Room.prototype.pcRoomNextCue.call(room));
     assert.deepEqual(seen, ["next"]);
     assert.deepEqual(screen.shown.slice(0, 2), [["hsv_close0", false], ["hsv_close1", false]]);
-    assert.ok(screen.shown.some(([name]) => name === "itemmode_close1"));
-    assert.ok(screen.shown.some(([name]) => name === "itemmode_close2"));
+    assert.ok(screen.shown.some(([name]) => name === "hsv_pcclose0"));
+    assert.ok(screen.shown.some(([name]) => name === "hsv_pcclose1"));
 });

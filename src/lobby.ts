@@ -3,6 +3,7 @@
 import { encode } from "./codec.ts";
 import { Dialogs, PLAYABLE, quickJoin } from "./dialogs.ts";
 import { GRADES } from "./grades.ts";
+import { levelupPopupView, pcRoomActive, roomCreationAllowed } from "./day-logic.ts";
 import { HappyCubeDialog } from "./happycube.ts";
 import { relabel } from "./language.ts";
 import { RANDOM_NAMES, randomPlaces } from "./maps.ts";
@@ -66,6 +67,7 @@ export class Lobby {
         this.shopData = null;
         this.inventoryData = null;
         this.points = 0;
+        this.hancoin = 0;
         this.cubes = 0;
         this.emblems = loadPack("emblems");
         this.roomPack = loadPack("room");
@@ -156,8 +158,7 @@ export class Lobby {
             },
             Channel_ShutdownTimeToC: () => { this.shutdown = true; },
             Channel_OrderTypeDayCntInfoTetrisToC: (day) => {
-                this.day = day;
-                this.room?.drawPoints();
+                this.applyDay(day);
             },
             Channel_GetMemberListToC: (list) => {
                 for (const member of list.members) {
@@ -235,14 +236,11 @@ export class Lobby {
                 this.hear(guild ? "guild" : "all", `${member} : ${text.message}`, CHAT_FONT);
             },
             Notice_NoticeToC: ({ text, times }) => this.social?.receiveNotice(text, times),
-            Shop_ChangePointInfoToC: ({ amount }) => {
-                this.drawPoints(amount);
-                this.shop?.onPoints(amount);
+            Shop_ChangePointInfoToC: ({ kind, amount }) => {
+                this.applyPoint(kind, amount);
             },
             Shop_GetPointInfoToC: ({ kind, amount }) => {
-                if (kind && kind !== "TP") return;
-                this.drawPoints(Number(amount) || 0);
-                this.shop?.onPoints(Number(amount) || 0);
+                this.applyPoint(kind, amount);
             },
             Shop_GetShopInfoToC: (info) => {
                 this.shopData = info;
@@ -250,8 +248,8 @@ export class Lobby {
             },
             Shop_GetInventoryInfoToC: (info) => {
                 this.inventoryData = info;
-                const own = (info.points ?? []).find(({ kind }) => kind === "TP");
-                if (own) this.drawPoints(own.amount);
+                // 0x508a00: every _Point entry is applied by its kind.
+                for (const point of info.points ?? []) this.applyPoint(point.kind, point.amount);
                 this.items = new Set((info.items?.items ?? []).map(({ code }) => code));
                 this.updateNicknameVisibility();
                 this.shop?.onInventory(info);
@@ -266,18 +264,15 @@ export class Lobby {
             Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
             Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
             Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
-                const amount = formatNumber(Number(tp) || 0);
-                const header = "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n";
-                if (items?.length) {
-                    const names = items.map((code) =>
-                        this.shopMeta?.items?.[code]?.name || code).join(", ");
-                    this.dialogs.say(`${header}레벨업으로 TP+${amount}와 ${names}아이템이 지급되었습니다.\n선물함을 확인하세요~!`);
-                } else {
-                    this.dialogs.say(`${header}레벨업으로 TP+${amount} 이(가) 지급되었습니다.`);
-                }
+                const view = levelupPopupView(items, tp,
+                    (code) => this.shopMeta?.items?.[code]?.name || code);
+                this.dialogs.say(view.text);
             },
             Channel_GaeaPrizeDataSvcKorToC: ({ event, name, value }) => {
-                if (event === 0x78 && name === "PCRoom") this.pcRoom = true;
+                if (event === 0x78 && name === "PCRoom") {
+                    this.pcRoom = true;
+                    this.room?.drawPcRoom?.();
+                }
                 if (event !== HAPPY_CUBES) return;
                 this.cubes = value;
                 this.room?.drawPoints();
@@ -514,7 +509,58 @@ export class Lobby {
         items.ch_RoomInfo.element.append(this.blocks);
     }
 
+    ownedRoomCodes() {
+        const codes = new Set<any>(this.items ?? []);
+        const inventory = this.inventoryData ?? {};
+        for (const shelf of [inventory.items?.items, inventory.emblems?.items,
+                             inventory.titles?.items]) {
+            for (const item of shelf ?? []) if (item?.code) codes.add(item.code);
+        }
+        const club = inventory.membership?.club?.code;
+        if (club) codes.add(club);
+        return codes;
+    }
+
+    /** Stores a day report (Channel_OrderTypeDayCntInfo or a game report, FUN_0045ad70). */
+    applyDay(day, { fromGame = false, room = null } = {}) {
+        if (!day) return;
+        this.day = day;
+        const previous = !!this.pcRoom;
+        const current = pcRoomActive(day);
+        this.pcRoom = current;
+        if (current !== previous) {
+            const text = this.pack.texts[current ? 172 : 171];
+            if (text) {
+                if (!fromGame) this.hear("all", text.trim(), NOTICE_FONT);
+                const where = room ?? this.room;
+                if (where && where.modeLetter !== "Z") where.tell(text.trim(), 8);
+            }
+        }
+        if ("0224_tpacktopbtn" in this.screen.items) {
+            this.screen.show("0224_tpacktopbtn", current);
+        }
+        const where = room ?? this.room;
+        if (where?.isHost && where.rules?.[5]) {
+            const kind = where.rules[5];
+            const lost = kind === "P" ? !day.plus
+                : kind === "S" ? !day.super : false;
+            if (lost && !where.leaving) {
+                where.leaving = true;          // GameInfo +0x28: leave after this game
+                where.drawButtons?.();
+            }
+        }
+        where?.drawPcRoom?.();
+        where?.drawPoints?.();
+    }
+
     async create(room = ANY_ROOM) {
+        if (!roomCreationAllowed({ day: this.day, pcRoom: this.pcRoom,
+                                   owned: this.ownedRoomCodes() })) {
+            const choice = await this.dialogs.roomItem();
+            if (!choice || choice === "close") return;
+            if (choice === "shop") return this.openShop("shop");
+            return this.openShop("shop", { group: choice });
+        }
         const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
         const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem });
         if (!wanted) return;
@@ -690,6 +736,20 @@ export class Lobby {
         const part = last ? 1 : (rating - least) / (needed - least);
         screen.get("level_gage").style.width = `${Math.trunc(119 * part)}px`;
         this.drawEmblem(screen.get("group_myinfo_emblem"), own, "xl");
+    }
+
+    /** A point balance update of any kind (0x508890). */
+    applyPoint(kind, amount) {
+        const value = Number(amount) || 0;
+        if (kind === "HANCOIN") {
+            this.hancoin = value;
+            if (this.shop?.state?.open) this.shop.refreshAll?.();
+            else this.shop?.refreshHeader?.();
+            return;
+        }
+        if (kind && kind !== "TP") return;
+        this.drawPoints(value);
+        this.shop?.onPoints?.(value);
     }
 
     drawPoints(amount) {

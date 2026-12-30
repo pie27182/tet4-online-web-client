@@ -214,7 +214,7 @@ test("40 lines shows its remaining lines and each mode shows its panels", () => 
     assert.deepEqual(modeHud(FORTY),
         { lines: false, playtime: true, remaining: true, countdown: false, scoretime: 1, gamespeed: true });
     assert.deepEqual(modeHud(ULTRA),
-        { lines: true, playtime: false, remaining: false, countdown: true, scoretime: 0, gamespeed: false });
+        { lines: true, playtime: false, remaining: false, countdown: true, scoretime: 2, gamespeed: false });
 });
 
 test("the stack height skips hidden rows and the report keeps level, speed and height", () => {
@@ -228,14 +228,14 @@ test("the stack height skips hidden rows and the report keeps level, speed and h
     const fresh = new Field();
     fresh.set(9, 19, 1);
     assert.equal(stackHeight(fresh), 19);
-    assert.deepEqual(reportMeta({ mode: FORTY, level: 4, speed: 5, field }),
-        { _7: 4, _8: 4, _9: 5 });
+    assert.deepEqual(reportMeta({ mode: FORTY, level: 4, speed: 5, lines: 12, field }),
+        { _7: 12, _8: 4, _9: 5 });
     assert.deepEqual(reportMeta({ mode: MARATHON, level: 2, speed: 5, lines: 27, field }),
         { _7: 14, _8: 0, _9: 5 });
     assert.deepEqual(reportMeta({ mode: MARATHON, level: 0, speed: 5, lines: 3, field }),
         { _7: 3, _8: 0, _9: 5 });
-    assert.deepEqual(reportMeta({ mode: ULTRA, level: 0, speed: 5, field }),
-        { _7: 0, _8: 0, _9: 5 });
+    assert.deepEqual(reportMeta({ mode: ULTRA, level: 0, speed: 5, lines: 20, field }),
+        { _7: 14, _8: 0, _9: 5 });
 });
 
 test("flying scores put up to five digits right to left from the landing row", () => {

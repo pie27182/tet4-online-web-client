@@ -56,8 +56,12 @@ test("result board formats follow each mode of m_405600", () => {
     assert.equal(resultColumns("R", { ...report, cleared: 12, attack_lines: 10 }, [report]).list, "00:02:05");
     const teammate = { ...report, member: "bob", team: 1, cleared: 6 };
     const teamOwn = { ...report, team: 1, cleared: 4, attack_lines: 10 };
-    const team = resultColumns("R", teamOwn, [teamOwn, teammate]);
+    const team = resultColumns("R", teamOwn, [teamOwn, teammate], "alice");
     assert.equal(team.list, "00:02:05");
+    assert.equal(team.columns.list, true);
+    const teamMate = resultColumns("R", teammate, [teamOwn, teammate], "alice");
+    assert.equal(teamMate.columns.list, false);
+    assert.equal(teamMate.list, "");
 
     const survivalOwn = { ...report, cleared: 9 };
     const survival = resultColumns("S", survivalOwn, [

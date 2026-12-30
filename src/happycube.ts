@@ -2,7 +2,7 @@
 
 import { Screen } from "./screen.ts";
 import { t, write } from "./language.ts";
-import { HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
+import { inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
 
 const PANELS = ["happycube_panel_info", "happycube_panel_open", "happycube_panel_result"];
 const ANIMATIONS = ["happycube_ani_cube", "happycube_ani_open", "happycube_ani_light"];
@@ -85,7 +85,7 @@ export class HappyCubeDialog {
     }
 
     get status() {
-        return cubeView(this.cubes, this.inventory);
+        return cubeView(this.cubes, this.inventory, inventoryNow(this.inventory));
     }
 
     setOpenMessage(over) {

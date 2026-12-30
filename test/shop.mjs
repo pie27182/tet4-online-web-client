@@ -5,7 +5,7 @@ import {
     NO_MISSION, GRADE_EMBLEM, HAMMER, HAMMER_GROUP, EXCEPTION_ITEM_MESSAGE,
     parseProductCode, parsePeriod, periodText, formatPrice, listPriceText,
     boardGroups, listPage, pageCount, pageSlice, findGroup, missionProducts, buyInfoLayout,
-    parseDateMs, formatDate, formatDateTime, formatRemaining, parseMarkup, descriptionText,
+    parseDateMs, formatDate, formatDateTime, formatRemaining, parseMarkup, descriptionText, inventoryNow,
     itemStatus, activeItems, exceptionGifts, hammerCount, ownsItem, nicknameChangeAvailable,
     inventoryPoints, giftView, giftsView, giftUseFields, membershipState, membershipView,
     paymentPage, clampQuantity, refundTotal, purchaseSummary, isExceptionProduct, buyRequestFields,
@@ -78,8 +78,10 @@ test("prices, numbers and a group's price range", () => {
     assert.equal(formatNumber(12700), "12,700");
     assert.equal(formatPrice(1500), "1,500 TP");
     assert.equal(formatPrice(5000, "WON"), "5,000원");
+    assert.equal(formatPrice(5000, "HANCOIN"), "5,000원");
     assert.equal(listPriceText([{ price: 1500, currency: "TP" }]), "1,500 TP");
-    assert.equal(listPriceText([{ price: 1500, currency: "TP" }, { price: 7000, currency: "TP" }]), "1,500 TP~");
+    assert.equal(listPriceText([{ price: 1500, currency: "TP" }, { price: 7000, currency: "TP" }]), "1,500 TP부터");
+    assert.equal(listPriceText([{ price: 5500, currency: "TP", monthly: true }]), "월 5,500원");
 });
 
 test("boards split groups into pages and drop groups of unknown products", () => {
@@ -89,7 +91,7 @@ test("boards split groups into pages and drop groups of unknown products", () =>
     assert.equal(groups[0].name, "플러스방장");
     assert.equal(groups[0].itemCode, "T10003");
     assert.equal(groups[0].price, 1500);
-    assert.equal(groups[0].priceText, "1,500 TP~");
+    assert.equal(groups[0].priceText, "1,500 TP부터");
     assert.equal(groups[0].products.length, 3);
     assert.equal(groups[0].mission, NO_MISSION);
 
@@ -173,11 +175,15 @@ test("dates, time left and statuses of items", () => {
     assert.equal(formatRemaining(30500), "30초");
     const active = itemStatus({ code: "T10003", kind: "T", start: "20260101000000", end: "20260108123000" }, then);
     assert.equal(active.expired, false);
-    assert.equal(active.durationText, "7일 남음");
-    assert.equal(active.limitText, "2026.01.01~2026.01.08");
+    assert.equal(active.durationText, "7일 3시간 0분 남음");
+    assert.equal(active.limitText, "2026.01.01~01.08 12:30");
     const expired = itemStatus({ code: "T10003", kind: "T", end: "20251231235959" }, then);
     assert.equal(expired.expired, true);
-    assert.equal(expired.durationText, "기간 만료");
+    assert.equal(expired.durationText, "0일 0시간 0분 남음");
+    const forever = itemStatus({ code: "T10003", kind: "T", start: "20260101000000",
+        end: "20460101000000" }, then);
+    assert.equal(forever.durationText, "무제한");
+    assert.equal(forever.limitText, "무제한");
     const counted = itemStatus({ code: "T10015", kind: "C", count: 3 }, then);
     assert.equal(counted.expired, false);
     assert.equal(counted.durationText, "3회 남음");
@@ -207,20 +213,31 @@ test("inventory: items in use, exception gifts, hammers and points", () => {
     assert.equal(ownsItem(inventory, "T10004", now), false);
     assert.equal(nicknameChangeAvailable(inventory, now), true);
     assert.equal(inventoryPoints(inventory), 9250);
-    const exceptions = exceptionGifts(inventory);
+    // A normal gift with the ExceptionItem message is not exceptional; the code prefix matters.
+    inventory.gifts.items.push({ id: 13, code: "PF0HT10004D007", sender: "bob",
+        message: "ExceptionItem", received: "20260101000000" });
+    // Received more than 365 days ago: gone from both lists.
+    inventory.gifts.items.push({ id: 14, code: "PF0HT10004D007", sender: "bob",
+        message: "old", received: "20240101000000" });
+    const exceptions = exceptionGifts(inventory, now);
     assert.equal(exceptions.length, 1);
     assert.equal(exceptions[0].id, 11);
+    const giftView11 = giftView(exceptions[0], metadata, now);
+    assert.equal(giftView11.exception, true);
+    assert.equal(giftView11.duration, "365일 남음");
+    assert.equal(giftView11.expDate, "2027.01.01");
     const gifts = giftsView(inventory, metadata, now);
-    assert.equal(gifts[0].id, 11);
-    assert.equal(gifts[0].exception, true);
-    assert.equal(gifts[0].duration, "3시간 남음");
-    assert.deepEqual(giftUseFields(gifts[0]), { id: 11, code: "PF0HT10021H003", period: "H003" });
+    assert.equal(gifts.length, 2);
+    assert.deepEqual(gifts.map((gift) => gift.id), [12, 13]);
+    assert.equal(gifts[0].name, "T10004");
+    assert.equal(gifts[0].exception, false);
+    assert.equal(gifts[0].duration, "364일 남음");
+    assert.equal(gifts[0].expRange, "2025.12.31~2026.12.31");
+    assert.deepEqual(giftUseFields(gifts[0]), { id: 12, code: "PF0HT10004D007", period: "T10004" });
     const bigId = 1700000000123456789n;
     assert.equal(giftUseFields({ id: bigId, code: "PF0HT10021H003" }).id, bigId);
-    assert.equal(gifts[1].id, 12);
-    assert.equal(gifts[1].name, "T10004");
-    assert.equal(gifts[1].duration, "7일 남음");
-    assert.equal(gifts[1].expDate, "2026.01.07");
+    assert.equal(inventoryNow({ now: "20260101000000" }), now);
+    assert.equal(inventoryNow({}, now), now);
     assert.equal(itemName("T10003", metadata), "플러스방장");
     assert.equal(cleanDecorationName("(엠블럼)콤보로먹고사는"), "콤보로먹고사는");
 });
@@ -235,20 +252,28 @@ test("clubs: state, next payment, payment rows and pages", () => {
         })),
         next_payment: "20260131000000",
     };
-    const view = membershipView(membership);
+    membership.credit = 1500;
+    membership.payments.push({ id: 6, code: "PM0HT10002D030", name: "자유Club", paid_by: "TP",
+        price: 5500, discount: 1100, state: 89, start: "20240101000000", end: "20240201000000" });
+    const view = membershipView(membership, new Date(2026, 0, 15).getTime());
     assert.equal(view.leaving, true);
     assert.equal(view.active, false);
     assert.equal(view.endText, "2026.01.31");
     assert.equal(view.nextPaymentText, "2026.01.31 00:00");
     assert.equal(view.nextPaymentDateText, "2026.01.31");
     assert.equal(view.payments.length, 5);
+    assert.equal(view.credit, 1500);
     assert.equal(view.payments[0].no, 1);
-    assert.equal(view.payments[0].priceText, "5,500 TP");
-    assert.equal(view.payments[0].durationText, "2026.01.05~2026.02.05");
+    assert.equal(view.payments[0].priceText, "5,500원");
+    assert.equal(view.payments[0].durationText, "2026.01.05~02.05");
     const page = paymentPage(view, 1);
     assert.equal(page.pages, 2);
     assert.equal(page.rows.length, 1);
     assert.equal(paymentPage(view, 9).page, 1);
+    const refunded = membershipView({ payments: [{ id: 1, code: "PM0HT10002D030", paid_by: "TP",
+        price: 5500, discount: 1100, state: 89, start: "20260101000000", end: "20260201000000" }] },
+        new Date(2026, 0, 15).getTime());
+    assert.equal(refunded.payments[0].priceText, "4,400원");
     assert.equal(membershipState({ state: "Y" }), "Y");
     const none = membershipView({ payments: [] });
     assert.equal(none.club, null);
@@ -275,6 +300,10 @@ test("buying: quantity, refunds of a club down to 100 TP, and the fields sent", 
     assert.equal(joining.total, 2500);
     assert.equal(joining.lack, 0);
     assert.equal(purchaseSummary({ product: club, points: 0, refunds: [{ amount: 9999 }] }).total, 100);
+    const credited = purchaseSummary({ product: club, points: 0, credit: 2000,
+        refunds: [{ amount: 1000 }] });
+    assert.equal(credited.discount, 1000);
+    assert.equal(credited.total, 4500);
     assert.equal(purchaseSummary({ product: ticket, quantity: 1, points: 300, refunds: [{ amount: 999 }] }).total, 300);
 
     assert.equal(isExceptionProduct("PF0HT10021H003"), true);
@@ -330,6 +359,13 @@ test("refusals checked by the client before it asks the server", () => {
     const giftable = { ...ticketForTest(), gift: true };
     assert.match(localRefusal(giftable, { points: 1000, gift: true, receiver: "" }), /닉네임/);
     assert.equal(localRefusal(giftable, { points: 1000, gift: true, receiver: "bob", selfName: "me" }), "");
+    assert.match(localRefusal({ ...time, gift: true }, { grade: 0, points: 999,
+        gift: true, receiver: "bob", selfName: "me" }), /선물이 불가능/);
+    const metaSex = { ...metaTyped, groups: { ...metaTyped.groups,
+        PD0TT20017: { type: "EMBLEM", sex: "M" } } };
+    assert.equal(localRefusal(emblem, { points: 999, metadata: metaSex, missionDone: new Set([1]),
+        gender: "M", inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }],
+            slots: 1 }, titles: { items: [] } } }), "");
     assert.equal(receiverCheck({ result: 0 }).ok, true);
     assert.equal(receiverCheck({ result: 1 }).ok, false);
 });
@@ -385,13 +421,14 @@ test("emblems and titles: which are owned, equipped and may be thrown away", () 
 });
 
 test("missions filter the hidden numbers, count and page, and feed the shop's mission check", () => {
-    const missions = [1, 16, 2, 24, 3].map((mission) => ({
+    const missions = [1, 16, 2, 24, 3, 4].map((mission) => ({
         mission, text: `m${mission}`, hint: "", stars: 2, benefit: { emblem: `T2001${mission}`, title: `T3000${mission}` },
     }));
     const states = [
         { mission: 1, progress: "12콤보", state: 99 },
         { mission: 2, progress: "3콤보", state: 10 },
         { mission: 3, progress: "5승", state: 10 },
+        { mission: 4, progress: "hidden", state: 5 },
     ];
     const rows = missionRows(missions, states);
     assert.deepEqual(rows.map((row) => row.mission), [1, 2, 3]);

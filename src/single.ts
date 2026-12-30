@@ -64,7 +64,8 @@ export class Single extends Room {
         const { screen } = this;
         for (const name of ["group_main_ui", "group_single_main_ui", "s_gametip"]) screen.show(name);
         screen.show("room_title", false);
-        screen.show("s_congratulation", !this.lobby.day?.pc_room);
+        screen.show("s_congratulation", !this.lobby.pcRoom);
+        this.drawPcRoom();
     }
 
     makeButtons() {
@@ -134,7 +135,7 @@ export class Single extends Room {
         if (this.mode !== ULTRA) return false;
         return ultraLocked({
             total: this.count(),
-            pcRoom: !!this.lobby.day?.pc_room,
+            pcRoom: !!this.lobby.pcRoom,
             hasItem: !!(this.lobby.day?.super || this.lobby.items?.has?.("T10006")),
         });
     }

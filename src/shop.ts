@@ -15,7 +15,7 @@ import {
     clampQuantity, purchaseSummary, buyRequestFields, localRefusal, buyResultView,
     buyInfoLayout, receiverCheck, membershipView, paymentPage, decorationItems, wearFields,
     canWearDecoration, canDeleteDecoration, deleteMessageName,
-    inventoryPoints, nicknameChangeAvailable, hammerCount, prizeName, formatDateMs,
+    inventoryPoints, inventoryNow, nicknameChangeAvailable, hammerCount, prizeName, formatDateMs,
 } from "./shop-logic.ts";
 
 const PURCHASE_PANELS = [
@@ -103,6 +103,14 @@ export class Shop {
 
     get points() {
         return Number(this.lobby.points ?? inventoryPoints(this.inventory, "TP")) || 0;
+    }
+
+    get hancoin() {
+        return Number(this.lobby.hancoin ?? inventoryPoints(this.inventory, "HANCOIN")) || 0;
+    }
+
+    get now() {
+        return inventoryNow(this.inventory);
     }
 
     get ownMember() {
@@ -357,7 +365,7 @@ export class Shop {
         }
         screen.click("ts_frame_btn_close", () => this.close());
         screen.click("ts_frame_btn_nickchange", () => {
-            if (nicknameChangeAvailable(this.inventory)) this.lobby.openNicknameChange();
+            if (nicknameChangeAvailable(this.inventory, this.now)) this.lobby.openNicknameChange();
             else this.say("닉네임 바꾸기 아이템이 없습니다.");
         });
         screen.click("ts_frame_btn_soundon", () => {
@@ -395,9 +403,9 @@ export class Shop {
             this.drawAutopay();
         });
         screen.click("ts_myitem_coupon_use_btn", () =>
-            this.say("오프라인 쿠폰 등록은 테트리스 홈페이지에서 하실 수 있습니다."));
+            window.open("http://coupons.hangame.com/service/index.nhn", "_blank", "noopener"));
         screen.click("ts_myitem_coupon_regist_btn", () =>
-            this.say("오프라인 쿠폰 등록은 테트리스 홈페이지에서 하실 수 있습니다."));
+            window.open("http://coupons.hangame.com/service/register.nhn", "_blank", "noopener"));
         this.refreshSound();
     }
 
@@ -580,7 +588,7 @@ export class Shop {
             this.say("해지 예약을 처리하지 못했습니다.");
             return;
         }
-        const view = membershipView(this.inventory?.membership);
+        const view = membershipView(this.inventory?.membership, this.now);
         if (action.renew === "N") {
             this.showClubPanel("withdraw_reserveresult_panel");
             this.club.text("withdraw_reserveresult_txt_attention", [
@@ -736,7 +744,7 @@ export class Shop {
         return localRefusal(product, {
             grade: Number(this.ownMember.grade ?? this.lobby.ownProfile?.grade) || 0,
             losses: Number(this.ownMember.losses) || 0,
-            inventory: this.inventory, points: Number.MAX_SAFE_INTEGER, metadata: this.catalog,
+            inventory: this.inventory, points: this.points, metadata: this.catalog,
             missionDone: this.missionDone, quantity: this.state.quantity, gift,
             selfName: this.lobby.name, receiver: this.state.receiver,
             gender: own?.gender || this.ownMember.gender || "",
@@ -776,7 +784,7 @@ export class Shop {
             purchase.text(`ts_buyinfo_txt_productname_${i}`, productPeriodName(one, this.meta));
             purchase.text(`ts_buyinfo_txt_productprice_${i}`, formatPrice(one.price, one.currency));
         }
-        const summary = purchaseSummary({ product, quantity: this.state.quantity, points: this.points });
+        const summary = this.currentSummary();
         purchase.show("ts_buyinfo_quantity_panel", !!product.per_piece);
         purchase.text("ts_buyinfo_txt_quantity", String(this.state.quantity));
         purchase.text("ts_buyinfo_txt_totalprice", formatPrice(summary.subtotal, summary.currency));
@@ -791,10 +799,11 @@ export class Shop {
             item.element.style.top = `${item.at[1] - layout.offsetY}px`;
         }
         purchase.show("ts_buyinfo_btn_send", layout.showSend);
-        purchase.enable("ts_buyinfo_btn_send", layout.showSend);
+        purchase.enable("ts_buyinfo_btn_send", layout.showSend && !this.state.waiting);
         const bottom = purchase.items.ts_buyinfo_panel_bottom;
         purchase.get("ts_buyinfo_btn_buy").style.left = `${layout.buyX - bottom.at[0]}px`;
-        purchase.enable("ts_buyinfo_btn_buy", !this.state.waiting);
+        // 0x54bf90: the buy button is enabled only when every refusal check passes.
+        purchase.enable("ts_buyinfo_btn_buy", !this.state.waiting && !refusal && summary.canAfford);
     }
 
     setQuantity(quantity) {
@@ -818,9 +827,10 @@ export class Shop {
     }
 
     currentSummary() {
-        const response = this.state.canResponse;
+        const response = this.state.canResponse, product = this.state.product;
+        const points = product?.currency === "HANCOIN" ? this.hancoin : this.points;
         return purchaseSummary({
-            product: this.state.product, quantity: this.state.quantity, points: this.points,
+            product, quantity: this.state.quantity, points,
             refunds: response?.refunds ?? [], credit: response?.credit ?? 0,
         });
     }
@@ -847,8 +857,8 @@ export class Shop {
         purchase.text("ts_autopayinfo_txt_reward_discount",
             discount ? `-${formatPrice(summary.discount, summary.currency)}` : formatPrice(0, summary.currency));
         purchase.text("ts_autopayinfo_txt_itemname", group.name);
-        purchase.text("ts_autopayinfo_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
-        purchase.text("ts_autopayinfo_txt_static_monthly", "30일마다 자동결제");
+        purchase.text("ts_autopayinfo_txt_itemprice", formatNumber(summary.subtotal));
+        purchase.text("ts_autopayinfo_txt_static_monthly", "(30일마다 자동결제)");
         this.drawIcon(purchase.get("ts_autopayinfo_panel_icon"), this.iconForGroup(group), false);
         const info = purchase.items.ts_autopayinfo_txt_iteminfo.window;
         info.clear();
@@ -930,7 +940,7 @@ export class Shop {
         purchase.text("ts_autopayresult_txt_duration", this.state.product?.name || "");
         purchase.text("ts_autopayresult_txt_price",
             formatPrice(this.state.product?.price ?? 0, this.state.product?.currency || "TP"));
-        const membership = membershipView(this.inventory?.membership);
+        const membership = membershipView(this.inventory?.membership, this.now);
         purchase.text("ts_autopayresult_txt_nextpaydate",
             membership.nextPaymentDateText || formatDateMs(Date.now() + 30 * 86400000));
         this.drawIcon(purchase.get("ts_autopayresult_panel_icon"),
@@ -944,14 +954,16 @@ export class Shop {
             this.showPurchase("ts_sendgift_panel");
             const { purchase } = this;
             const group = this.state.group;
+            const currency = summary.currency === "HANCOIN" ? "WON" : summary.currency;
             purchase.text("ts_sendgift_txt_itemname", group.name);
-            purchase.text("ts_sendgift_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
+            purchase.text("ts_sendgift_txt_itemprice", formatPrice(summary.subtotal, currency));
             purchase.text("ts_sendgift_txt_discount",
-                          summary.discount > 0 ? `-${formatPrice(summary.discount, summary.currency)}`
-                              : formatPrice(0, summary.currency));
-            purchase.text("ts_sendgift_txt_totalprice", formatPrice(summary.total, summary.currency));
-            purchase.text("ts_sendgift_txt_static_lackprice", "부족한 TP");
-            this.showLack(purchase, "ts_sendgift_txt_lackprice", summary.lack, summary.currency,
+                          summary.discount > 0 ? `-${formatPrice(summary.discount, currency)}`
+                              : formatPrice(0, currency));
+            purchase.text("ts_sendgift_txt_totalprice", formatPrice(summary.total, currency));
+            purchase.text("ts_sendgift_txt_static_lackprice",
+                summary.currency === "HANCOIN" ? "부족한 한코인" : "부족한 TP");
+            this.showLack(purchase, "ts_sendgift_txt_lackprice", summary.lack, currency,
                           purchase.items.ts_sendgift_txt_static_lackprice);
             if (this.nickEdit.value !== this.state.receiver) {
                 this.nickEdit.value = this.state.receiver;
@@ -996,11 +1008,12 @@ export class Shop {
         const { purchase } = this;
         const summary = this.currentSummary();
         const checked = this.state.receiverCheck;
-        let text;
-        if (summary.lack > 0) text = "TP가 부족하여 구매할 수 없습니다.";
-        else if (!checked) text = this.nickEdit.value.trim() ? "닉네임을 확인해 주세요." : "선물하시겠습니까?";
-        else if (checked.ok) text = "닉네임을 확인해 주세요.";
-        else text = "닉네임을 확인해 주세요.";
+        // 0x550980: the panel message depends only on the balance.
+        const text = summary.lack > 0
+            ? (summary.currency === "HANCOIN"
+                ? "한코인이 부족하여 충전 후 선물합니다.\n선물하시겠습니까?"
+                : "TP가 부족하여 구매할 수 없습니다.")
+            : "선물하시겠습니까?";
         purchase.text("ts_sendgift_txt_message", text);
         const canSend = !!checked?.ok && checked.member === this.nickEdit.value.trim()
             && summary.canAfford && !this.state.waiting;
@@ -1010,6 +1023,13 @@ export class Shop {
     async checkReceiver() {
         const member = this.nickEdit.value.trim();
         if (!member || this.state.waiting) return;
+        if (member === this.lobby.name) {
+            this.state.checkMember = member;
+            this.state.receiverCheck = null;
+            this.say("잘못된 닉네임입니다.\n다시 확인하고 입력해 주세요.");
+            this.updateSendGiftState();
+            return;
+        }
         this.state.checkMember = member;
         this.state.receiverCheck = null;
         try {
@@ -1028,9 +1048,18 @@ export class Shop {
         if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
         if (this.state.gift) {
             const receiver = this.nickEdit.value.trim();
+            if (!receiver || receiver === this.lobby.name) {
+                return void this.say("잘못된 닉네임입니다.\n다시 확인하고 입력해 주세요.");
+            }
             if (!this.state.receiverCheck?.ok || receiver !== this.state.receiverCheck.member) {
                 return void this.say("닉네임을 확인해 주세요.");
             }
+            const parsedItem = parseProductCode(product.code).item;
+            if (parsedItem === "T10021" || parsedItem === "T10022") {
+                return void this.say("등급으로 선물이 불가능합니다.");
+            }
+            const refusal = this.localRefusal(product, true);
+            if (refusal) return void this.say(refusal);
             this.state.receiver = receiver;
             this.state.message = this.msgEdit.value.trim();
         }
@@ -1107,9 +1136,9 @@ export class Shop {
 
     drawUsing() {
         const { screen, myViews } = this;
-        const now = Date.now();
+        const now = this.now;
         const items = activeItems(this.inventory, now).map((item) => ({ type: "item", item }));
-        for (const gift of exceptionGifts(this.inventory)) {
+        for (const gift of exceptionGifts(this.inventory, now)) {
             items.push({ type: "gift", gift: giftView(gift, this.meta, now) });
         }
         const inner = myViews.using.inner;
@@ -1130,13 +1159,8 @@ export class Shop {
                 row.text("usingitem_itemelem_txt_duration", status.durationText);
                 row.text("usingitem_itemelem_txt_limitation", status.limitText);
                 row.text("usingitem_itemelem_txt_comment", info.comment || "");
-                const useButton = row.get("usingitem_itemelem_btn_use");
-                if (item.code === "T10020") {
-                    useButton.hidden = false;
-                    useButton.onclick = () => this.lobby.openNicknameChange();
-                } else {
-                    useButton.hidden = true;
-                }
+                // 0x511f40 hides the row Use button on every normal item row.
+                row.get("usingitem_itemelem_btn_use").hidden = true;
             } else {
                 const { gift } = entry;
                 const info = this.meta.items?.[parseProductCode(gift.code).item] ?? {};
@@ -1157,7 +1181,7 @@ export class Shop {
 
     drawGifts() {
         const { screen, myViews } = this;
-        const now = Date.now();
+        const now = this.now;
         const gifts = giftsView(this.inventory, this.meta, now);
         const inner = myViews.gift.inner;
         inner.replaceChildren();
@@ -1166,14 +1190,14 @@ export class Shop {
             row.element.hidden = false;
             Object.assign(row.element.style, { left: "0px", top: `${index * MY_ROW_HEIGHT}px`,
                                                width: "561px", height: "50px" });
-            row.show("gift_itemelem_panel_sendericon", false);
+            const self = gift.sender === this.lobby.name;
+            row.show("gift_itemelem_panel_sendericon", self);
             const info = this.meta.items?.[parseProductCode(gift.code).item] ?? {};
             this.drawIcon(row.get("gift_itemelem_panel_icon"),
                           gift.icon || info.icon_s || "", true);
             row.text("gift_itemelem_itemname", gift.name);
-            row.text("gift_itemelem_sender", gift.sender || "");
-            row.text("gift_itemelem_message",
-                     gift.message === EXCEPTION_ITEM_MESSAGE ? "" : (gift.message || ""));
+            row.text("gift_itemelem_sender", self ? "" : (gift.sender || ""));
+            row.text("gift_itemelem_message", gift.message || "");
             row.text("gift_itemelem_duration", gift.duration);
             row.text("gift_itemelem_expdate", gift.expRange || "");
             const button = row.get("gift_itemelem_btn_usegift");
@@ -1215,8 +1239,8 @@ export class Shop {
 
     drawAutopay() {
         const { screen } = this;
-        const now = Date.now();
-        const view = membershipView(this.inventory?.membership);
+        const now = this.now;
+        const view = membershipView(this.inventory?.membership, now);
         screen.show("autopayitem_invite", !view.club);
         screen.show("autopayitem_useinfo", !!view.club);
         const page = paymentPage(view, this.state.payPage);
@@ -1250,10 +1274,16 @@ export class Shop {
             screen.text("autopayitem_txt_state_normal", "을 이용 중입니다.");
             screen.text("autopayitem_txt_itemname", clubName);
             screen.text("autopayitem_paydate", view.nextPaymentDateText);
-            screen.text("autopayitem_price", formatPrice(club.price,
-                club.paid_by === "TP" ? "TP" : "WON"));
+            const current = (this.goods.products ?? []).find((product) => product.code === club.code);
+            const price = Number(current?.price ?? club.price) || 0;
+            screen.text("autopayitem_price", formatPrice(price, "WON"));
             screen.show("autopayitem_detailinfo", true);
-            screen.show("autopayitem_prepayprice", false);
+            const credit = view.credit;
+            screen.show("autopayitem_prepayprice", credit > 0);
+            if (credit > 0) {
+                screen.text("autopayitem_txt_prepaymoney",
+                    formatPrice(Math.min(price, credit), "WON"));
+            }
             screen.show("autopayitem_btn_changepaymethod", true);
             const upgradable = club.code === "PM0HT10002D030";
             screen.show("autopayitem_upgrade", upgradable);
@@ -1324,15 +1354,16 @@ export class Shop {
         const own = this.ownMember;
         const inv = this.inventory;
         const title = lobby.aliasOf(own);
+        const now = this.now;
         const counts = missionCounts(missionRows(lobby.missions, lobby.missionStates));
-        const active = activeItems(inv).length + exceptionGifts(inv).length;
+        const active = activeItems(inv, now).length + exceptionGifts(inv, now).length;
         const myTab = this.state.myTab;
-        const itemCount = myTab === 2 ? (inv?.gifts?.items ?? []).length
+        const itemCount = myTab === 2 ? giftsView(inv, this.meta, now).length
             : myTab === 3 ? (this.coupons ?? []).length : active;
         this.screen.text("shop_myinfo_txt_playertitle", title);
         this.screen.text("shop_myinfo_txt_nickname", lobby.name || own.member || "");
         this.screen.text("shop_myinfo_txt_tetrispoint", formatPrice(this.points, "TP"));
-        this.screen.text("shop_myinfo_txt_hancoin", "0원");
+        this.screen.text("shop_myinfo_txt_hancoin", formatPrice(this.hancoin, "WON"));
         this.screen.show("shop_myinfo_btn_refillhancoin", true);
         this.screen.text("shop_myinfo_txt_mission", `${counts.done}회`);
         this.screen.text("shop_myinfo_txt_happycube", String(lobby.cubes ?? 0));
@@ -1340,7 +1371,7 @@ export class Shop {
             own.grade_name ? `${own.grade_name}(${Number(own.rating) || 0})` : "");
         this.screen.text("myitem_myinfo_txt_playertitle", title);
         this.screen.text("myitem_myinfo_txt_nickname", lobby.name || own.member || "");
-        this.screen.text("myitem_myinfo_txt_hammer", String(hammerCount(inv)));
+        this.screen.text("myitem_myinfo_txt_hammer", String(hammerCount(inv, now)));
         this.screen.text("myitem_myinfo_txt_happycube", String(lobby.cubes ?? 0));
         if ("ts_myitem_txt_itemcount" in this.screen.items) {
             const info = this.screen.items.ts_myitem_txt_itemcount.window;
@@ -1358,7 +1389,7 @@ export class Shop {
         if (own && own.grade !== undefined) {
             lobby.drawEmblem(this.screen.get("myitem_myinfo_emblem_panel"), own, "xl");
         }
-        this.screen.show("ts_frame_btn_nickchange", nicknameChangeAvailable(inv));
+        this.screen.show("ts_frame_btn_nickchange", nicknameChangeAvailable(inv, now));
         this.refreshSound();
     }
 

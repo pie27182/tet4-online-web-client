@@ -120,9 +120,10 @@ export class Dialogs {
         screen.show("group_text_freecount", !kind);
         screen.show("group_text_roomitem", !!kind);
         screen.text("ch_RoomCreate_freecount",
-                    `${day.rooms_allowed - day.rooms}개/${day.rooms_allowed}개`);
+                    `${Math.max(0, day.rooms_allowed - day.rooms)}개/${day.rooms_allowed}개`);
         screen.text("text_roomitem_name", ["", "플러스방장", "슈퍼방장"][kind]);
         screen.text("text_roomitem_roomtype", ["", "플러스", "슈퍼"][kind]);
+        screen.show("group_RoomItem", false);
         screen.show("group_RoomCreate");
         const made = this.open("ch_RoomCreate_Dlg_group", {
             ch_RoomCreate_Dlg_OkBut: () => true, ch_RoomCreate_Dlg_CancelBut: () => false,
@@ -135,6 +136,24 @@ export class Dialogs {
                 + (screen.checked(friends) ? "F" : "N"),
             limit: Number(sizes.find((name) => screen.checked(name)).at(-1)), k200e: "G",
         };
+    }
+
+    /** The room-host purchase panel (group_RoomItem), after the day's rooms are used. */
+    async roomItem() {
+        const { screen } = this;
+        screen.show("group_RoomCreate", false);
+        screen.show("group_RoomItem", true);
+        screen.show("ch_RoomCreate_Dlg_group");
+        const choice = await this.open("ch_RoomCreate_Dlg_group", {
+            button_roomitem_close: () => "close",
+            button_roomitem_goshop: () => "shop",
+            button_roomitem_S1: () => "PU0HT10003",
+            button_roomitem_S2: () => "PM0HT10002",
+            button_roomitem_TP1: () => "PU0TT10014",
+            button_roomitem_TP2: () => "PU0TT10014",
+        });
+        screen.show("group_RoomItem", false);
+        return choice;
     }
 
     /** Which rooms quick join may choose; the browser keeps them. */

@@ -18,7 +18,7 @@ export function resultClock(ms) {
 }
 
 /** The columns a mode's result board writes and shows (m_405600). */
-export function resultColumns(mode, report, reports = []) {
+export function resultColumns(mode, report, reports = [], ownMember = null) {
     const r = report ?? {};
     const base = {
         id: r.member ?? "",
@@ -32,19 +32,33 @@ export function resultColumns(mode, report, reports = []) {
         },
     };
     if (mode === "R") {
+        const team = int(r.team) > 0;
+        const index = reports.indexOf(report);
+        const own = ownMember == null
+            ? report
+            : reports.find((row) => (row?.member ?? "") === ownMember) ?? report;
+        const ownTeam = int(own?.team);
+        const teamSize = team
+            ? Math.max(1, reports.filter((row) => int(row?.team) === ownTeam).length) : 1;
+        // 0x4057be: in team Race only rows whose index is a multiple of the local
+        // player's team size reach the list formatting/show path; the other rows
+        // leave the column hidden.
+        const showList = !team || index < 0 || index % teamSize === 0;
         base.columns = { speed: true, attackline: false, attackspeed: false, combo: false,
-                         block: true, list: true };
+                         block: true, list: showList };
         base.speed = (Number(r.speed) || 0).toFixed(1);
         base.block = String(int(r.cleared)).padStart(3, " ");
         let cleared = int(r.cleared);
-        if (int(r.team) > 0) {
+        if (team) {
             cleared = reports.filter((row) => int(row?.team) === int(r.team))
                 .reduce((sum, row) => sum + int(row?.cleared), 0);
         }
-        const remaining = int(r.attack_lines) - cleared;
-        base.list = remaining > 0
-            ? `${String(remaining).padStart(3, " ")}개 남음`
-            : resultClock(r.time);
+        if (showList) {
+            const remaining = int(r.attack_lines) - cleared;
+            base.list = remaining > 0
+                ? `${String(remaining).padStart(3, " ")}개 남음`
+                : resultClock(r.time);
+        }
         return base;
     }
     if (mode === "S") {

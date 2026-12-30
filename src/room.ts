@@ -2,6 +2,7 @@
 // player's client plays that player's own game and tells the others what happens in it.
 
 import { Animation } from "./animation.ts";
+import { todayTpView } from "./day-logic.ts";
 import { canvasOf, drawBlock } from "./blocks.ts";
 import { Board, GREY } from "./board.ts";
 import { Keys } from "./keys.ts";
@@ -47,7 +48,7 @@ const NEXT_CLOSE = [
 const NEXT_CLOSE_END = 7000;
 const NEXT_CLOSE_SPRITES = [
     "hsv_close0", "hsv_close1", "hsv_close2", "hsv_close3",
-    "itemmode_close1", "itemmode_close2",
+    "hsv_pcclose0", "hsv_pcclose1", "itemmode_close1", "itemmode_close2",
 ];
 const NEVER = 0xFFFFFFFF;
 
@@ -108,6 +109,9 @@ export class Room {
         this.watch = new Watch(this);
         this.musicOverride = true;          // set by CTetGameWnd::DoExActive
         this.previews = this.makePreviews();
+        this.todayNotiArmed = true;
+        this.todayNotiPart = 0;
+        this.makePoints();
         this.makeButtons();
         this.makeItems();
         addEventListener("keydown", this.pressed = (event) => this.press(event));
@@ -134,6 +138,10 @@ export class Room {
             return false;                   // the connection has ended, and the room with it
         }
         this.drawHead();
+        this.drawPcRoom();
+        if (this.modeLetter !== "Z" && this.lobby.pcRoom && this.lobby.pack.texts[173]) {
+            this.tell(this.lobby.pack.texts[173].trim(), 8);
+        }
         if (this.modeLetter === "R" || this.modeLetter === "H") {
             this.map = this.lobby.pack.texts[174];
             this.mapPlace = 0;
@@ -357,7 +365,8 @@ export class Room {
                 if (member(seat)) this.isOut(member(seat), figures);
             },
             Room_OrderTypeMiniGameReportTetrisToC: ({ rating, day }) => {
-                this.lobby.day = day;
+                if (day) this.lobby.applyDay(day, { fromGame: true, room: this });
+                else this.drawPoints();
                 this.me.change = signed(rating - this.me.rating);
                 this.drawPlates();
                 this.drawPoints();
@@ -365,10 +374,7 @@ export class Room {
             },
             Room_OrderTypeGameReportTetrisToC: ({ reports }) => {
                 const own = reports.find(({ member }) => member === this.lobby.name);
-                if (own) {
-                    this.lobby.day = own;
-                    this.drawPoints();
-                }
+                if (own) this.lobby.applyDay(own, { fromGame: true, room: this });
             },
             Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
             Room_ShutdownTimeToC: () => { this.lobby.shutdown = true; },
@@ -529,12 +535,16 @@ export class Room {
         return this.screen.items[name].window;
     }
 
-    tell(text) {
-        this.window("system_textwnd").add(text);
+    tell(text, font = 0) {
+        this.window("system_textwnd").add(text, font);
     }
 
     say(number, ...values) {
         this.tell(format(this.lobby.pack.texts[number], ...values));
+    }
+
+    drawPcRoom() {
+        if ("ev_pcba_hold" in this.screen.items) this.screen.show("ev_pcba_hold", !!this.lobby.pcRoom);
     }
 
     drawHead() {
@@ -2743,7 +2753,7 @@ export class Room {
         for (let row = 1; row <= 6; row++) {
             const report = reports[row - 1];
             if (!report) continue;
-            const columns = resultColumns(this.modeLetter, report, reports);
+            const columns = resultColumns(this.modeLetter, report, reports, own?.member ?? this.lobby.name);
             const voidRow = !!report.void || (report === own && !!this.void);
             screen.show(`rank_${row}`, true);
             screen.tile(`rank_${row}`, voidRow && !this.lobby.gameCounts ? 6
@@ -3016,6 +3026,12 @@ export class Room {
                     dark3600: panelItem("hsv_gauge_dark_3600"),
                     dark5400: panelItem("hsv_gauge_dark_5400"),
                 } : {},
+                blindCloses: at === 0 ? {
+                    itemMode: ["itemmode_close1", "itemmode_close2"]
+                        .map((name) => [name, screen.items[name]]),
+                    slot: ["hsv_close0", "hsv_close1", "hsv_close2", "hsv_close3"]
+                        .map((name) => [name, screen.items[name]]),
+                } : null,
             });
         }
         this.itemFly = screen.items.itemicon_L?.element;
@@ -3102,6 +3118,34 @@ export class Room {
         if (ui.shield) ui.shield.element.hidden = !(show && member.shield > 0);
         if (ui.mirror) ui.mirror.element.hidden = !(show && member.mirror > 0);
         ui.overlay.hidden = !(show && member.dark > 0);
+        if (ui.blindCloses) {
+            const blindOn = show && member === this.me && member.blind > 0;
+            const wasBlind = !!member._itemUI?.blind;
+            if (blindOn && !wasBlind) {
+                // 0x414e30 / 0x41e040 / 0x41d940: show the six closed next slots
+                // on the local main panel, playing each once and staying visible.
+                for (const [name, item] of ui.blindCloses.itemMode) {
+                    if (!item) continue;
+                    this.screen.show?.(name, true);
+                    item.animation?.play(0, 1, { stay: true });
+                }
+                for (const [name, item] of ui.blindCloses.slot) {
+                    if (!item) continue;
+                    this.screen.show?.(name, true);
+                    item.animation?.play(0, 1, { stay: true });
+                }
+            } else if (!blindOn && wasBlind) {
+                for (const [name, item] of ui.blindCloses.itemMode) {
+                    if (item) this.screen.show?.(name, false);
+                }
+                for (const [name, item] of ui.blindCloses.slot) {
+                    if (!item) continue;
+                    item.animation?.stop();
+                    this.screen.show?.(name, false);
+                }
+            }
+            (member._itemUI ??= {}).blind = blindOn;
+        }
         const states = {
             speed: member.speed > 0, slow: member.slow > 0, shield: member.shield > 0,
             reverse: member.reverse > 0, triple: member.triple > 0, dark: member.dark > 0,
@@ -3188,6 +3232,16 @@ export class Room {
             ui.overlay.hidden = true;
             for (const item of Object.values(ui.icons) as any[]) if (item) item.element.hidden = true;
             for (const item of Object.values(ui.gauges) as any[]) item?.animation?.stop();
+            if (ui.blindCloses) {
+                for (const [name, item] of ui.blindCloses.itemMode) {
+                    if (item) this.screen.show?.(name, false);
+                }
+                for (const [name, item] of ui.blindCloses.slot) {
+                    if (!item) continue;
+                    item.animation?.stop();
+                    this.screen.show?.(name, false);
+                }
+            }
             for (const el of ui.slots) el.hidden = true;
             if (ui.parentGroup && at > 0 && ui.parentTouched) {
                 ui.parentGroup.hidden = ui.parentDefaultHidden;
@@ -3858,7 +3912,7 @@ export class Room {
         if (!this.lobby?.pcRoom) return;
         sound("next");
         for (const name of ["hsv_close0", "hsv_close1"]) this.screen.show?.(name, false);
-        for (const name of ["itemmode_close1", "itemmode_close2"]) {
+        for (const name of ["hsv_pcclose0", "hsv_pcclose1"]) {
             const item = this.screen.items?.[name];
             if (!item) continue;
             this.screen.show?.("group_nextclose_ani", true);
@@ -3878,22 +3932,70 @@ export class Room {
         this.screen.tile("hold_limit", most === NEVER ? NO_LIMIT : HOLD_LIMITS.indexOf(most));
     }
 
-    /** TP, today's and all of them, and the Happy Cubes. */
+    /** The invisible hit area of the full TP bar (the visible fill changes its width). */
+    makePoints() {
+        const bar = this.screen.items.point_500progressive;
+        if (!bar?.element?.parentElement) return;
+        const hit = document.createElement("div");
+        Object.assign(hit.style, {
+            position: "absolute", left: bar.element.style.left, top: bar.element.style.top,
+            width: `${bar.size[0]}px`, height: `${bar.size[1]}px`,
+            background: "transparent", pointerEvents: "auto", cursor: "default",
+        });
+        hit.addEventListener("pointerenter", () => this.showTodayNotiHover());
+        hit.addEventListener("pointerleave", () => this.leaveTodayNotiHover());
+        bar.element.parentElement.append(hit);
+    }
+
+    /** The daily TP bar, digits, cubes and the "today complete" notice (FUN_00584120). */
     drawPoints() {
-        const { points = 0, cubes = 0, day: { tp = 0, tp_goal: goal } } = this.lobby;
+        const { points = 0, cubes = 0, day = {} } = this.lobby;
+        const view = todayTpView(day);
         const digits = (count) => Array.from({ length: count }, (_, at) => at || "");
         const show = (name, value, count) => {
-            const text = String(Math.min(value, 10 ** count - 1)).padStart(count);
+            const text = String(Math.max(0, Math.min(Math.trunc(value), 10 ** count - 1))).padStart(count);
             digits(count).forEach((number, at) => {
                 this.screen.show(name + number, text[at] !== " ");
                 this.screen.tile(name + number, Number(text[at]));
             });
         };
-        show("point_todaynum", tp, 6);
+        show("point_todaynum", view.tp, 6);
         show("point_totalnum", points, 6);
         show("happyc_num", cubes, 3);
         const { element, size } = this.screen.items.point_500progressive;
-        element.style.width = `${goal ? Math.min(tp / goal, 1) * size[0] : 0}px`;
+        element.style.width = `${view.fraction * size[0]}px`;
+        this.drawTodayNoti(view.complete);
+    }
+
+    drawTodayNoti(complete) {
+        const item = this.screen.items.point_tp_todaynoti;
+        if (!item) return;
+        if (!complete) {
+            item.animation?.stop();
+            this.screen.show("point_tp_todaynoti", false);
+            this.todayNotiPart = 0;
+            return;
+        }
+        this.todayNotiPart = 1;
+        if (!this.todayNotiArmed) return;
+        this.todayNotiArmed = false;
+        if (!item.animation) return;
+        this.screen.show("point_tp_todaynoti", true);
+        item.animation.play(1, 1);
+    }
+
+    showTodayNotiHover() {
+        const item = this.screen.items.point_tp_todaynoti;
+        if (!item?.animation) return;
+        this.screen.show("point_tp_todaynoti", true);
+        item.animation.frame(this.todayNotiPart, 0);
+    }
+
+    leaveTodayNotiHover() {
+        const item = this.screen.items.point_tp_todaynoti;
+        if (!item?.animation) return;
+        this.screen.show("point_tp_todaynoti", true);
+        item.animation.play(this.todayNotiPart, 1, { from: 1000 });
     }
 
     drawNumbers() {

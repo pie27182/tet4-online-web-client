@@ -181,7 +181,7 @@ export function modeHud(mode) {
         playtime: mode !== ULTRA,       // group_playtime / my_number_time
         remaining: mode === FORTY,      // group_line
         countdown: mode === ULTRA,      // group_time_normal / group_time_critical
-        scoretime: mode === FORTY ? 1 : 0,
+        scoretime: mode,              // Marathon 0, 40 lines 1, Ultra 2 (0x4631e0/240/2a0)
         gamespeed: mode === FORTY,
     };
 }
@@ -198,9 +198,9 @@ export function stackHeight(field) {
 /** The report's three figures: level, speed of 40 lines, stack height (0x461770). */
 export function reportMeta({ mode, level, speed = 1, lines = 0, field }) {
     return {
-        // 0x461130 returns the raw line total clamped to 14 for Marathon (the report's _7);
+        // 0x461130 returns the raw line total clamped to 14 for every mode (the report's _7);
         // the actual gravity/display level is floor(lines / 10), clamped to 14.
-        _7: mode === MARATHON ? marathonLevel(lines) : level,
+        _7: marathonLevel(lines),
         _8: mode === FORTY ? speed - 1 : 0,
         _9: stackHeight(field),
     };
