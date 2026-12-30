@@ -23,6 +23,9 @@ import {
     itemLevel, applyItemGet, applyItemRemove,
 } from "./items.ts";
 import { NEXT, Play } from "./play.ts";
+import {
+    bonusView, levelGaugeView, levelupRewardView, resultColumnGroups, resultColumns,
+} from "./result-logic.ts";
 import { COLUMNS, HAPPY_CELL, HAPPY_FACE, HIDDEN as HIDDEN_ROWS, ROWS, Field, NOTHING, Piece, TON10, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.ts";
 import { Screen } from "./screen.ts";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.ts";
@@ -46,7 +49,6 @@ const NEXT_CLOSE_SPRITES = [
     "hsv_close0", "hsv_close1", "hsv_close2", "hsv_close3",
     "itemmode_close1", "itemmode_close2",
 ];
-const RESULT_TIME = 10000;
 const NEVER = 0xFFFFFFFF;
 
 // The numbers of the texts that the room says by itself
@@ -95,8 +97,7 @@ export class Room {
             });
         }
         if (this.modeLetter === "H") {
-            for (const name of ["my_number_time4", "my_number_time5", "my_number_time6",
-                                "my_number_time7", "my_number_time_ef"]) {
+            for (const name of ["group_playtime_color", "my_number_time_ef"]) {
                 if (name in this.screen.items) this.screen.show(name, false);
             }
         }
@@ -370,6 +371,7 @@ export class Room {
                 }
             },
             Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
+            Room_ShutdownTimeToC: () => { this.lobby.shutdown = true; },
             Room_OrderTypeAbnormalEndTetris: () => { if (this.inGame) this.void = true; },
             Room_OrderTypeLetsGameEndTetrisToC: ({ reports }) => this.end(reports),
         };
@@ -585,7 +587,8 @@ export class Room {
         if ("button_caption_option" in screen.items) {
             screen.click("button_caption_option", () => {
                 sound("button_click_01");
-                this.lobby.openSettings(this);
+                const tab = screen.get("tab_option");
+                if (tab) tab.click();               // the in-room option panel
             });
         }
         for (const name of HIDDEN) screen.show(name, false);
@@ -2511,12 +2514,7 @@ export class Room {
                                     grade_name: report.grade_name });
         }
         this.drawPlates();
-        if (this.void || reports.some((row) => row.void)) {
-            this.say(5716);
-            // CTetMainBody::vf3c plays TE_BG_lose1 (0x43) with the 5716 message.
-            sound("TE_BG_lose1");
-            this.hideResult();
-        } else this.showResult(reports);
+        this.showResult(reports);
         this.void = false;
         playMusic(MUSIC.waiting);
         if (this.leaving) return this.leave();
@@ -2542,7 +2540,7 @@ export class Room {
             }
             if (screen.items.my_result_text_time) {
                 const seconds = Math.floor(Math.max(0, figures.time ?? 0) / 1000);
-                const minutes = Math.floor(seconds / 60) % 60, rest = seconds % 60;
+                const minutes = Math.floor(seconds / 60), rest = seconds % 60;
                 screen.text("my_result_text_time",
                     `${String(0).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`);
             }
@@ -2560,106 +2558,326 @@ export class Room {
         if (this.screen.items["my_result_-"]) this.screen.show("my_result_-", change < 0);
     }
 
+    /** Hides and stops everything that belongs to a result board, keeping its frame. */
+    resetResultLayers() {
+        const { screen } = this;
+        const resultAnimation = (name) =>
+            name === "result_mebox" || name === "ef_winlose" || name === "ef_perfect" ||
+            name.startsWith("levelup_") || name.startsWith("leveldown_") ||
+            name === "medal_ani" || name.startsWith("new levelup_fire") ||
+            name === "peaktime_result_notice" || name === "levelitem_result_notice" ||
+            /^(?:pplus|pcplus|superplus|boss|pctp)_/.test(name) ||
+            /^speed_bonus_0[1-6]$/.test(name);
+        for (const [name, item] of Object.entries(screen.items) as [string, any][]) {
+            if (item.effect) item.effect.stop();
+            if (item.animation && resultAnimation(name)) item.animation.stop();
+        }
+        for (const [name, item] of Object.entries(screen.items) as [string, any][]) {
+            if (!resultAnimation(name) && !name.startsWith("speed_bonus_")) continue;
+            item.element.hidden = true;
+        }
+        const hide = [
+            "group_levelup_other", "group_leveldown_other", "group_levelup_reward",
+            "levelup_reward_bg", "levelup_reward_txt_basic", "levelup_reward_txt_tp",
+            "levelup_reward_txt_item", "levelup_reward_txt_onlytp_basic",
+            "levelup_reward_txt_onlytp_tp", "group_levelgage_gage",
+            "group_levelgage_level_txt", "group_levelgage_level_God", "group_level_notice",
+            "levelup_txt", "levelup_level", "levelup_ani", "levelup_fireworks",
+            "levelup_medal", "medal_ani", "ef_winlose", "ef_perfect",
+            "abnormalend_txt", "shutdown_result", "group_tetris", "group_tspin",
+            "group_b2b", "group_event", "group_ef_updown",
+        ];
+        for (const name of hide) if (name in screen.items) screen.show(name, false);
+        for (let row = 1; row <= 6; row++) {
+            for (const name of [
+                `rank_${row}`, `team_${row}`, `group_result_emblem${row}`,
+                `group_gauge_${row}`, `id_${row}`, `level_${row}`, `rating_${row}`,
+                `speed_${row}`, `attackline_${row}`, `attackspeed_${row}`, `combo_${row}`,
+                `tetris_${row}`, `tspin_${row}`, `b2b_${row}`, `tp_${row + 6}`,
+                `block_${row}`, `list_${row}`, `levelup_other${row}`, `leveldown_other${row}`,
+            ]) {
+                if (name in screen.items) screen.show(name, false);
+            }
+        }
+    }
+
+    /** CTetSceneManager::m_406fe0: the own-row level gauge at the bottom of the board. */
+    drawLevelGauge(own) {
+        const { screen } = this;
+        if (!("group_levelgage_gage" in screen.items)) return;
+        const view = levelGaugeView(own.grade_after ?? own.grade, own.rating_after ?? own.rating);
+        screen.show("group_levelgage_gage", true);
+        screen.show("group_levelgage_level_txt", !view.god);
+        screen.show("group_levelgage_level_God", view.god);
+        screen.text("level_txt_left", view.left);
+        screen.text("level_txt_right", view.right);
+        screen.text("levelgage_balloon_txt", String(view.rating));
+        screen.tile("medal_recentlevel", view.recentMedal);
+        screen.tile("medal_nextlevel", view.nextMedal);
+        if ("levelgage_bar" in screen.items) {
+            screen.get("levelgage_bar").style.width = `${Math.max(0, view.barWidth)}px`;
+        }
+        for (const name of ["levelgage_balloon_bg", "levelgage_balloon_txt"]) {
+            if (name in screen.items) screen.get(name).style.left = `${view.balloonLeft}px`;
+        }
+        if (view.god) {
+            screen.show("levelgage_txt_God", true);
+            screen.show("levelgage_level_txt_God", true);
+            screen.show("levelgage_level_txt", false);
+            screen.show("levelgage_level_level", false);
+            screen.show("levelgage_txt", false);
+            screen.text("levelgage_level_txt_God", view.levelText);
+        } else {
+            screen.show("levelgage_txt_God", false);
+            screen.show("levelgage_level_txt_God", false);
+            screen.show("levelgage_level_txt", true);
+            screen.show("levelgage_level_level", true);
+            screen.show("levelgage_txt", true);
+            screen.text("levelgage_level_txt", view.levelText);
+            screen.text("levelgage_level_level", view.nextText);
+        }
+        screen.show("level_txt_left", !view.god);
+        screen.show("level_txt_right", !view.god);
+        screen.show("levelgage_bar", true);
+        screen.show("levelgage_balloon_bg", true);
+        screen.show("levelgage_balloon_txt", true);
+        screen.show("medal_recentlevel", true);
+        screen.show("medal_nextlevel", true);
+    }
+
+    /** CTetMainBody::m_405e60: the grade-up reward panel and its two chat lines. */
+    drawLevelUpReward(own) {
+        const { screen } = this;
+        if (!own || Number(own.reward_tp) < 1) return;
+        const view = levelupRewardView(own.rewards, own.reward_tp);
+        screen.show("group_levelup_reward", true);
+        screen.show("levelup_reward_bg", true);
+        for (const name of ["levelup_reward_txt_basic", "levelup_reward_txt_tp",
+                            "levelup_reward_txt_item", "levelup_reward_txt_onlytp_basic",
+                            "levelup_reward_txt_onlytp_tp"]) {
+            if (name in screen.items) screen.show(name, false);
+        }
+        if (view.kind === "items") {
+            screen.show("levelup_reward_txt_basic", true);
+            screen.show("levelup_reward_txt_tp", true);
+            screen.show("levelup_reward_txt_item", true);
+            screen.text("levelup_reward_txt_tp", view.tpText);
+            screen.text("levelup_reward_txt_item", view.item);
+        } else {
+            screen.show("levelup_reward_txt_onlytp_basic", true);
+            screen.show("levelup_reward_txt_onlytp_tp", true);
+            screen.text("levelup_reward_txt_onlytp_tp", view.onlyTpText);
+        }
+        const chat = this.window("system_textwnd");
+        if (chat) {
+            chat.add(view.header, 3);
+            chat.add(view.sentence, 3);
+        }
+    }
+
+    /** CTetMainBody::m_4051c0: the grade-not-in-this-arena notice. */
+    drawLevelNotice(own) {
+        const { screen } = this;
+        if (!own?.no_rating) return;
+        screen.show("group_level_notice", true);
+        screen.text("level_notice_ID", own.member || this.lobby.name || "");
+        const champion = this.lobby.levelNoticeArena === "champion";
+        screen.text("level_notice_txt", champion ? "[챔피언 경기장]" : "[세미프로 경기장]");
+    }
+
+    /** The two "timeservice" result notices started by m_405600. */
+    drawResultNotices(own) {
+        const { screen } = this;
+        const itemNotice = screen.items.levelitem_result_notice;
+        const hasLevelItem = this.lobby.items?.has?.("T10021") ||
+            this.lobby.items?.has?.("T10022");
+        const showLevelItem = !!own && hasLevelItem &&
+            (Number(own.rating_after) || 0) < 52200;
+        if (itemNotice) {
+            if (showLevelItem) {
+                screen.show("levelitem_result_notice", true);
+                itemNotice.animation?.play(0, 0, { stay: true });
+            } else {
+                screen.show("levelitem_result_notice", false);
+                itemNotice.animation?.stop();
+            }
+        }
+        const peak = screen.items.peaktime_result_notice;
+        if (peak && !this.lobby.peaktimeEvent) {
+            screen.show("peaktime_result_notice", false);
+            peak.animation?.stop();
+        }
+    }
+
+    applyRowOpacity(row, left) {
+        const { screen } = this;
+        const opacity = left ? String(127 / 255) : "1";
+        const names = [
+            `rank_${row}`, `team_${row}`, `id_${row}`, `level_${row}`, `rating_${row}`,
+            `speed_${row}`, `attackline_${row}`, `attackspeed_${row}`, `combo_${row}`,
+            `tetris_${row}`, `tspin_${row}`, `b2b_${row}`, `tp_${row + 6}`,
+            `block_${row}`, `list_${row}`, `ef_updown${row - 1}`,
+        ];
+        for (const name of names) {
+            if (screen.items[name]) screen.items[name].element.style.opacity = opacity;
+        }
+        if (screen.items[`group_gauge_${row}`]) {
+            for (const item of screen.within(screen.items[`group_gauge_${row}`])) {
+                if (item.element) item.element.style.opacity = opacity;
+            }
+        }
+    }
+
     showResult(reports) {
         const { screen } = this, own = reports.find(({ member }) => member === this.lobby.name);
+        this.resetResultLayers();
+        const groups = resultColumnGroups(this.modeLetter);
+        for (const [name, shown] of Object.entries(groups)) {
+            if (name in screen.items) screen.show(name, shown);
+        }
+        for (const name of ["group_result_emblem", "group_plusview", "group_avgspeed_bonus",
+                            "group_level_txt"]) {
+            if (name in screen.items) screen.show(name, true);
+        }
         let anyUp = false, anyDown = false;
         for (let row = 1; row <= 6; row++) {
-            const report = reports[row - 1], add = 6 * (row - 1);
-            for (const name of [`rank_${row}`, `team_${row}`, `group_result_emblem${row}`,
-                                `group_gauge_${row}`]) screen.show(name, !!report);
-            for (const [name, text] of Object.entries(RESULT)) {
-                const at = name === "tp" ? row + 6 : row;
-                screen.text(`${name}_${at}`, report ? text(report) : "");
-            }
-            const up = screen.items[`levelup_other${row}`];
-            const down = screen.items[`leveldown_other${row}`];
-            if (up) up.element.hidden = true;
-            if (down) down.element.hidden = true;
+            const report = reports[row - 1];
             if (!report) continue;
-            screen.tile(`rank_${row}`, report.rank - 1);
-            screen.show(`team_${row}`, report.team > 0);
-            screen.tile(`team_${row}`, Math.max(report.team - 1, 0));
-            screen.get(`rating_${row}`).style.opacity = report.left ? 0.5 : 1;
-            this.drawChange(row, report.rating_after - report.rating, report);
+            const columns = resultColumns(this.modeLetter, report, reports);
+            const voidRow = !!report.void || (report === own && !!this.void);
+            screen.show(`rank_${row}`, true);
+            screen.tile(`rank_${row}`, voidRow && !this.lobby.gameCounts ? 6
+                : Math.max(0, Number(report.rank) - 1));
+            screen.show(`team_${row}`, Number(report.team) > 0);
+            if (Number(report.team) > 0) screen.tile(`team_${row}`, Number(report.team) - 1);
+            screen.show(`group_result_emblem${row}`, true);
             const { gender } = this.lobby.members.get(report.member) ?? {};
             this.lobby.drawEmblem(screen.get(`group_result_emblem${row}`),
                 { emblem: report.emblem || undefined, grade: report.grade_after, gender }, "xs");
-            if (report !== own && report.grade_after !== report.grade) {
-                const changed = report.grade_after > report.grade ? up : down;
-                if (changed) {
-                    anyUp ||= report.grade_after > report.grade;
-                    anyDown ||= report.grade_after < report.grade;
-                    changed.element.hidden = false;
-                    changed.animation?.play(0, 1);
-                }
+            screen.show(`id_${row}`, true); screen.text(`id_${row}`, columns.id);
+            screen.show(`level_${row}`, true); screen.text(`level_${row}`, columns.level);
+            screen.show(`rating_${row}`, true); screen.text(`rating_${row}`, columns.rating);
+            screen.show(`tp_${row + 6}`, true); screen.text(`tp_${row + 6}`, columns.tp);
+            for (const column of ["speed", "attackline", "attackspeed", "combo", "block", "list"]) {
+                const name = `${column}_${row}`;
+                if (!(name in screen.items)) continue;
+                const shown = !!columns.columns[column];
+                screen.show(name, shown);
+                screen.text(name, shown ? columns[column] : "");
             }
+            screen.show(`group_gauge_${row}`, true);
+            this.drawChange(row, Number(report.rating_after) - Number(report.rating), report);
+            const gradeUp = Number(report.grade_after) > Number(report.grade);
+            const gradeDown = Number(report.grade_after) < Number(report.grade);
+            const up = screen.items[`levelup_other${row}`];
+            const down = screen.items[`leveldown_other${row}`];
+            if (gradeUp || gradeDown) {
+                const changed = gradeUp ? up : down;
+                const other = gradeUp ? down : up;
+                if (other) { other.element.hidden = true; other.animation?.stop(); }
+                if (changed) {
+                    screen.show(changed.name, true);
+                    changed.animation?.play(0, 1, { stay: true });
+                }
+                anyUp ||= gradeUp;
+                anyDown ||= gradeDown;
+            }
+            this.applyRowOpacity(row, !!report.left);
         }
         screen.show("group_levelup_other", anyUp);
         screen.show("group_leveldown_other", anyDown);
-        const place = reports.indexOf(own), box = screen.items.result_mebox;
         if (own) {
-            box.element.style.top = `${place * 38 + 104}px`;
-            box.animation.play(0, 0);
-            const gradeUp = own.grade_after > own.grade, gradeDown = own.grade_after < own.grade;
-            if (gradeUp) {
-                screen.show("ef_winlose", false);
-                screen.items.ef_winlose.animation.stop();
-                sound("TE_BG_RatingLevelUp");
-                this.showOwnLevelUp(own.grade_after);
-            } else {
+            const place = reports.indexOf(own), box = screen.items.result_mebox;
+            if (box) {
+                box.element.style.left = "39px";
+                box.element.style.top = `${place * 38 + 104}px`;
+                box.animation?.play(0, 0);
+            }
+            this.drawLevelGauge(own);
+            this.drawLevelUpReward(own);
+            this.drawLevelNotice(own);
+            this.drawResultNotices(own);
+            const abnormal = (!!own.void || !!this.void) && !this.lobby.gameCounts;
+            if (abnormal) {
+                screen.show("abnormalend_txt", true);
+                this.say(5716);
+                sound("TE_BG_lose1");
+                screen.show("ef_perfect", false);
+                screen.items.ef_perfect?.animation?.stop();
                 screen.show("ef_winlose", true);
-                screen.items.ef_winlose.animation.play(own.rank === 1 ? "ani_win" : "ani_lose", 1);
-                sound(gradeDown ? "TE_BG_lose2" : own.rank === 1 ? "TE_BG_win1" : "TE_BG_lose1");
+                screen.items.ef_winlose?.animation?.play("ani_lose", 1, { stay: true });
+            } else {
+                const gradeUp = Number(own.grade_after) > Number(own.grade);
+                const gradeDown = Number(own.grade_after) < Number(own.grade);
+                if (gradeUp) {
+                    screen.show("ef_winlose", false);
+                    screen.items.ef_winlose?.animation?.stop();
+                    screen.show("ef_perfect", false);
+                    screen.items.ef_perfect?.animation?.stop();
+                    sound("TE_BG_RatingLevelUp");
+                    this.showOwnLevelUp(own.grade_after);
+                } else {
+                    const perfect = this.modeLetter === "H" && Number(own.rank) === 1 &&
+                        Math.trunc((Number(reports[0]?.percent) || 0) * 100) === 100;
+                    if (perfect) {
+                        screen.show("ef_winlose", false);
+                        screen.items.ef_winlose?.animation?.stop();
+                        if ("ef_perfect" in screen.items) {
+                            screen.show("ef_perfect", true);
+                            screen.items.ef_perfect?.animation?.play(0, 1, { stay: true });
+                        }
+                    } else {
+                        screen.show("ef_perfect", false);
+                        screen.items.ef_perfect?.animation?.stop();
+                        screen.show("ef_winlose", true);
+                        screen.items.ef_winlose?.animation?.play(
+                            Number(own.rank) === 1 ? "ani_win" : "ani_lose", 1, { stay: true });
+                    }
+                    sound(gradeDown ? "TE_BG_lose2" : Number(own.rank) === 1 ? "TE_BG_win1" : "TE_BG_lose1");
+                }
             }
         }
-        screen.show("group_level_txt");
-        screen.show("group_result");
-        this.resultTimer = setTimeout(() => this.hideResult(), RESULT_TIME);
-        screen.click("group_result", () => this.hideResult());
+        if ("shutdown_result" in screen.items) screen.show("shutdown_result", !!this.lobby.shutdown);
+        screen.show("group_result", true);
     }
 
     /** CTetSceneManager::m_405300: the new grade over the result board, with the medal. */
     showOwnLevelUp(grade) {
-        const { screen } = this, play = (name, wait = 500) => {
+        const { screen } = this, play = (name, which = 0, times = 1, wait = 500) => {
             const item = screen.items[name];
             if (!item?.animation) return;
             screen.show(name, true);
-            item.animation.play(0, 1, { wait });
+            item.animation.play(which, times, { wait, stay: true });
         };
         if ("levelup_txt" in screen.items) screen.show("levelup_txt", true);
         if ("levelup_level" in screen.items) {
             screen.show("levelup_level", true);
-            screen.tile("levelup_level", Math.max(0, grade - 1));
+            screen.tile("levelup_level", Math.max(0, Number(grade) - 1));
         }
-        play("levelup_ani");
-        play("levelup_fireworks");
+        play("levelup_ani", 0, 1, 500);
+        play("levelup_fireworks", 0, 1, 500);
         if (screen.items.levelup_fireworks) {
             for (const { name } of screen.within(screen.items.levelup_fireworks)) {
-                if (name !== "levelup_fireworks" && screen.items[name]?.animation) play(name);
+                if (name !== "levelup_fireworks" && screen.items[name]?.animation) {
+                    screen.show(name, true);
+                    screen.items[name].animation.play(0, 0);
+                }
             }
         }
-        play("levelup_medal", 1900);
-        play("medal_ani", 1900);
-        screen.items.medal_effect?.effect?.play(1900);
+        play("levelup_medal", 0, 1, 1900);
+        const medal = screen.items.medal_ani;
+        if (medal?.animation) {
+            screen.show("medal_ani", true);
+            medal.animation.play(grade, 0, { wait: 1900 });
+        }
+        screen.items.medal_effect?.effect?.play(0);
     }
 
     hideResult() {
-        clearTimeout(this.resultTimer);
+        this.resetResultLayers();
         const { screen } = this;
-        for (const item of Object.values(screen.items) as any[]) item.effect?.stop();
-        for (const [name, item] of Object.entries(screen.items) as [string, any][]) {
-            if (!item.animation) continue;
-            if (name === "result_mebox" || name === "ef_winlose" ||
-                name.startsWith("levelup_") || name.startsWith("leveldown_") ||
-                name === "medal_ani" || name.startsWith("new levelup_fire")) item.animation.stop();
-        }
         screen.show("group_result", false);
-        for (const name of ["group_levelup_other", "group_leveldown_other", "levelup_txt",
-                            "levelup_level", "levelup_ani", "levelup_fireworks", "levelup_medal",
-                            "medal_ani"]) if (name in screen.items) screen.show(name, false);
-        for (const name of Object.keys(screen.items)) {
-            if (/^new levelup_fire/.test(name)) screen.show(name, false);
-        }
+        if ("shutdown_result" in screen.items) screen.show("shutdown_result", false);
         if (this.inGame) return;
         for (const member of this.members) if (member) {
             member.plate.show("rank", false);
@@ -2669,30 +2887,50 @@ export class Room {
 
     /** The change of the rating in three digits, green or red, and the host's bonus beside it. */
     drawChange(row, change, report: any = {}) {
-        const { screen } = this, up = change >= 0, digits = Math.abs(change);
+        const { screen } = this, up = change >= 0, digits = Math.abs(Math.trunc(change));
         const signs = [], numbers = { plus: [], minus: [] };
-        const bonus = Number(report.super_bonus || report.plus_bonus || 0);
-        const suffix = row === 6 ? "" : String(row), second = row === 6 ? "2" : String(row + 2);
-        const bonusNames = [`bonus_plus${suffix}`, `bonus_number_plus${suffix}`,
-                            `bonus_number_plus_${second}`];
+        const bonusSigns = [], bonusNumbers = [];
         for (const item of screen.within(screen.items[`group_gauge_${row}`])) {
             const [, number, kind] = /^rating_(number_)?(plus|minus)/.exec(item.name) ?? [];
             if (number) numbers[kind].push(item.name);
             else if (kind) signs.push([item.name, kind]);
-            else if (!item.name.startsWith("bonus_")) item.element.hidden = true;
+            else if (/^bonus_plus/.test(item.name)) bonusSigns.push(item.name);
+            else if (/^bonus_number_plus/.test(item.name)) bonusNumbers.push(item.name);
         }
         for (const [name, kind] of signs) screen.show(name, (kind === "plus") === up);
         for (const kind of ["plus", "minus"]) for (const [at, name] of numbers[kind].entries()) {
             screen.show(name, (kind === "plus") === up);
             screen.tile(name, Math.floor(digits / 10 ** (2 - at)) % 10);
         }
-        const showBonus = bonus > 0;
-        bonusNames.forEach((name, at) => {
-            if (!(name in screen.items)) return;
-            screen.show(name, showBonus);
-            if (!showBonus) return;
-            if (at > 0) screen.tile(name, Math.floor(Math.max(0, bonus) / 10 ** (2 - at)) % 10);
+        const badges = bonusView(report);
+        for (const name of bonusSigns) screen.show(name, badges.visible);
+        bonusNumbers.forEach((name, at) => {
+            screen.show(name, badges.visible);
+            if (badges.visible) screen.tile(name, Math.floor((badges.total % 100) / 10 ** (1 - at)) % 10);
         });
+        for (const prefix of ["pplus", "pcplus", "superplus", "boss", "pctp"]) {
+            const name = `${prefix}_${row}`;
+            if (!(name in screen.items) || prefix === badges.animation) continue;
+            screen.items[name].animation?.stop();
+            screen.show(name, false);
+        }
+        if (badges.animation) {
+            const name = `${badges.animation}_${row}`;
+            if (name in screen.items) {
+                screen.show(name, true);
+                screen.items[name].animation?.play(0, badges.repeat, { wait: 300, stay: true });
+            }
+        }
+        const speedName = `speed_bonus_0${row}`;
+        if (speedName in screen.items) {
+            if (badges.speedAnimation) {
+                screen.show(speedName, true);
+                screen.items[speedName].animation?.play(0, 1, { wait: 300, stay: true });
+            } else {
+                screen.items[speedName].animation?.stop();
+                screen.show(speedName, false);
+            }
+        }
     }
 
     // ---- Games with items
@@ -3669,6 +3907,21 @@ export class Room {
         const seconds = Math.floor((this.time ?? 0) / 1000);
         if (seconds === this.shownSeconds) return;
         this.shownSeconds = seconds;
+        if (this.modeLetter === "H" && "group_playtime_color" in this.screen.items) {
+            const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+            const critical = minutes >= 2 && rest >= 50;
+            this.screen.show("group_playtime", !critical);
+            this.screen.show("group_playtime_color", critical);
+            if (critical) {
+                [Math.floor(minutes / 10), minutes % 10, Math.floor(rest / 10), rest % 10]
+                    .forEach((digit, at) => {
+                        const name = `my_number_time${at + 4}`;
+                        this.screen.show(name, true);
+                        this.screen.tile(name, digit);
+                    });
+                return;
+            }
+        }
         const digits = [seconds / 600, seconds / 60 % 10, seconds % 60 / 10, seconds % 10];
         digits.forEach((digit, at) => this.screen.tile(`my_number_time${at}`, Math.floor(digit)));
     }
@@ -3722,12 +3975,6 @@ const FIELD_LEFT = 418;                     // in the room; the places below go 
 const PREVIEWS = [[319, 279, 67, 47, 12], [667, 105, 83, 111, 16], [676, 226, 67, 46, 12],
                   [676, 287, 67, 46, 12], [676, 348, 67, 46, 12], [676, 409, 67, 46, 12],
                   [676, 470, 67, 46, 12]];
-const RESULT = {                            // the texts of a row at the end
-    id: ({ member }) => member, level: ({ grade_name }) => grade_name,
-    rating: ({ rating_after }) => rating_after, speed: ({ speed }) => speed.toFixed(1),
-    attackline: ({ attack_lines }) => attack_lines, combo: ({ max_combo }) => max_combo,
-    attackspeed: ({ attack_speed }) => attack_speed.toFixed(1), tp: ({ tp }) => `+${tp}`,
-};
 
 const signed = (number) => number > 0 ? `+${number}` : number;
 const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());

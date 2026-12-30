@@ -77,7 +77,7 @@ test("product codes and periods split into group, item and period", () => {
 test("prices, numbers and a group's price range", () => {
     assert.equal(formatNumber(12700), "12,700");
     assert.equal(formatPrice(1500), "1,500 TP");
-    assert.equal(formatPrice(5000, "WON"), "5,000 원");
+    assert.equal(formatPrice(5000, "WON"), "5,000원");
     assert.equal(listPriceText([{ price: 1500, currency: "TP" }]), "1,500 TP");
     assert.equal(listPriceText([{ price: 1500, currency: "TP" }, { price: 7000, currency: "TP" }]), "1,500 TP~");
 });
@@ -173,14 +173,14 @@ test("dates, time left and statuses of items", () => {
     assert.equal(formatRemaining(30500), "30초");
     const active = itemStatus({ code: "T10003", kind: "T", start: "20260101000000", end: "20260108123000" }, then);
     assert.equal(active.expired, false);
-    assert.equal(active.durationText, "7일 3시간 남음");
-    assert.equal(active.limitText, "~ 2026.01.08");
+    assert.equal(active.durationText, "7일 남음");
+    assert.equal(active.limitText, "2026.01.01~2026.01.08");
     const expired = itemStatus({ code: "T10003", kind: "T", end: "20251231235959" }, then);
     assert.equal(expired.expired, true);
     assert.equal(expired.durationText, "기간 만료");
     const counted = itemStatus({ code: "T10015", kind: "C", count: 3 }, then);
     assert.equal(counted.expired, false);
-    assert.equal(counted.durationText, "3회");
+    assert.equal(counted.durationText, "3회 남음");
     assert.equal(itemStatus({ code: "T10015", kind: "C", count: 0 }, then).expired, true);
 });
 
@@ -213,13 +213,13 @@ test("inventory: items in use, exception gifts, hammers and points", () => {
     const gifts = giftsView(inventory, metadata, now);
     assert.equal(gifts[0].id, 11);
     assert.equal(gifts[0].exception, true);
-    assert.equal(gifts[0].duration, "3시간");
+    assert.equal(gifts[0].duration, "3시간 남음");
     assert.deepEqual(giftUseFields(gifts[0]), { id: 11, code: "PF0HT10021H003", period: "H003" });
     const bigId = 1700000000123456789n;
     assert.equal(giftUseFields({ id: bigId, code: "PF0HT10021H003" }).id, bigId);
     assert.equal(gifts[1].id, 12);
     assert.equal(gifts[1].name, "T10004");
-    assert.equal(gifts[1].duration, "7일");
+    assert.equal(gifts[1].duration, "7일 남음");
     assert.equal(gifts[1].expDate, "2026.01.07");
     assert.equal(itemName("T10003", metadata), "플러스방장");
     assert.equal(cleanDecorationName("(엠블럼)콤보로먹고사는"), "콤보로먹고사는");
@@ -312,14 +312,23 @@ test("refusals checked by the client before it asks the server", () => {
         missionDone: new Set() }), /미션/);
     assert.equal(localRefusal(emblem, { points: 999, inventory: empty, metadata: meta,
         missionDone: new Set([1]) }), "");
-    assert.match(localRefusal(emblem, { points: 999, metadata: meta, missionDone: new Set([1]),
-        inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }] }, titles: { items: [] } } }),
-        /보유/);
+    const metaTyped = { ...meta, groups: { ...meta.groups, PD0TT20017: { type: "EMBLEM" } } };
+    assert.match(localRefusal(emblem, { points: 999, metadata: metaTyped, missionDone: new Set([1]),
+        inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }], slots: 1 }, titles: { items: [] } } }),
+        /빈 슬롯/);
+    assert.equal(localRefusal(emblem, { points: 999, metadata: metaTyped, missionDone: new Set([1]),
+        inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }], slots: 4 }, titles: { items: [] } } }), "");
+    const slot = { code: "PI0TT90002U000", price: 1000, items: ["T90002"] };
+    assert.match(localRefusal(slot, { points: 9999, inventory: { emblems: { slots: 40, items: [] } } }), /40개/);
+    assert.equal(localRefusal(slot, { points: 9999, inventory: { emblems: { slots: 4, items: [] } } }), "");
+    const fakeGod = { code: "PD0TT30060U000", price: 99, items: ["T30060"] };
+    assert.equal(localRefusal(fakeGod, { grade: 21, points: 999, inventory: empty }), "");
+    assert.match(localRefusal(fakeGod, { grade: 22, points: 999, inventory: empty }), /신 등급 이하/);
     assert.match(localRefusal(ticketForTest(), { points: 100 }), /TP/);
     assert.equal(localRefusal(ticketForTest(), { points: 1000 }), "");
     assert.match(localRefusal(ticketForTest(), { points: 1000, gift: true, receiver: "bob" }), /선물/);
     const giftable = { ...ticketForTest(), gift: true };
-    assert.match(localRefusal(giftable, { points: 1000, gift: true, receiver: "" }), /받는 사람/);
+    assert.match(localRefusal(giftable, { points: 1000, gift: true, receiver: "" }), /닉네임/);
     assert.equal(localRefusal(giftable, { points: 1000, gift: true, receiver: "bob", selfName: "me" }), "");
     assert.equal(receiverCheck({ result: 0 }).ok, true);
     assert.equal(receiverCheck({ result: 1 }).ok, false);

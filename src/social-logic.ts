@@ -386,7 +386,7 @@ export function winPercent(wins, losses) {
 }
 
 export const singleRankText = (entry) =>
-    Number(entry?.rank) > 0 ? `${Number(entry.rank)}위` : "--위";
+    Number(entry?.rank) > 0 ? `${Number(entry.rank)} 위` : "--위";
 
 /** The text of the four pages of a profile window, from a GetDisplayMemberInfo reply. */
 export function profileView(reply, { points = null } = {}) {
@@ -398,7 +398,7 @@ export function profileView(reply, { points = null } = {}) {
     return {
         member: reply?.member ?? profile.member ?? "",
         title: titleText(profile, reply?.titles),
-        ageSex: `(${Number(basic.age) || 0}/${
+        ageSex: `(${Number(basic.age) || 0}세/${
             basic.gender === "F" ? "여" : basic.gender === "M" ? "남" : "--"})`,
         tp: points === null || points === undefined ? "" : `${Number(points).toLocaleString("en")}`,
         grade: Number(basic.grade) || 0,
@@ -409,9 +409,9 @@ export function profileView(reply, { points = null } = {}) {
         rating: Number(basic.rating) || 0,
         matchRecord: matchRecord(basic.wins, basic.losses),
         percentWin: winPercent(basic.wins, basic.losses),
-        averageSpeed: ((Number(basic.speed) || 0) / 1000).toFixed(2),
-        averageAttackSpeed: ((Number(basic.attack_speed) || 0) / 1000).toFixed(2),
-        maxCombo: `${Number(basic.max_combo) || 0}콤보`,
+        averageSpeed: ((Number(basic.speed) || 0) / 1000).toFixed(3),
+        averageAttackSpeed: ((Number(basic.attack_speed) || 0) / 1000).toFixed(3),
+        maxCombo: String(Number(basic.max_combo) || 0),
         maxWin: `${Number(profile.best_streak) || 0}연승`,
         rankings,
         schoolName: school.name || "등록학교가 없습니다",

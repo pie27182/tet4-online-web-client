@@ -95,7 +95,8 @@ export class Single extends Room {
         screen.radio(RADIOS, (name) => this.pick(RADIOS.indexOf(name)));
         if ("s_button_option" in screen.items) screen.click("s_button_option", () => {
             sound("button_click_01");                   // 0x45cfc0
-            this.lobby.openSettings(this);
+            const tab = screen.get("tab_option");
+            if (tab) tab.click();                       // the in-room option panel
         });
         if ("s_button_capture" in screen.items) screen.click("s_button_capture", () => {
             sound("button_click_01");                   // 0x45cff0

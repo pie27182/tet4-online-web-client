@@ -8,6 +8,7 @@ import { GRADES } from "./grades.ts";
 import { relabel, t, write } from "./language.ts";
 import { Screen } from "./screen.ts";
 import { ask } from "./net.ts";
+import { cleanDecorationName } from "./shop-logic.ts";
 import { gameroomChange, lobbyClick, play as sound, waitingClick } from "./sound.ts";
 import {
     CHAT_HELP, INVITE_TICK, WHISPER_ALL, WHISPER_FRIENDS, WHISPER_NONE,
@@ -635,9 +636,9 @@ export class Social {
     toggleBlocked(name, blocked) {
         if (blocked) {
             if (this.state.block(name))
-                this.notice(`[${name}]님이 귓말거부 상대에 등록되었습니다.`);
+                this.notice(`[${name}]님이 귓말거부상대에 추가되었습니다.`);
         } else if (this.state.unblock(name)) {
-            this.notice(`[${name}]님을 귓말거부 상대에서 삭제하였습니다.`);
+            this.notice("귓말거부목록에서 삭제되었습니다.");
         }
         this.saveState();
         this.drawFriends();
@@ -658,9 +659,9 @@ export class Social {
         const friend = this.state.friends.get(name) || this.state.requests.get(name);
         const member = this.lobby.members.get(name);
         const online = friend ? friend.online : !!member;
-        if (!online) { this.notice("접속하지 않으셨습니다."); return; }
+        if (!online) { this.notice("해당 유저는 현재 오프라인이거나 다른 채널에 있습니다."); return; }
         if (friend && friend.room === 0) {
-            this.notice(`${name}님은 현재 싱글모드 플레이 중입니다. (싱글모드 중에는 귓말을 받을 수 없습니다)`);
+            this.notice("해당 유저는 싱글게임 중입니다.");
             return;
         }
         const room = friend ? friend.room : (member?.room || null);
@@ -668,7 +669,7 @@ export class Social {
         const elsewhere = channelNumber != null && channelNumber !== this.lobby.channelNumber;
         if (room === null || room === undefined) {
             if (elsewhere) await this.visitChannel(channelNumber, null, name);
-            else this.notice("상대방이 대기실에 있습니다.");
+            else this.notice("해당 유저는 대기실에 있습니다.");
             return;
         }
         if (!elsewhere) {
@@ -707,7 +708,7 @@ export class Social {
         const found = this.lobby.rooms.get(room);
         if (!found || !found.state) { this.notice("방에 입장할 수 없습니다."); return; }
         if (found.options?.[6] === "F") {
-            this.notice("친구끼리방에는 초대를 통해서만 입장할 수 있습니다.");
+            this.notice("친구끼리 방이라 방에 입장할 수 없습니다.");
             return;
         }
         await this.lobby.join(room);
@@ -1095,16 +1096,26 @@ export class Social {
             screen.show(name, false);
         this.drawFilters(tab);
         screen.text("text_mainnickname", view.member);
-        // basic
-        screen.text("text_called", view.title);
-        screen.text("text_nickname", view.member);
-        screen.text("text_ageandsex", view.ageSex);
+        // basic: list_basicinfo combines title, nickname and age/sex in three desktop fonts
+        for (const name of ["text_called", "text_nickname", "text_ageandsex"]) screen.show(name, false);
+        if ("list_basicinfo" in screen.items) {
+            const info = screen.items.list_basicinfo.window;
+            info.clear();
+            info.addLine({
+                text: `${view.title} ${view.member} ${view.ageSex}`,
+                parts: [
+                    { text: view.title, color: "#f26522", bold: true },
+                    { text: ` ${view.member}`, color: "#555555", bold: true },
+                    { text: ` ${view.ageSex}`, color: "#555555", bold: false },
+                ],
+            }, 0);
+        }
         screen.text("text_tp", view.tp);
         screen.tile("image_level", view.grade);
         screen.text("text_level", view.gradeName);
         screen.tile("image_bestlevel", view.bestGrade);
         screen.text("text_bestlevel", view.bestGradeName);
-        screen.text("text_rating", String(view.rating));
+        screen.text("text_rating", `${view.rating}(${view.gradeName})`);
         screen.text("text_matchrecord", view.matchRecord);
         screen.text("text_percentwin", view.percentWin);
         screen.text("text_averagespeed", view.averageSpeed);
@@ -1259,7 +1270,7 @@ export class Social {
                 row.element.style.left = "0px";
                 row.element.style.top = `${index * rowHeight}px`;
                 row.element.classList.add("social-row");
-                row.text("text_listitem_called", item.name || item.code);
+                row.text("text_listitem_called", cleanDecorationName(item.name) || item.code);
                 const mission = decorationMission(reply.missions, item);
                 row.text("text_listitem_mission", mission?.text ?? "");
                 drawStars(row, "image_listitem_difficulty", Number(mission?.stars) || 0);
@@ -1275,7 +1286,8 @@ export class Social {
                 container.content.append(row.element);
                 container.rows.push({ row, item });
             }
-            screen.text("text_called_main", selected?.name ?? "");
+            screen.text("text_called_main",
+                selected ? (cleanDecorationName(selected.name) || selected.code) : "[대표호칭없음]");
             const mission = decorationMission(reply.missions, selected);
             drawStars(screen, "image_called_difficulty", Number(mission?.stars) || 0);
             const words = selected ? tooltipForDecoration(selected, mission) : ["", ""];
@@ -1297,7 +1309,7 @@ export class Social {
                 row.element.style.top = `${Math.floor(index / columns) * height}px`;
                 row.element.classList.add("social-row");
                 row.show("image_empty", false);
-                row.text("text_emblem", item.name || item.code);
+                row.text("text_emblem", cleanDecorationName(item.name) || item.code);
                 row.show("image_select_check", item.code === this.profile[selectedKey]);
                 this.drawEmblem(row.get("group_memberinfo_emblem"), item.code, grade, "s");
                 row.element.onmouseenter = () => showTooltip(item);
@@ -1310,9 +1322,10 @@ export class Social {
                 container.content.append(row.element);
                 container.rows.push({ row, item });
             }
-            screen.text("text_emblemtitle", selected?.name ?? "");
+            screen.text("text_emblemtitle",
+                selected ? (cleanDecorationName(selected.name) || selected.code) : "");
             screen.text("text_emblemtype",
-                selected ? (selected.kind === "mission" ? "미션" : "꾸미기") : "");
+                selected ? (selected.code === "T20000" ? "게임등급" : "엠블럼") : "");
             const mission = decorationMission(reply.missions, selected);
             drawStars(screen, "image_difficultystart", Number(mission?.stars) || 0);
             if (selected) this.drawEmblem(screen.get("group_mainemblem"), selected.code, grade, "s");
@@ -1358,10 +1371,19 @@ export class Social {
         if (!selected || (!isTitle && selected === "T20000")) return;
         this.pendingDelete = { kind, code: selected };
         const popup = this.screen.get(isTitle ? "group_called_msgpopup" : "group_emblem_msgpopup");
-        this.screen.text(isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg",
-            isTitle
-                ? "선택하신 호칭을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?"
-                : "선택하신 엠블럼을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?");
+        const reply = this.profiles.get(this.profile?.member) ?? {};
+        const decorated = isTitle
+            ? (reply.titles?.shown || reply.profile?.title || "")
+            : (reply.emblems?.shown || reply.profile?.emblem || "T20000");
+        const representative = selected === decorated;
+        const prompt = isTitle
+            ? representative
+                ? "대표로 등록된 호칭입니다.       삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
+                : "선택하신 호칭을 삭제합니다.     삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
+            : representative
+                ? "대표로 등록된 엠블럼입니다.   삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?"
+                : "선택하신 엠블럼을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?";
+        this.screen.text(isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg", prompt);
         popup.hidden = false;
         popup.style.zIndex = ++this.depth;
         relabel(popup);
@@ -2084,8 +2106,8 @@ function resolveDecorationName(reply, kind, code) {
 
 function tooltipForDecoration(item, mission) {
     return [
-        item.name || item.code,
-        mission?.text || (item.kind === "mission" ? "미션을 달성하면 얻을 수 있습니다." : ""),
+        cleanDecorationName(item?.name) || item?.code || "",
+        mission?.text || (item?.kind === "mission" ? "미션을 달성하면 얻을 수 있습니다." : ""),
     ];
 }
 

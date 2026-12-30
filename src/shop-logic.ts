@@ -69,7 +69,7 @@ export function formatNumber(value) {
 
 export function formatPrice(amount, currency = "TP") {
     const unit = { TP: "TP", WON: "원", HANCOIN: "H" }[currency] ?? currency;
-    return `${formatNumber(amount)} ${unit}`;
+    return `${formatNumber(amount)}${currency === "WON" ? "" : " "}${unit}`;
 }
 
 export function listPriceText(products) {
@@ -264,16 +264,19 @@ export function itemStatus(item, nowMs = Date.now()) {
     const kind = String(item?.kind || "").toUpperCase();
     const count = Number(item?.count) || 0;
     if (kind === "C") {
-        return { kind, count, expired: count <= 0, remaining: null, durationText: `${count}회`,
-                 limitText: "", endMs: null };
+        return { kind, count, expired: count <= 0, remaining: null,
+                 durationText: `${count}회 남음`, limitText: "", endMs: null };
     }
     const endMs = parseDateMs(item?.end);
+    const startMs = parseDateMs(item?.start);
     const remaining = endMs == null ? null : endMs - nowMs;
     const expired = endMs != null && remaining <= 0;
+    const days = remaining == null ? 0 : Math.max(0, Math.floor(remaining / (DAY * 1000)));
     return {
         kind, count, endMs, remaining, expired,
-        durationText: endMs == null ? "" : expired ? "기간 만료" : `${formatRemaining(remaining)} 남음`,
-        limitText: endMs == null ? "" : `~ ${formatDate(item.end)}`,
+        durationText: endMs == null ? "" : expired ? "기간 만료" : `${days}일 남음`,
+        limitText: startMs != null && endMs != null
+            ? `${formatDateMs(startMs)}~${formatDateMs(endMs)}` : "",
     };
 }
 
@@ -343,15 +346,43 @@ export function giftView(gift, metadata, nowMs = Date.now()) {
         gift.name || parsed.item || gift.code;
     const receivedMs = parseDateMs(gift.received);
     const expMs = receivedMs != null && parsed.seconds ? receivedMs + parsed.seconds * 1000 : null;
+    const exception = gift.message === EXCEPTION_ITEM_MESSAGE;
+    const remaining = expMs == null ? null : expMs - nowMs;
+    let usingDuration = "";
+    let usingLimit = "";
+    if (exception) {
+        if (parsed.uses) usingDuration = `${parsed.uses}회 남음`;
+        else if (expMs == null) usingDuration = "무제한";
+        else {
+            const total = Math.max(0, Math.floor(remaining / 1000));
+            const days = Math.floor(total / DAY);
+            const hours = Math.floor(total % DAY / HOUR), minutes = Math.floor(total % HOUR / 60);
+            usingDuration = days >= 3651 ? "무제한" : `${days}일 ${hours}시간 ${minutes}분 남음`;
+            if (receivedMs != null) {
+                const start = new Date(receivedMs), end = new Date(expMs), pad = (v) => String(v).padStart(2, "0");
+                const endText = start.getFullYear() === end.getFullYear()
+                    ? `${pad(end.getMonth() + 1)}.${pad(end.getDate())} ${pad(end.getHours())}:${pad(end.getMinutes())}`
+                    : `${formatDateMs(expMs)} ${pad(end.getHours())}:${pad(end.getMinutes())}`;
+                usingLimit = `${formatDateMs(receivedMs)}~${endText}`;
+            }
+        }
+    }
+    const duration = parsed.uses ? `${parsed.uses}회 남음`
+        : parsed.kind === "D" ? `${parsed.count}일 남음`
+        : parsed.kind === "H" ? `${parsed.count}시간 남음` : periodText(parsed.period);
     return {
         ...gift,
         name: groupName,
         period: parsed.period,
-        duration: periodText(parsed.period),
+        duration,
+        usingDuration,
+        usingLimit,
         expDate: expMs == null ? "" : formatDateMs(expMs),
+        expRange: receivedMs != null && expMs != null
+            ? `${formatDateMs(receivedMs)}~${formatDateMs(expMs)}` : "",
         expMs,
         receivedMs,
-        exception: gift.message === EXCEPTION_ITEM_MESSAGE,
+        exception,
         icon: info.icon || itemIcon(parsed.item, metadata),
         description: info.description || "",
         comment: info.comment || metadata?.items?.[parsed.item]?.comment || "",
@@ -493,45 +524,60 @@ export function isClub(product) {
 export function localRefusal(product, {
     grade = 0, losses = 0, inventory = null, points = 0, metadata = null,
     missionDone = new Set(), quantity = 1, gift = false, selfName = "", receiver = "",
+    gender = "",
 } = {}) {
     if (!product) return "존재하지 않는 상품입니다.";
     const parsed = parseProductCode(product.code);
     const items = product.items?.length ? product.items : [parsed.item];
     const DEMON = 21, SUPERMAN = 16, GOD = 25;      // grades of rules/rating.py
-    for (const code of items) {
-        if ((code === "T10017" || code === "T10018" || code === "T30060") && grade > DEMON)
-            return "이 등급에서는 구매할 수 없습니다.";
-        if ((code === "T10021" || code === "T10022") && grade >= SUPERMAN)
-            return "초인 등급부터는 구매할 수 없습니다.";
-        if ((code === "T20053" || code === "T30056") && grade !== GOD)
-            return "절대신 등급만 구매할 수 있습니다.";
-        if (code === "T20054" && losses < 100)
-            return "100패 이상일 때 구매할 수 있습니다.";
+    const group = parsed.group;
+    const has = (code) => items.includes(code) || group === code;
+    if ((has("T10017") || has("T10018")) && grade > DEMON)
+        return "마왕 이하의 등급에서만 구매할 수 있습니다.";
+    if (has("T30060") && grade > DEMON)
+        return "신 등급 이하에서만 구매할 수 있습니다.";
+    if ((has("T10021") || has("T10022")) && grade >= SUPERMAN)
+        return "초인 등급 미만에서만 구매할 수 있습니다.";
+    if ((has("T20053") || has("T30056")) && grade !== GOD)
+        return "절대신 등급에서만 구매할 수 있습니다.";
+    if (has("T20054") && losses < 100)
+        return "100패 이상만 구매할 수 있습니다.";
+    if (has("T90002") || has("T90003")) {
+        const shelf = has("T90002") ? inventory?.emblems : inventory?.titles;
+        if (!shelf || shelf.slots == null)
+            return "아직 내 아이템 정보가 업데이트되지 않았습니다.";
+        if (Number(shelf.slots) >= 40) {
+            return has("T90002")
+                ? "이미 40개의 엠블럼 인벤토리 슬롯을 보유 중 입니다.\n슬롯은 최대 40개까지만 보유할 수 있습니다."
+                : "이미 40개의 호칭 인벤토리 슬롯을 보유 중 입니다.\n슬롯은 최대 40개까지만 보유할 수 있습니다.";
+        }
+        return "";
+    }
+    const constraint = metadata?.groups?.[group]?.sex || product.sex;
+    if (constraint && gender && constraint !== gender) {
+        return gender === "F" ? "여성 유저는 구입하실 수 없습니다." : "남성 유저는 구입하실 수 없습니다.";
     }
     const missions = [metadata?.missionByCode?.[product.code], ...items.map(
         (code) => metadata?.missionByItem?.[code])].filter((mission) => mission != null);
     if (missions.some((mission) => !missionDone.has(Number(mission))))
-        return "미션을 달성해야 구매할 수 있습니다.";
-    if (inventory && parsed.permanent) {
-        if (items.some((code) => code === "T90002" || code === "T90003")) {
-            for (const code of items) {
-                if (code !== "T90002" && code !== "T90003") continue;
-                const owned = activeItems(inventory).find((item) => item.code === code);
-                if (owned && (Number(owned.count) || 0) >= 10)
-                    return "더 이상 구매할 수 없습니다.";
-            }
-        } else if (items.some((code) => ownsItem(inventory, code))) {
-            return "이미 보유 중인 아이템입니다.";
+        return "아직 미션을 달성하지 않아 구매할 수 없습니다.";
+    if (inventory) {
+        const kind = metadata?.groups?.[group]?.type || product.type || "";
+        if (kind === "EMBLEM" || kind === "TITLE") {
+            const shelf = kind === "EMBLEM" ? inventory.emblems : inventory.titles;
+            const slots = Number(shelf?.slots) || 0;
+            if (slots > 0 && (shelf?.items?.length ?? 0) >= slots)
+                return "인벤토리에 빈 슬롯이 없어 구매(사용)할 수 없습니다. 인벤토리를 비우거나 슬롯을 추가 구매해 주세요.";
         }
     }
     if (!product.monthly) {
         const qty = clampQuantity(quantity);
         if ((Number(product.price) || 0) * qty > (Number(points) || 0))
-            return "TP가 부족합니다.";
+            return "TP가 부족하여 구매할 수 없습니다.";
     }
     if (gift) {
         if (!product.gift) return "선물할 수 없는 상품입니다.";
-        if (!receiver || receiver === selfName) return "받는 사람을 확인해 주세요.";
+        if (!receiver || receiver === selfName) return "닉네임을 확인해 주세요.";
     }
     return "";
 }

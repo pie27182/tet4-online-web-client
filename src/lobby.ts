@@ -17,7 +17,7 @@ import { Screen, loadPack } from "./screen.ts";
 import { openSettings } from "./settings-window.ts";
 import { Social } from "./social.ts";
 import { gooutClick, lobbyClick, playMusic, setVolumes } from "./sound.ts";
-import { nicknameChangeAvailable } from "./shop-logic.ts";
+import { formatNumber, nicknameChangeAvailable } from "./shop-logic.ts";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -31,6 +31,14 @@ const GAME_SERVER_LOST = 10021;              // the room/game socket ended abnor
 const SPEECH_PAUSE = 500;                   // milliseconds
 const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니다";
 
+/** Room-info truncation of a long nickname (FUN_004aac90): 6/7 chars and "...". */
+export function roomNickname(name) {
+    const text = String(name ?? "");
+    if (text.length <= 10) return text;
+    const ascii = (text.match(/[0-9A-Za-z]/g) ?? []).length;
+    return `${text.slice(0, ascii % 2 === 0 ? 7 : 6)}...`;
+}
+
 export class Lobby {
     [key: string]: any;
     /** In an arena, through a connection that has logged in already. */
@@ -43,6 +51,7 @@ export class Lobby {
         this.members = new Map();           // by nickname
         this.day = { rooms: 0, rooms_allowed: 30 };
         this.pcRoom = false;                // MainFrame +0x420, set by the XDR "PCRoom" event
+        this.shutdown = false;              // GameInfo +0x21c: the shutdown-law countdown is on
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
@@ -145,6 +154,7 @@ export class Lobby {
                 if (info?.member === this.name) this.applyOwnInfo(info);
                 this.social?.receiveProfile(info);
             },
+            Channel_ShutdownTimeToC: () => { this.shutdown = true; },
             Channel_OrderTypeDayCntInfoTetrisToC: (day) => {
                 this.day = day;
                 this.room?.drawPoints();
@@ -256,14 +266,15 @@ export class Lobby {
             Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
             Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
             Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
-                const parts = [];
+                const amount = formatNumber(Number(tp) || 0);
+                const header = "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n";
                 if (items?.length) {
                     const names = items.map((code) =>
-                        this.shopMeta?.items?.[code]?.name || code);
-                    parts.push(names.join(", "));
+                        this.shopMeta?.items?.[code]?.name || code).join(", ");
+                    this.dialogs.say(`${header}레벨업으로 TP+${amount}와 ${names}아이템이 지급되었습니다.\n선물함을 확인하세요~!`);
+                } else {
+                    this.dialogs.say(`${header}레벨업으로 TP+${amount} 이(가) 지급되었습니다.`);
                 }
-                if (tp) parts.push(`${Number(tp).toLocaleString("en")} TP`);
-                if (parts.length) this.dialogs.say(`등급 상승 보상: ${parts.join(" / ")}`);
             },
             Channel_GaeaPrizeDataSvcKorToC: ({ event, name, value }) => {
                 if (event === 0x78 && name === "PCRoom") this.pcRoom = true;
@@ -466,11 +477,12 @@ export class Lobby {
             const { window } = screen.items[`ch_RoomInfo_Player${seat}`];
             window.clear();
             screen.show(`ch_RoomInfo_Icon${seat}`, !!player);
-            screen.text(`ch_RoomInfo_Level${seat}`, player?.grade_name ?? "");
+            screen.text(`ch_RoomInfo_Level${seat}`,
+                player ? `${player.grade_name ?? ""}/${player.rating ?? 0}` : "");
             screen.text(`ch_RoomInfo_Record${seat}`, "");
             if (!player) continue;
             const { member, gender, grade, plays, wins, losses } = player;
-            window.add(`${member}(${gender === "F" ? "여" : "남"})`);
+            window.add(`${roomNickname(member)}(${gender === "F" ? "여" : "남"})`);
             screen.tile(`ch_RoomInfo_Icon${seat}`, grade);
             screen.text(`ch_RoomInfo_Record${seat}`, `${plays}전 ${wins}승 ${losses}패 ${
                 plays && Math.floor(100 * wins / plays)}%`);
@@ -503,7 +515,8 @@ export class Lobby {
     }
 
     async create(room = ANY_ROOM) {
-        const wanted = await this.dialogs.newRoom(this.day);
+        const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
+        const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem });
         if (!wanted) return;
         this.go(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
                 { ...wanted, ...CHANNEL, member: this.name, room }, "Channel_CreateRoomToC");
@@ -661,7 +674,7 @@ export class Lobby {
         ensureSessionBaseline(this.session, own);
         const { grade, rating } = own, last = grade === GRADES.length - 1;
         const [, least] = GRADES[grade], [next, needed] = GRADES[grade + 1] ?? [];
-        screen.text("ch_CMyInfo_alias", this.titleOf(own));
+        screen.text("ch_CMyInfo_alias", this.aliasOf(own));
         screen.text("ch_CMyInfo_Name", own.member);
         screen.text("ch_CMyinfo_Rating", own.grade_name);
         screen.text("ch_CMyInfo_Level", rating);
@@ -682,7 +695,7 @@ export class Lobby {
     drawPoints(amount) {
         this.points = amount;
         this.room?.drawPoints();
-        this.screen.text("ch_CMyInfo_TP", `${amount.toLocaleString("en")}TP`);
+        this.screen.text("ch_CMyInfo_TP", `${formatNumber(amount)} TP`);
         this.social?.updateProfilePoints();
         this.shop?.refreshHeader();
     }
@@ -772,8 +785,14 @@ export class Lobby {
     }
 
     titleOf(member) {
-        const name = this.titles.get(member?.title)?.replace("(호칭) ", "");
+        const name = this.titles.get(member?.title)?.replace(/^\(호칭\)\s*/, "").trim();
         return `[${name || "호칭없음"}]`;
+    }
+
+    /** The lobby and shop alias: a real title is plain; only the fallback has brackets. */
+    aliasOf(member) {
+        const name = (this.titles.get(member?.title) ?? "").replace(/^\(호칭\)\s*/, "").trim();
+        return name || "[호칭없음]";
     }
 
     /** In one of the sizes xl, l, s and xs. */

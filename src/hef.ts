@@ -497,8 +497,7 @@ export class ParticleEffect {
         this.emitter = null;
         if (this.context && this.canvas) {
             this.context.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-            this.context.clearRect(this.bounds[0], this.bounds[1],
-                this.bounds[2] - this.bounds[0], this.bounds[3] - this.bounds[1]);
+            this.context.clearRect(0, 0, this.canvas.width / this.scale, this.canvas.height / this.scale);
         }
     }
 
@@ -527,15 +526,14 @@ export class ParticleEffect {
         emitter.update(time);
         const context = this.context;
         context.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-        context.clearRect(this.bounds[0], this.bounds[1],
-            this.bounds[2] - this.bounds[0], this.bounds[3] - this.bounds[1]);
+        context.clearRect(0, 0, this.canvas.width / this.scale, this.canvas.height / this.scale);
         context.globalCompositeOperation = blendMode(data.effectType);
         for (const particle of emitter.particles) {
             const view = emitter.view(particle, time);
             if (!view) continue;
             context.save();
             context.globalAlpha = view.alpha / 255;
-            context.translate(view.x, view.y);
+            context.translate(view.x - this.bounds[0], view.y - this.bounds[1]);
             context.rotate(view.rotation);
             context.scale(view.scaleX, view.scaleY);
             context.drawImage(image, -data.basePosX, -data.basePosY, data.width, data.height);

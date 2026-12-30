@@ -230,14 +230,14 @@ export class HappyCubeDialog {
                 screen.show("happycube_ani_open", true);
                 if (open?.animation) open.animation.play(open.animation.parts[0]?.name ?? 0, 0);
                 this.setAlpha(["happycube_panel_open", "happycube_ani_open",
-                               "happycube_openmsg", "happycube_infomsg"], 0);
+                               "happycube_click_rect", "happycube_infomsg"], 0);
                 screen.enable("happycube_btn_close", false);
                 this.fade(["happycube_panel_open", "happycube_ani_open",
-                           "happycube_openmsg", "happycube_infomsg"], 0, 1, 1000,
+                           "happycube_click_rect", "happycube_infomsg"], 0, 1, 1000,
                           () => { if (this.state === 2) this.setState(3); });
             } else {
                 this.setAlpha(["happycube_panel_open", "happycube_ani_open",
-                               "happycube_openmsg", "happycube_infomsg"], 1);
+                               "happycube_click_rect", "happycube_infomsg"], 1);
                 if (open?.animation && !open.animation.running) {
                     open.animation.play(open.animation.parts[0]?.name ?? 0, 0);
                 }
@@ -340,10 +340,10 @@ export class HappyCubeDialog {
         this.openFrame = requestAnimationFrame(STEP);
     }
 
-    fail() {
+    fail(message = "") {
         this.openFrame = null;
         this.close();
-        this.say(ERR_GENERIC);
+        this.say(String(message || ERR_GENERIC));
     }
 
     drawIcon(holder, path) {
@@ -405,7 +405,7 @@ export class HappyCubeDialog {
             this.hasResult = true;
             this.refreshPrize();
         } else {
-            this.fail();
+            this.fail(info.error ?? info.message ?? "");
         }
     }
 }

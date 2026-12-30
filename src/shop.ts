@@ -272,7 +272,7 @@ export class Shop {
         purchase.click("ts_sendgift_btn_ok", () => this.hidePurchase());
         const autoPrice = () => {
             const summary = this.currentSummary();
-            if (!summary.canAfford) return void this.say("TP가 부족합니다.");
+            if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
             this.renderAutoPayPrice();
         };
         purchase.click("ts_autopayinfo_btn_join", autoPrice);
@@ -732,12 +732,14 @@ export class Shop {
     }
 
     localRefusal(product, gift = false) {
+        const own = this.lobby.members?.get?.(this.lobby.name) ?? this.ownMember;
         return localRefusal(product, {
             grade: Number(this.ownMember.grade ?? this.lobby.ownProfile?.grade) || 0,
             losses: Number(this.ownMember.losses) || 0,
             inventory: this.inventory, points: Number.MAX_SAFE_INTEGER, metadata: this.catalog,
             missionDone: this.missionDone, quantity: this.state.quantity, gift,
             selfName: this.lobby.name, receiver: this.state.receiver,
+            gender: own?.gender || this.ownMember.gender || "",
         });
     }
 
@@ -853,7 +855,9 @@ export class Shop {
         for (const line of parseMarkup(this.descriptionFor(group))) info.addLine(line);
         if (!info.lines.childElementCount && group.tooltip) info.add(group.tooltip);
         purchase.text("ts_autopayinfo_txt_message",
-            summary.lack > 0 ? "TP가 부족합니다." : upgrade ? "상위 Club으로 변경하시겠습니까?" : "가입하시겠습니까?");
+            summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
+                : upgrade ? `[${group.name}]으로 변경 가입하시겠습니까?`
+                : `[${group.name}]에 가입하시겠습니까?`);
         purchase.enable("ts_autopayinfo_btn_join", !this.state.waiting && summary.canAfford && !upgrade);
         purchase.enable("ts_autopayinfo_btn_upgrade", !this.state.waiting && summary.canAfford && upgrade);
     }
@@ -973,10 +977,10 @@ export class Shop {
         purchase.text("ts_payprice_txt_buyinfomsg",
                       summary.isClub ? "30일마다 자동결제" : (this.state.group.buyInfoMsg || ""));
         purchase.text("ts_payprice_txt_infomsg",
-                      summary.lack > 0 ? "TP가 부족합니다."
+                      summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
                           : summary.discount > 0 ? "이전 이용권 잔액이 차감됩니다." : "");
         purchase.text("ts_payprice_txt_message",
-                      summary.isClub ? "가입하시겠습니까?" : "구매하시겠습니까?");
+                      summary.isClub ? `[${this.state.group.name}]에 가입하시겠습니까?` : "구매하시겠습니까?");
         purchase.enable("ts_payprice_btn_pay", !this.state.waiting && summary.canAfford);
     }
 
@@ -993,10 +997,10 @@ export class Shop {
         const summary = this.currentSummary();
         const checked = this.state.receiverCheck;
         let text;
-        if (summary.lack > 0) text = "TP가 부족합니다.";
+        if (summary.lack > 0) text = "TP가 부족하여 구매할 수 없습니다.";
         else if (!checked) text = this.nickEdit.value.trim() ? "닉네임을 확인해 주세요." : "선물하시겠습니까?";
-        else if (checked.ok) text = "받는 분을 확인했습니다.";
-        else text = "존재하지 않는 닉네임입니다.";
+        else if (checked.ok) text = "닉네임을 확인해 주세요.";
+        else text = "닉네임을 확인해 주세요.";
         purchase.text("ts_sendgift_txt_message", text);
         const canSend = !!checked?.ok && checked.member === this.nickEdit.value.trim()
             && summary.canAfford && !this.state.waiting;
@@ -1021,11 +1025,11 @@ export class Shop {
         const product = this.state.product;
         if (!product || this.state.waiting) return;
         const summary = this.currentSummary();
-        if (!summary.canAfford) return void this.say("TP가 부족합니다.");
+        if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
         if (this.state.gift) {
             const receiver = this.nickEdit.value.trim();
             if (!this.state.receiverCheck?.ok || receiver !== this.state.receiverCheck.member) {
-                return void this.say("받는 사람을 확인해 주세요.");
+                return void this.say("닉네임을 확인해 주세요.");
             }
             this.state.receiver = receiver;
             this.state.message = this.msgEdit.value.trim();
@@ -1139,9 +1143,8 @@ export class Shop {
                 this.drawIcon(row.get("usingitem_itemelem_panel_icon"),
                               gift.icon || info.icon_s || "", true);
                 row.text("usingitem_itemelem_txt_itemname", gift.name);
-                row.text("usingitem_itemelem_txt_duration", gift.duration);
-                row.text("usingitem_itemelem_txt_limitation",
-                         gift.expDate ? `~ ${gift.expDate}` : "");
+                row.text("usingitem_itemelem_txt_duration", gift.usingDuration || gift.duration);
+                row.text("usingitem_itemelem_txt_limitation", gift.usingLimit || "");
                 row.text("usingitem_itemelem_txt_comment", gift.comment || "");
                 const useButton = row.get("usingitem_itemelem_btn_use");
                 useButton.hidden = false;
@@ -1172,7 +1175,7 @@ export class Shop {
             row.text("gift_itemelem_message",
                      gift.message === EXCEPTION_ITEM_MESSAGE ? "" : (gift.message || ""));
             row.text("gift_itemelem_duration", gift.duration);
-            row.text("gift_itemelem_expdate", gift.expDate ? `~ ${gift.expDate}` : "");
+            row.text("gift_itemelem_expdate", gift.expRange || "");
             const button = row.get("gift_itemelem_btn_usegift");
             button.hidden = false;
             button.onclick = () => this.useGift(gift);
@@ -1320,9 +1323,12 @@ export class Shop {
         const { lobby } = this;
         const own = this.ownMember;
         const inv = this.inventory;
-        const title = lobby.titleOf(own);
+        const title = lobby.aliasOf(own);
         const counts = missionCounts(missionRows(lobby.missions, lobby.missionStates));
         const active = activeItems(inv).length + exceptionGifts(inv).length;
+        const myTab = this.state.myTab;
+        const itemCount = myTab === 2 ? (inv?.gifts?.items ?? []).length
+            : myTab === 3 ? (this.coupons ?? []).length : active;
         this.screen.text("shop_myinfo_txt_playertitle", title);
         this.screen.text("shop_myinfo_txt_nickname", lobby.name || own.member || "");
         this.screen.text("shop_myinfo_txt_tetrispoint", formatPrice(this.points, "TP"));
@@ -1330,12 +1336,25 @@ export class Shop {
         this.screen.show("shop_myinfo_btn_refillhancoin", true);
         this.screen.text("shop_myinfo_txt_mission", `${counts.done}회`);
         this.screen.text("shop_myinfo_txt_happycube", String(lobby.cubes ?? 0));
-        this.screen.text("myitem_myinfo_txt_level", own.grade_name || "");
+        this.screen.text("myitem_myinfo_txt_level",
+            own.grade_name ? `${own.grade_name}(${Number(own.rating) || 0})` : "");
         this.screen.text("myitem_myinfo_txt_playertitle", title);
         this.screen.text("myitem_myinfo_txt_nickname", lobby.name || own.member || "");
         this.screen.text("myitem_myinfo_txt_hammer", String(hammerCount(inv)));
         this.screen.text("myitem_myinfo_txt_happycube", String(lobby.cubes ?? 0));
-        this.screen.text("ts_myitem_txt_itemcount", `${active}개`);
+        if ("ts_myitem_txt_itemcount" in this.screen.items) {
+            const info = this.screen.items.ts_myitem_txt_itemcount.window;
+            const noun = myTab === 3 ? "쿠폰" : "아이템";
+            info.clear();
+            info.addLine({
+                text: `총 ${itemCount} 개의 ${noun}을 갖고 있습니다.`,
+                parts: [
+                    { text: "총 ", color: "#0c3a64", bold: false },
+                    { text: String(itemCount), color: "#fff200", bold: true },
+                    { text: ` 개의 ${noun}을 갖고 있습니다.`, color: "#0c3a64", bold: false },
+                ],
+            }, 0);
+        }
         if (own && own.grade !== undefined) {
             lobby.drawEmblem(this.screen.get("myitem_myinfo_emblem_panel"), own, "xl");
         }

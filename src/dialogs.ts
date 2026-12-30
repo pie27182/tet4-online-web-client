@@ -80,14 +80,27 @@ export class Dialogs {
         const password = screen.get("ch_RoomCreate_Dlg_Password");
         const secret = "ch_RoomCreate_Dlg_PassCheckBut", friends = "ch_RoomCreate_Dlg_InviteFriendBut";
         const titles = options.english ? TITLES : screen.pack.texts[RANDOM_TITLES].split("|").filter(Boolean);
+        let presets = document.getElementById("room-title-presets");
+        if (!presets) {
+            presets = document.createElement("datalist");
+            presets.id = "room-title-presets";
+            document.body.append(presets);
+        }
+        presets.replaceChildren(...titles.map((value) => {
+            const option = document.createElement("option");
+            option.value = value;
+            return option;
+        }));
+        title.setAttribute("list", "room-title-presets");
         const kind = day.super ? 2 : day.plus ? 1 : 0;
+        const canPassword = !!kind || !!day.passwordItem;
         title.value = titles[Math.floor(Math.random() * titles.length)];
         password.value = "";
         password.disabled = true;
         screen.enable(secret);
         for (const name of [secret, friends]) screen.checked(name, false);
         screen.checks([secret, friends], (name, on) => {
-            if (name === secret && !kind) {             // only for hosts with an item
+            if (name === secret && !canPassword) {      // password item, room item or selected kind
                 screen.checked(secret, false);
                 this.open("ch_password_dlg", { ch_password_btn: () => true });
             } else if (name === friends) {

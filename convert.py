@@ -143,6 +143,12 @@ def read_shop_data(game: dict[str, Path]) -> dict:
                 value = each.findtext(tag)
                 if value is not None and value.strip():
                     item[key] = value.strip()
+            constraint = each.find("Constraint")
+            if constraint is not None and constraint.get("Sex"):
+                item["sex"] = constraint.get("Sex")
+            expiration = each.findtext("ExpirationDate")
+            if expiration and expiration.strip():
+                item["expiration"] = expiration.strip()
             icon = item.get("icon")
             if icon:
                 path = f"tet4/shop/icons/{icon.lower()}.gif"
