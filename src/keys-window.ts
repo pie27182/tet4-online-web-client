@@ -32,8 +32,8 @@ const make = (tag: string, values: any = {}, ...inside: any[]) => {
     return element;
 };
 
-/** The keys/speed form, shared by the lobby dialog and the entry page's in-window sheet. */
-export function createKeysForm({ english = options.english, titleId = "", onClose = () => {} } = {}) {
+/** The key and speed controls, reusable inside the lobby dialog and the entry settings sheet. */
+export function keysEditor({ english = options.english } = {}) {
     const say = (words: string[]) => words[Number(english)];
     const boxes: Record<string, any[]> = {}, speeds: Record<string, any> = {};
     let waiting;                            // the box that the next key goes into
@@ -72,44 +72,26 @@ export function createKeysForm({ english = options.english, titleId = "", onClos
         speeds[name] = make("input", { type: "number", min: 0, max: most, required: true });
         return make("label", { className: "speed-row" }, words, speeds[name], make("small", {}, say(about)));
     });
-    const button = (words, onclick) => make("button", { type: "button", className: "window-button", onclick }, words);
-    const output = make("output", {});
     const part = (words, ...inside) => make("fieldset", {}, make("legend", {}, say(words)), ...inside);
-    const form = make("form", { className: "window keys-window", method: "dialog" },
-        make("h1", titleId ? { id: titleId } : {}, say(["키 / 속도 설정", "Keys and speed"])),
-        make("div", { className: "keys-body" },
-            part(["조작 키", "Keys"], ...rows, make("small", {}, say(
-                ["칸을 클릭하고 키를 누르세요. Esc 또는 오른쪽 클릭: 지우기", "Click a box and press a key. Esc or a right click empties it."]))),
-            part(["속도", "Speed"], ...times)),
-        output,
-        make("footer", {}, make("button", { className: "window-button" }, say(["저장", "Save"])),
-             button(say(["기본값", "Original"]), () => show(null, null)), button(say(["취소", "Cancel"]), () => onClose())));
+    const element = make("div", { className: "keys-editor" },
+        part(["조작 키", "Keys"], ...rows, make("small", { className: "keys-note" }, say(
+            ["칸을 클릭하고 키를 누르세요. Esc 또는 오른쪽 클릭: 지우기", "Click a box and press a key. Esc or a right click empties it."]))),
+        part(["속도", "Speed"], ...times));
 
-    function onsubmit(event) {
-        event.preventDefault();
+    function read() {
         const keys = Object.fromEntries(Object.entries(boxes).map(
             ([action, row]) => [action, row.map(({ code }) => code).filter(Boolean)]));
         const empty = Object.keys(keys).find((action) => !keys[action].length);
-        if (empty) {
-            output.textContent = say(["키를 지정하세요: ", "Set a key for: "]) + say(ACTIONS[empty]);
-            return;
-        }
+        if (empty) return say(["키를 지정하세요: ", "Set a key for: "]) + say(ACTIONS[empty]);
         const same = Object.entries(keys).every(
             ([action, row]) => row.join() === ownKeys(action).slice(0, PLACES).join());
-        choose({ keys: same ? null : keys,
-                 speeds: Object.fromEntries(Object.keys(LIMITS).map((name) => [name, Number(speeds[name].value)])) });
-        onClose();
+        return { keys: same ? null : keys,
+                 speeds: Object.fromEntries(Object.keys(LIMITS).map((name) => [name, Number(speeds[name].value)])) };
     }
-    form.onsubmit = onsubmit;
-    form.addEventListener("keydown", (event) => {
-        event.stopPropagation();            // the game behind the window does not hear it
-        if (!waiting) {
-            if (event.key === "Escape") {
-                event.preventDefault();
-                onClose();
-            }
-            return;
-        }
+
+    element.addEventListener("keydown", (event) => {
+        if (!waiting) return;
+        event.stopPropagation();            // do not close the sheet while choosing a key
         event.preventDefault();
         const { code } = event, box = waiting;
         if (code !== "Escape" && TAKEN.includes(code) || !code) return;
@@ -119,6 +101,39 @@ export function createKeysForm({ english = options.english, titleId = "", onClos
         fill(box, code);
     });
     show(options.keys, options.speeds);
+    return { element, read, reset: () => show(null, null) };
+}
+
+/** The lobby's own keys and speed dialog. */
+export function createKeysForm({ english = options.english, titleId = "", onClose = () => {} } = {}) {
+    const say = (words: string[]) => words[Number(english)];
+    const editor = keysEditor({ english });
+    const button = (words, onclick) => make("button", { type: "button", className: "window-button", onclick }, words);
+    const output = make("output", {});
+    const form = make("form", { className: "window keys-window", method: "dialog" },
+        make("h1", titleId ? { id: titleId } : {}, say(["키 / 속도 설정", "Keys and speed"])),
+        make("div", { className: "keys-body" }, editor.element),
+        output,
+        make("footer", {}, make("button", { className: "window-button" }, say(["저장", "Save"])),
+             button(say(["기본값", "Original"]), editor.reset),
+             button(say(["취소", "Cancel"]), onClose)));
+    form.onsubmit = (event) => {
+        event.preventDefault();
+        const changes = editor.read();
+        if (typeof changes === "string") {
+            output.textContent = changes;
+            return;
+        }
+        choose(changes);
+        onClose();
+    };
+    form.addEventListener("keydown", (event) => {
+        event.stopPropagation();            // the game behind the window does not hear it
+        if (event.key === "Escape") {
+            event.preventDefault();
+            onClose();
+        }
+    });
     return form;
 }
 

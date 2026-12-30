@@ -1,12 +1,14 @@
-/* The page's own windows, made as the game's green ones: the sign-in, the nickname, the keys. */
+/* The page's own windows, made as the game's green ones: the sign-in, the nickname, the settings. */
 #entry {
     width: 100vw; height: 100vh; height: 100dvh; min-height: 100dvh; box-sizing: border-box;
-    padding: clamp(10px, 2.5vh, 20px) clamp(12px, 4vw, 20px);
+    padding: clamp(8px, 2.2vh, 18px) clamp(12px, 4vw, 20px);
     display: grid; grid-template-columns: minmax(0, 1fr);
     place-content: center; align-content: safe center; justify-items: center;
     gap: clamp(10px, 2.2vh, 18px);
-    overflow-x: hidden; overflow-y: auto; background: linear-gradient(#1b2c5e, #2460b8);
+    overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
+    background: linear-gradient(#1b2c5e, #2460b8);
 }
+#entry::-webkit-scrollbar { display: none; }
 #entry .mosaic {
     position: absolute; pointer-events: none; width: 100%; height: 100%; opacity: .7;
     -webkit-mask-image: linear-gradient(black, #0006); mask-image: linear-gradient(black, #0006);
@@ -16,12 +18,11 @@
     background: url(/game/logo.webp) center / contain no-repeat;
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-/* Entry sheets: one fixed-size window, shared by the sign-in form and its inline settings. */
+/* Entry sheets grow with their content; the sign-in sheet is a little wider than before. */
 #entry .window {
-    width: min(336px, 100%); height: 320px; padding: 46px clamp(16px, 5.2vw, 22px) 16px;
+    width: min(400px, 100%); height: auto; padding: 46px clamp(16px, 4.2vw, 22px) 16px;
     display: flex; flex-direction: column;
 }
-#account { overflow-y: auto; overscroll-behavior: contain; }
 #entry .window > label { gap: 4px; margin-bottom: 12px; }
 #entry .window input:not([type=radio], [type=checkbox], [type=range]) { width: 100%; height: 28px; }
 #entry .window p { align-items: center; gap: 16px; margin: 0 0 12px; }
@@ -30,9 +31,11 @@
 #entry .window p.character[hidden] { display: flex !important; visibility: hidden; pointer-events: none; }
 #entry .window p label { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 #entry .window input[type=radio] { margin: 0; }
-#entry .window output { min-height: 16px; margin: 2px 0 4px; font: 11px/16px Mona; }
-#entry .window output:empty { display: block; visibility: hidden; }
-#entry .window footer { margin-top: auto; }
+#entry .window output { min-height: 0; margin: 0 0 6px; font: 11px/16px Mona; }
+#entry .window output:empty { display: none; }
+#entry #account output { min-height: 16px; margin: 2px 0 4px; }
+#entry #account output:empty { display: block; visibility: hidden; }
+#entry .window footer { margin-top: 12px; }
 #entry #account footer {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
     gap: clamp(4px, 2vw, 8px);
@@ -55,16 +58,32 @@
 }
 .entry-settings svg { display: block; width: 16px; height: 16px; flex: none; }
 .window .entry-settings:hover { color: #4f6b10; }
-#entry .settings-window .setting-row { flex: none; }
-#entry .settings-body {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px;
+
+/* One unified settings sheet: general options on the left, keys and speeds on the right. */
+#entry .entry-settings-window { width: min(600px, 100%); container-type: inline-size; }
+.entry-settings-grid {
+    display: grid; grid-template-columns: minmax(230px, .92fr) minmax(280px, 1.08fr);
+    grid-template-areas: "general keys" "speed speed";
+    gap: 12px 20px; align-items: start;
 }
-#entry .settings-window footer,
-#entry .keys-window footer {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+.entry-settings-window .keys-editor { display: contents; }
+.entry-settings-grid > .settings-group { grid-area: general; }
+.entry-settings-grid .keys-editor > fieldset:first-child { grid-area: keys; }
+.entry-settings-grid .keys-editor > fieldset + fieldset { grid-area: speed; margin-top: 0; }
+@container (max-width: 529px) {
+    .entry-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "general" "keys" "speed";
+    }
 }
-#entry .settings-window footer .window-button,
-#entry .keys-window footer .window-button { width: 100%; padding: 0 6px; }
+.entry-settings-window .settings-group { display: block; }
+.entry-settings-window .setting-row { gap: 8px; margin-bottom: 5px; }
+.entry-settings-window .setting-row > span { min-width: 0; }
+.entry-settings-window input[type=range] { width: min(96px, 48%); }
+#entry .entry-settings-window footer { display: flex; justify-content: center; gap: 8px; }
+#entry .entry-settings-window footer .window-button {
+    flex: 0 1 auto; width: auto; min-width: 0; padding: 0 12px;
+}
 
 /* The green window of look/windows.css for any size: a dark rim, the glossy title, a light sheet */
 .window {
@@ -122,14 +141,16 @@ dialog::backdrop { background: #06102466; }
 .settings-window input[type=range] { width: min(140px, 50%); min-width: 72px; }
 .settings-window input:focus-visible { outline: 1px solid #1478c0; }
 .keys-window { width: min(420px, calc(100vw - 16px)); max-width: 100%; padding-top: 38px; }
-.keys-body { padding-top: 20px; }
-.keys-window fieldset {
-    position: relative; margin: 0 0 8px; padding: 9px 10px 8px; border: 1px solid #d7d7d7; background: #fafafa;
+.keys-body { padding-top: 2px; }
+.keys-editor fieldset, .settings-group {
+    position: relative; min-inline-size: 0; margin: 0; padding: 8px 10px 9px;
+    border: 1px solid #d7d7d7; background: #fafafa;
 }
-.keys-window fieldset + fieldset { margin-top: 20px; }
-.keys-window legend { position: absolute; left: 10px; top: -19px; padding: 0; color: #688902; }
+.keys-editor fieldset + fieldset { margin-top: 12px; }
+.keys-editor legend, .settings-group legend { padding: 0 4px; color: #688902; }
+.keys-note { display: block; margin-top: 6px; }
 .key-row, .speed-row {
-    display: grid; grid-template-columns: minmax(72px, 96px) repeat(3, minmax(0, 1fr));
+    display: grid; grid-template-columns: minmax(72px, 88px) repeat(3, minmax(0, 1fr));
     gap: clamp(3px, 1vw, 5px); margin-bottom: 4px; align-items: center;
 }
 .key {
@@ -139,17 +160,10 @@ dialog::backdrop { background: #06102466; }
 }
 .key:hover { border-color: #1478c0; color: #1478c0; }
 .key.waiting { background: #fff3b8; border-color: #f26522; color: #f26522; }
-.speed-row { grid-template-columns: minmax(72px, 96px) 52px minmax(0, 1fr); }
+.speed-row { grid-template-columns: minmax(72px, 88px) 48px minmax(0, 1fr); }
 .speed-row small { min-width: 0; font: 10px/12px Small; }
 .window .speed-row input { height: 21px; -moz-appearance: textfield; appearance: textfield; }
 .speed-row input::-webkit-inner-spin-button { display: none; }
-#entry .keys-window {
-    height: clamp(320px, calc(100dvh - 190px), 560px); max-height: calc(100dvh - 16px); padding-top: 40px;
-}
-#entry .keys-window .keys-body {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px;
-}
-#entry .keys-window output { flex: none; }
 
 /* Those in the game's own screens */
 #game .own-keys { height: 22px; left: 131px; top: 36px; width: 82px; padding: 0; }
@@ -168,18 +182,18 @@ dialog::backdrop { background: #06102466; }
     #entry .window { padding-left: 12px; padding-right: 12px; }
     #entry #account footer { gap: 4px; }
     #entry #account footer .window-button.main { width: clamp(100px, 42vw, 148px); }
+    #entry .entry-settings-window footer .window-button { padding: 0 8px; }
     #account .entry-settings { width: 28px; height: 28px; }
-    .key-row, .speed-row { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: 2px; }
-    .speed-row { grid-template-columns: 64px 42px minmax(0, 1fr); }
+    .key-row, .speed-row { grid-template-columns: 74px repeat(3, minmax(0, 1fr)); gap: 2px; }
+    .speed-row { grid-template-columns: 74px 42px minmax(0, 1fr); }
     .key { font-size: 11px; }
 }
 @media (max-height: 560px) {
     #entry { gap: 10px; }
     #entry .logo { display: none; }
-    #entry .keys-window { height: clamp(300px, calc(100dvh - 24px), 560px); }
 }
 @media (pointer: coarse) {
     #account .entry-settings { width: 34px; height: 34px; }
-    #entry .settings-window .setting-row { min-height: 34px; margin-bottom: 4px; }
+    #entry .entry-settings-window .setting-row { min-height: 34px; margin-bottom: 4px; }
     #entry .key { height: 34px; }
 }
