@@ -25,7 +25,7 @@ const { Field, NOTHING, OFFSET_X, T, levelOf } = await import("../src/rules.ts")
 const { Room } = await import("../src/room.ts");
 const { Single } = await import("../src/single.ts");
 const { landingScore, scoringKind } = await import("../src/single-logic.ts");
-const { lobbySound, observeSounds } = await import("../src/sound.ts");
+const { lobbySound, observeSounds, observeMusic, playMusic } = await import("../src/sound.ts");
 const { options } = await import("../src/options.ts");
 
 const own = (object, values) => {
@@ -219,6 +219,55 @@ test("soft drop sound is key-driven, not implied by a gravity row", () => {
         Room.prototype.softDropSound.call(room);
     } finally { observeSounds(null); }
     assert.deepEqual(names, ["softdrop"]);
+});
+
+test("soft drop sound keeps repeating across lock/spawn when the key is held", () => {
+    const room = own(Object.create(Room.prototype), {
+        play: { piece: null }, countdown: 0,
+    });
+    // Action 4 (0x4e7200) has no active-piece check; the key repeat survives the
+    // one-frame gap between locking a piece and spawning the next one.
+    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), ["softdrop"]);
+    room.play.piece = {};
+    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), ["softdrop"]);
+    room.countdown = 1;
+    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), []);
+    room.countdown = 0;
+    room.play = null;
+    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), []);
+
+    // With a real Keys repeat callback, the piece changing does not restart or
+    // silence the held soft-drop repeats.
+    const live = own(Object.create(Room.prototype), { play: { piece: {} }, countdown: 0 });
+    const keys = new Keys(() => {}, { speeds: { sdf: 33 } });
+    keys.onSoftDrop = () => Room.prototype.softDropSound.call(live);
+    const seen = [];
+    observeSounds((name) => seen.push(name));
+    try {
+        keys.press({ code: "ArrowDown" });
+        keys.update(28);
+        live.play.piece = null;             // lock frame before next() spawns
+        keys.update(33);
+        live.play.piece = {};               // next piece spawned
+        keys.update(33);
+    } finally { observeSounds(null); }
+    assert.deepEqual(seen, ["softdrop", "softdrop", "softdrop", "softdrop"]);
+});
+
+test("the multiplayer result board stops music instead of starting waiting music (0x579ecf)", () => {
+    const room = own(Object.create(Room.prototype), {
+        checkTimer: null, practising: false, watch: { waiting: 0 }, say() {},
+        stopPlay() {}, lobby: { name: "me", session: null }, members: [],
+        drawPlates() {}, showResult() {}, void: false, leaving: false, wait() {},
+    });
+    const calls = [];
+    playMusic("te_bg_daegi");
+    observeMusic((name) => calls.push(name));
+    try { Room.prototype.end.call(room, []); } finally {
+        observeMusic(null);
+        playMusic(null);
+    }
+    assert.deepEqual(calls, [null]);
 });
 
 test("Painting warnings play TICK at the 0x56f9e0 thresholds", () => {

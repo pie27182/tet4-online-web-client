@@ -1244,9 +1244,11 @@ export class Room {
         if (text) this.tell(text.trim(), 5);
     }
 
-    /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat. */
+    /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat.
+     *  It follows the held key across a lock/spawn gap too (the desktop action
+     *  handler does not check for an active polyomino). */
     softDropSound() {
-        if (!this.play?.piece || this.countdown > 0) return;
+        if (!this.play || this.countdown > 0) return;
         sound("softdrop");
     }
 
@@ -2583,7 +2585,9 @@ export class Room {
         this.drawPlates();
         this.showResult(reports);
         this.void = false;
-        playMusic(MUSIC.waiting);
+        // The result handler stops the music stream (0x579ecf); waiting music
+        // only returns when the next game/room state starts it.
+        playMusic();
         if (this.leaving) return this.leave();
         this.wait();
     }

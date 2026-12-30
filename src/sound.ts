@@ -11,15 +11,26 @@ let effects: GainNode | null = null;
 let musicGain: GainNode | null = null;
 let warningGain: GainNode | null = null;
 const sounds: Record<string, Promise<AudioBuffer>> = {};
+const buffers: Record<string, AudioBuffer> = {};
+const activeSources = new Set<AudioBufferSourceNode>();
 const musicBuffers = new Map<string, AudioBuffer>();
 const musicLoading = new Map<string, Promise<AudioBuffer>>();
 let listenersAdded = false;
 const resume = () => { if (context?.state === "suspended") context.resume().catch(() => {}); };
 let observer: ((name: string) => void) | null = null;
+let musicObserver: ((name: string | null) => void) | null = null;
+let musicRequests: (string | null)[] | null = null;
 
 /** Tests observe the effects that would be played, without an AudioContext. */
 export function observeSounds(fn: ((name: string) => void) | null) {
     observer = fn;
+}
+
+/** Tests observe calls to the music stream, without an AudioContext. */
+export function observeMusic(fn: ((name: string | null) => void) | null,
+                             requests: (string | null)[] | null = null) {
+    musicObserver = fn;
+    musicRequests = requests;
 }
 
 /** The lobby's Sound toggle gates the main-frame mouse sounds (0x4f59d0). */
@@ -53,25 +64,67 @@ export async function startSound() {
     if (context.state === "suspended") context.resume().catch(() => {});
     setVolumes();
     pack = await loadPack("sounds");
+    // Soft drop repeats every few milliseconds while held; have its sample ready
+    // before the player can press Down.
+    preloadEffect("softdrop");
 }
 
 const decodeEffect = async (file: Blob) => context!.decodeAudioData(await file.arrayBuffer());
+
+const effectFile = (name: string) => [`te_se_${name}`, name].map((one) => one.toLowerCase())
+    .find((one) => one in (pack?.files ?? {}));
+
+function startEffect(buffer: AudioBuffer) {
+    if (!options.effects || !context || !effects) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(effects);
+    // Hold a reference until it ends: otherwise browsers may collect a playing
+    // source while it is still audible (soft drop repeats this every few ms).
+    activeSources.add(source);
+    source.onended = () => activeSources.delete(source);
+    source.start();
+}
+
+function decodeCached(file: string) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    let pending = sounds[file];
+    if (!pending) {
+        pending = decodeEffect(pack.file(file)).then((buffer) => {
+            buffers[file] = buffer;
+            return buffer;
+        });
+        sounds[file] = pending;
+    }
+    return pending;
+}
+
+/** Decode an effect ahead of time so its first playback can start synchronously. */
+function preloadEffect(name: string) {
+    if (!options.effects || !context) return;
+    const file = effectFile(name);
+    if (!file || buffers[file]) return;
+    decodeCached(file).catch((error) => {
+        delete sounds[file];
+        console.warn("sound effect failed", file, error);
+    });
+}
 
 /** One of the effects, `TE_SE_...`, or another sound by its whole name. */
 export async function play(name: string) {
     observer?.(name);
     if (!options.effects || !context || !effects) return;
-    const file = [`te_se_${name}`, name].map((one) => one.toLowerCase())
-        .find((one) => one in (pack?.files ?? {}));
+    const file = effectFile(name);
     if (!file) return;
+    if (buffers[file]) {
+        startEffect(buffers[file]);
+        return;
+    }
     try {
-        const buffer = await (sounds[file] ??= decodeEffect(pack.file(file)));
-        if (!options.effects || !context) return;
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        source.connect(effects);
-        source.start();
+        const buffer = await decodeCached(file);
+        startEffect(buffer);
     } catch (error) {
+        delete sounds[file];
         console.warn("sound effect failed", file, error);
     }
 }
@@ -141,6 +194,8 @@ async function startMusic() {
 /** Plays a file of game/music over and over. Without a name there is silence. */
 export function playMusic(name?: string | null) {
     const next = name || null;
+    musicRequests?.push(next);
+    musicObserver?.(next);
     if (next === wanted) return;
     wanted = next;
     musicToken++;
