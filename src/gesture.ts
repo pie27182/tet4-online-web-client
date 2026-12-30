@@ -80,8 +80,8 @@ export function gestureMetrics(width: number, height: number): TouchMetrics {
         columnDistance: Math.max(12, unit * 0.55), // drag per column of movement
         softStart: unit * 0.85,                 // deliberate downward drag starts soft drop
         softStop: unit * 0.35,                  // moving back near the start stops it
-        hardDropDistance: unit * 1.6,           // a deliberate downward flick
-        hardDropSpeed: unit * 0.020,            // CSS px/ms, quick and aggressive
+        hardDropDistance: unit * 1.25,          // an easier downward flick
+        hardDropSpeed: unit * 0.016,            // CSS px/ms, quick but forgiving
         holdDistance: unit * 1.5,               // a deliberate upward flick
         holdSpeed: unit * 0.015,                // CSS px/ms
     };
@@ -173,7 +173,7 @@ export class TouchGesture {
             const verticalEnough = Math.abs(ry) >= this.metrics.softStop &&
                 Math.abs(ry) >= Math.abs(rx) * 0.6;
             if (verticalEnough && ry > 0 &&
-                velocityY >= this.metrics.hardDropSpeed * 0.6) {
+                velocityY >= this.metrics.hardDropSpeed * 0.75) {
                 p.flick = "drop";
             } else if (verticalEnough && ry < 0 &&
                        -velocityY >= this.metrics.holdSpeed * 0.6) {

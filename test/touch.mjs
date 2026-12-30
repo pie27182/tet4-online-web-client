@@ -27,6 +27,17 @@ test("gesture distances adapt to screen size and stay bounded in CSS pixels", ()
     assert.ok(phone.hardDropSpeed > 5 * 0.089); // several times the old 8 cells/s (~0.089 px/ms)
     assert.ok(phone.touchSlop >= 2 && phone.touchSlop <= 5);
     assert.ok(phone.touchSlop < phone.tapDistance && phone.touchSlop < phone.columnDistance);
+    assert.ok(phone.softStart < phone.hardDropDistance); // distinct soft drop and hard drop
+});
+
+test("hard drop accepts an easier, lighter downward flick than before", () => {
+    const { gesture, actions, soft } = recogniser();
+    const distance = metrics.unit * 1.3;   // old threshold was 1.6 * unit
+    gesture.down(1, 200, 100, 0, rect);
+    gesture.move(1, 200, 100 + distance, 70);
+    gesture.up(1, 200, 100 + distance, 80);
+    assert.deepEqual(actions, ["drop"]);
+    assert.deepEqual(soft, []);            // pure drop, no soft-drop leak
 });
 
 test("tiny touch slop ignores jitter without delaying drags or cancelling taps", () => {
