@@ -221,13 +221,12 @@ test("soft drop sound is key-driven, not implied by a gravity row", () => {
     assert.deepEqual(names, ["softdrop"]);
 });
 
-test("soft drop sound keeps repeating across lock/spawn when the key is held", () => {
+test("a lock stops held-key repeats until the key is pressed again (0x580bd0 / 0x4c99d0)", () => {
+    // Action 4 requires an active polyomino (CTetMatrix::vf24).
     const room = own(Object.create(Room.prototype), {
         play: { piece: null }, countdown: 0,
     });
-    // Action 4 (0x4e7200) has no active-piece check; the key repeat survives the
-    // one-frame gap between locking a piece and spawning the next one.
-    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), ["softdrop"]);
+    assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), []);
     room.play.piece = {};
     assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), ["softdrop"]);
     room.countdown = 1;
@@ -236,20 +235,74 @@ test("soft drop sound keeps repeating across lock/spawn when the key is held", (
     room.play = null;
     assert.deepEqual(capture(() => Room.prototype.softDropSound.call(room)), []);
 
-    // With a real Keys repeat callback, the piece changing does not restart or
-    // silence the held soft-drop repeats.
+    // 0x4c99d0 marks held keys so their auto-repeat waits for a new press, while
+    // the held down key still controls SDF gravity.
+    const actions = [];
+    const keys = new Keys((action) => { actions.push(action); return true; },
+        { speeds: { das: 100, arr: 33, sdf: 33 } });
+    let soft = 0;
+    keys.onSoftDrop = () => soft++;
+    keys.press({ code: "ArrowDown" });
+    assert.equal(soft, 1);
+    keys.update(28);
+    assert.equal(soft, 2);
+    keys.press({ code: "ArrowLeft" });
+    actions.length = 0;
+    keys.update(100);                        // ARR repeat + soft-drop repeat
+    assert.ok(actions.length > 0);
+    assert.ok(soft > 2);
+    keys.suppressRepeats();                  // the matrix has no active piece
+    actions.length = 0;
+    const softBefore = soft;
+    keys.update(1000);
+    assert.deepEqual(actions, []);
+    assert.equal(soft, softBefore);
+    assert.equal(keys.softDrop(), 33);
+    keys.release({ code: "ArrowDown" });
+    keys.release({ code: "ArrowLeft" });
+    keys.press({ code: "ArrowDown" });      // a new press sounds immediately
+    assert.equal(soft, softBefore + 1);
+    keys.update(28);                         // and repeats again
+    assert.equal(soft, softBefore + 2);
+
+    // The landing handler applies that reset when the piece locks.
+    let suppressed = 0;
+    const field = new Field();
+    const board = { showLanded() {}, draw() {}, showLines() {}, showCombo() {} };
+    const me = { state: 1, field, lines: 0, combo: 0, blind: 0, landedOnce: true,
+                 items: [], board };
+    const locked = own(Object.create(Room.prototype), {
+        modeLetter: "N", rules: "NNNNNNN", practising: true, withItems: false,
+        me, members: [me], seat: 0, participants: [me], time: 0,
+        keys: { suppressRepeats() { suppressed++; } },
+        play: { field, combo: 1, tally: { sent: 0, comboCount: 1, lines: 0 } },
+        report() {}, attack() {}, warn() {}, raiseLevel() {}, drawNumbers() {},
+        drawPiece() {},
+    });
+    Room.prototype.landed.call(locked, { board },
+        { type: T, happy: false, left: 3, top: 2, box: new Array(16).fill(0) },
+        { rows: 0, hardRows: 0, hard: false, lines: [], spin: 0, combo: 0, kind: NOTHING });
+    assert.equal(suppressed, 1);
+
+    // A real held soft-drop key therefore stops bubbling after lock/spawn and
+    // resumes only after release + fresh press.
     const live = own(Object.create(Room.prototype), { play: { piece: {} }, countdown: 0 });
-    const keys = new Keys(() => {}, { speeds: { sdf: 33 } });
-    keys.onSoftDrop = () => Room.prototype.softDropSound.call(live);
+    const liveKeys = new Keys(() => {}, { speeds: { sdf: 33 } });
+    liveKeys.onSoftDrop = () => Room.prototype.softDropSound.call(live);
     const seen = [];
     observeSounds((name) => seen.push(name));
     try {
-        keys.press({ code: "ArrowDown" });
-        keys.update(28);
-        live.play.piece = null;             // lock frame before next() spawns
-        keys.update(33);
-        live.play.piece = {};               // next piece spawned
-        keys.update(33);
+        liveKeys.press({ code: "ArrowDown" });
+        liveKeys.update(28);
+        live.play.piece = null;              // lock frame before next() spawns
+        liveKeys.suppressRepeats();
+        liveKeys.update(33);
+        live.play.piece = {};                // next piece spawned, key still held
+        liveKeys.update(33);
+        liveKeys.update(33);
+        liveKeys.release({ code: "ArrowDown" });
+        liveKeys.press({ code: "ArrowDown" });
+        liveKeys.update(28);
     } finally { observeSounds(null); }
     assert.deepEqual(seen, ["softdrop", "softdrop", "softdrop", "softdrop"]);
 });

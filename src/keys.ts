@@ -28,6 +28,7 @@ export class Keys {
     held: [string, string][];
     repeats: Map<string, number>;
     repeating: Set<string>;
+    suppressed: Set<string>;
     onSoftDrop?: () => void;
     downTimer: number;
     downRepeating: boolean;
@@ -39,6 +40,7 @@ export class Keys {
         this.held = [];                     // [key, action], the last pressed at the end
         this.repeats = new Map();           // by action: milliseconds until the next time
         this.repeating = new Set();         // actions that have passed DAS
+        this.suppressed = new Set();        // held keys whose auto-repeat waits for a new press
         this.downTimer = 0;
         this.downRepeating = false;
     }
@@ -75,6 +77,7 @@ export class Keys {
 
     /** Press an action directly (touch soft drop bypasses custom key bindings). */
     pressAction(action, key) {
+        this.suppressed.delete(key);
         this.held.push([key, action]);
         const das = this.times()[0];
         if (action === "left" || action === "right") {
@@ -99,6 +102,7 @@ export class Keys {
     }
 
     releaseAction(key) {
+        this.suppressed.delete(key);
         const before = this.sideways();
         this.held = this.held.filter(([held]) => held !== key);
         const side = this.sideways();
@@ -115,16 +119,29 @@ export class Keys {
     releaseAll() {
         this.held = [];
         this.repeating.clear();
+        this.suppressed.clear();
         this.downTimer = 0;
         this.downRepeating = false;
     }
 
+    /** The matrix calls 0x4c99d0 when no polyomino is active: every held key stops
+     *  auto-repeating until it is released and pressed again. The held state itself
+     *  remains, so SDF gravity still sees the down key (0x6593a6). */
+    suppressRepeats() {
+        for (const [key] of this.held) this.suppressed.add(key);
+    }
+
+    sidewaysEntry() {
+        return this.held.findLast(([, action]) => action === "left" || action === "right");
+    }
+
     sideways() {
-        return this.held.findLast(([, action]) => action === "left" || action === "right")?.[1];
+        return this.sidewaysEntry()?.[1];
     }
 
     update(time) {
-        if (this.onSoftDrop && this.held.some(([, action]) => action === "down")) {
+        const downHeld = this.held.some(([key, action]) => action === "down" && !this.suppressed.has(key));
+        if (this.onSoftDrop && downHeld) {
             this.downTimer -= time;
             if (this.downTimer <= 0) {
                 this.onSoftDrop();
@@ -139,8 +156,9 @@ export class Keys {
                 }
             }
         }
-        const action = this.sideways();
-        if (!action) return;
+        const side = this.sidewaysEntry();
+        if (!side || this.suppressed.has(side[0])) return;
+        const action = side[1];
         const [das, interval] = this.times();
         let left = (this.repeats.get(action) ?? das) - time;
         if (left > 0) {

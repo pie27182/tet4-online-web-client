@@ -1244,11 +1244,10 @@ export class Room {
         if (text) this.tell(text.trim(), 5);
     }
 
-    /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat.
-     *  It follows the held key across a lock/spawn gap too (the desktop action
-     *  handler does not check for an active polyomino). */
+    /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat while
+     *  a polyomino exists (CTetMatrix::vf24 checks the piece first). */
     softDropSound() {
-        if (!this.play || this.countdown > 0) return;
+        if (!this.play?.piece || this.countdown > 0) return;
         sound("softdrop");
     }
 
@@ -1271,6 +1270,9 @@ export class Room {
     softDropped(rows = 1) {}                // Single Mode adds one point per row
 
     landed({ board }, piece, { rows, hardRows = rows, hard = false, lines, spin, combo, kind, ton10 }) {
+        // 0x580bd0 with no active polyomino calls 0x4c99d0: held keys stop repeating
+        // (and the soft-drop bubbling stops) until they are pressed again.
+        this.keys?.suppressRepeats?.();
         const { field } = this.play, mode = this.modeLetter;
         const me = this.me;
         if (this.withItems && me.blind > 0) {
@@ -2342,6 +2344,7 @@ export class Room {
         play.piece = null;
         this.updatePaintingUI();
         play.next();
+        this.keys?.suppressRepeats?.();
         if (play.piece) {
             play.piece.active = true;
             play.fresh = true;
