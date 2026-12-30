@@ -45,7 +45,7 @@ export const WEIGHTS = [
     [0, 5, 10, 10, 4],      // 19 방패
     [1, 1, 1, 5, 10],       // 20 디스펠
     [1, 1, 1, 5, 10],       // 21 증폭
-    [0, 0, 0, 0, 0],        // 22 트리플: never comes by weight (ITEMS.md)
+    [1, 1, 1, 5, 10],       // 22 트리플 (0x642580 record 22; totals 106/131/131/85/104)
 ];
 export const THRESHOLDS = [30, 50, 75, 80, 100];
 
@@ -489,10 +489,12 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
     const kind = ITEM_RULES[item][0];
     const heightOf = (member) => stackHeight(member.field ?? new Field());
     if (rule === 3) {
-        // 0x4e44c0: another active player (not me) outside my team.
+        // 0x4e44c0: another active player (not me) outside my team. With no
+        // candidate left, desktop returns the user's own seat (0x4e45a0), while
+        // an empty room is the only case that returns 0xffffffff (null here).
         const pool = list.filter((member) => member.seat !== me.seat
             && !(teamMode && member.team === myTeam));
-        if (!pool.length) return null;
+        if (!pool.length) return me.seat;
         return pool[Math.floor(rng() * pool.length)].seat;
     }
     if (teamMode && item === 12) {

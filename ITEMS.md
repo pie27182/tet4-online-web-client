@@ -40,10 +40,11 @@ alone, rule in teams.
 | 19 방패 | 0 5 10 10 4 | good | 0 | 2 |
 | 20 디스펠 | 1 1 1 5 10 | good | 0 | 2 |
 | 21 증폭 | 1 1 1 5 10 | good | 0 | 0 |
-| 22 트리플 | never comes by weight | good | 0 | 0 |
+| 22 트리플 | 1 1 1 5 10 | good | 0 | 0 |
 
 Rules (0x4e4400): 0 oneself; 1 the lowest stack, 2 the highest one, 3 a random one, among the others (bad) or the
-own team (good). Alone and practising: oneself.
+own team (good). With no candidate left, rule 3 falls back to the user's own seat; only an empty room returns
+no target. Alone and practising: oneself.
 
 ## Using them
 
@@ -106,4 +107,6 @@ If the falling piece does not fit afterwards it is pushed up; if it cannot, the 
 - Sounds, by item: item_at_plus01, item_at_plus02, tt3ibomb, item_speedup, item_dark, item_delete, item_twist, item_switch,
   item_reverse, item_blind, item_ated_del01, item_ated_del02, item_mirror, item_cut, tt3ton10drop, item_drop,
   item_push, item_clear, item_slow, item_shield, item_dispel, item_amplify, item_triple.
-- `BasicData` for one who comes later: `_4` the number of items, `_6` the twelve items.
+- `BasicData` for one who comes later: `_4` the number of items, `_6` the twelve items (pending tab rotations
+  undone), `_5` the destination seat and the final byte (`to` in the server table) the combo count (+0x92c);
+  `_2` is the sender's leave-reservation flag.

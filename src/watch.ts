@@ -1,6 +1,7 @@
 // The fan patch uses the old speed button for watching. Only the server changes the seats.
 
 import { HAPPY_CELL, HAPPY_FACE } from "./rules.ts";
+import { rotateItems } from "./items.ts";
 
 const RETRY = 3000;
 const [OWN, SEND_BOARD, WAITING, START_AGAIN, WATCHING, NEW_ROOM, BUTTON, ACK] =
@@ -84,16 +85,21 @@ const plain = (cells: Uint8Array): Uint8Array => {
     return copy;
 };
 
-export function snapshot(member: any, to: any, playing: any, inGame: any) {
-    const { field, team, rank = 255, lines, combo = 0, items = [] } = member;
+export function snapshot(member: any, to: any, playing: any, leaving: any) {
+    const { field, team, rank = 255, lines, combo = 0, items = [], turns = 0 } = member;
     const slots = new Uint8Array(12);
-    const list = Array.from((items ?? []) as Iterable<number>).slice(0, 12);
+    // 0x4e2cc0 rotates the pending tabs back out (right) before sending, so the
+    // delayed ItemGet/Remove/Use turns rotate the receiver's copy correctly.
+    const list = rotateItems(Array.from((items ?? []) as Iterable<number>).slice(0, 12), -turns);
     slots.set(list);
     return {
-        _1: Number(playing), _2: Number(inGame), _3: team, _4: list.length, to,
+        // Wire BasicData fields: the server's names `_5` and `to` are misleading;
+        // desktop vf0c puts destination in `_5` and combo (+0x92c) in the last byte.
+        _1: Number(playing), _2: Number(leaving), _3: team, _4: list.length,
+        _5: to,
         _6: slots,                          // the twelve item slots
         _7: playing ? plain(field.cells.subarray(200)) : new Uint8Array(200),
         _8: playing ? plain(field.cells.subarray(0, 200)) : new Uint8Array(200),
-        _11: rank, _12: lines, _13: combo,
+        _11: rank, _12: lines, to: combo,
     };
 }

@@ -89,7 +89,7 @@ test("soft drop scores a point per row and a rotated O hard-drops one row less",
     assert.equal(landingScore(still.kind, 0, 0, still.hardRows).drop, -2);
 });
 
-test("the max combo count counts the first clearing piece (BasicData _13)", () => {
+test("the max combo count counts the first clearing piece (BasicData last byte)", () => {
     const field = new Field();
     for (let col = 0; col < 10; col++) if (col !== 4 && col !== 5) field.set(col, 19, 3);
     const play = new Play(field, { moved() {}, held() {}, landed() {} });

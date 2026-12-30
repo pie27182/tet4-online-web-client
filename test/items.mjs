@@ -32,7 +32,10 @@ test("item tables match ITEMS.md", () => {
     assert.deepEqual(WEIGHTS[0], [30, 10, 5, 0, 2]);
     assert.deepEqual(WEIGHTS[9], [0, 10, 15, 0, 0]);
     assert.deepEqual(WEIGHTS[21], [1, 1, 1, 5, 10]);
-    assert.deepEqual(WEIGHTS[22], [0, 0, 0, 0, 0]);     // triple never comes by weight
+    assert.deepEqual(WEIGHTS[22], [1, 1, 1, 5, 10]);    // 0x642580 record 22
+    const totals = [0, 1, 2, 3, 4].map((group) =>
+        WEIGHTS.reduce((sum, row) => sum + row[group], 0));
+    assert.deepEqual(totals, [106, 131, 131, 85, 104]); // CTetItemManager ctor 0x4c0930
     assert.equal(WEIGHTS.length, ITEM_RULES.length);
     assert.equal(ITEM_SOUNDS.length, 23);
     assert.deepEqual(ITEM_RULES[0], [0, 1, 2]);
@@ -67,20 +70,26 @@ test("combo groups and item rolls follow 0x4e24e0 and 0x4c09b0", () => {
     rng = () => rolls.shift();
     assert.equal(rollItem(11, rng), 0);
 
-    // Pick every weighted item in group 4 and make sure 22 is unreachable.
+    // Pick every weighted item in group 4, including Triple (22).
     const weights = WEIGHTS.map((row) => row[4]);
     const total = weights.reduce((a, b) => a + b, 0);
-    assert.equal(weights[22], 0);
-    for (let item = 0; item < 22; item++) {
+    assert.equal(weights[22], 10);
+    for (let item = 0; item < 23; item++) {
         if (!weights[item]) continue;
         const before = weights.slice(0, item).reduce((a, b) => a + b, 0);
         let calls = 0;
         const pick = () => (calls++ === 0 ? 0 : (before + 0.5) / total);
         assert.equal(rollItem(20, pick), item);
     }
-    rolls = [0, 0.999999];
-    rng = () => rolls.shift();
-    assert.notEqual(rollItem(20, rng), 22);
+    // Triple has a positive weight in all five combo groups.
+    for (const [group, combo] of [[0, 1], [1, 3], [2, 6], [3, 9], [4, 11]]) {
+        const column = WEIGHTS.map((row) => row[group]);
+        const sum = column.reduce((a, b) => a + b, 0);
+        const before = column.slice(0, 22).reduce((a, b) => a + b, 0);
+        let calls = 0;
+        const pick = () => (calls++ === 0 ? 0 : (before + 0.5) / sum);
+        assert.equal(rollItem(combo, pick), 22, `group ${group}`);
+    }
 });
 
 test("item slots, rotation and ItemGet/Remove sync", () => {
@@ -327,9 +336,14 @@ test("choosing a target follows the four rules (0x4e4400)", () => {
         0: make(0, 1, 6), 1: make(1, 1, 8), 2: make(2, 2, 1),
     };
     assert.equal(chooseTarget(10, near[0], near), 0);
-    // bad with only teammates: no target
+    // bad with only teammates: rule 3 falls back to the user's own seat (0x4e45a0)
     const alone = { 0: team[0], 1: team[1] };
-    assert.equal(chooseTarget(0, team[0], alone), null);
+    assert.equal(chooseTarget(0, team[0], alone), null);       // rule 2 has no enemy target
+    assert.equal(chooseTarget(2, team[0], alone), 0);          // rule 3 returns own seat
+    assert.equal(chooseTarget(2, members[0], { 0: members[0] }), 0);
+    // Only a completely empty room returns "no target" (0xffffffff).
+    assert.equal(chooseTarget(2, make(0, 0, 0), {}), null);
+    assert.equal(chooseTarget(0, make(0, 0, 0), {}), null);
 
     // Desktop rule bounds: lowest-stack starts at 20; highest-stack starts at 0/ -1.
     const full = make(1, 0, 20), meLow = make(0, 0, 1);
@@ -471,21 +485,27 @@ test("BasicData carries the item count and all twelve slots", () => {
     field.set(2, -1, 6);
     const member = { field, team: 1, rank: 255, lines: 7, combo: 2, items: [3, 10, 22] };
     const data = snapshot(member, 4, true, true);
-    assert.equal(data.to, 4);
+    assert.equal(data._5, 4);                    // destination seat (wire _5)
+    assert.equal(data.to, 2);                    // combo in the last byte (wire to)
+    assert.equal(data._13, undefined);
     assert.equal(data._4, 3);
     assert.ok(data._6 instanceof Uint8Array);
     assert.equal(data._6.length, 12);
     assert.deepEqual(Array.from(data._6), [3, 10, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     assert.equal(data._1, 1);
-    assert.equal(data._2, 1);
+    assert.equal(data._2, 1);                    // exit reservation ("leaving")
     assert.equal(data._3, 1);
     assert.equal(data._11, 255);
     assert.equal(data._12, 7);
     assert.equal(data._7[19 * 10 + 1], 5);       // visible row 19, column 1
     assert.equal(data._8[(20 - 1) * 10 + 2], 6);  // hidden row -1, column 2
-    const idle = snapshot({ ...member, items: [] }, 2, false, true);
+    const idle = snapshot({ ...member, items: [] }, 2, false, false);
     assert.equal(idle._4, 0);
+    assert.equal(idle._2, 0);
     assert.equal(idle._7.every((cell) => cell === 0), true);
+    // Pending tab turns are rotated back out for the wire (0x4e2cc0).
+    const rotated = snapshot({ ...member, items: [10, 22, 3], turns: 1 }, 4, true, false);
+    assert.deepEqual(Array.from(rotated._6), [3, 10, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
 test("drop field ignores hidden cells and clears full rows after gravity", () => {

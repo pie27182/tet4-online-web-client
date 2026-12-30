@@ -32,6 +32,7 @@ const { Room } = await import("../src/room.ts");
 const { Single } = await import("../src/single.ts");
 const { Field, NOTHING, TON10 } = await import("../src/rules.ts");
 const { tenTons, setFieldParts } = await import("../src/items.ts");
+const { snapshot } = await import("../src/watch.ts");
 
 const own = (object, values) => {
     for (const [key, value] of Object.entries(values)) {
@@ -307,6 +308,68 @@ test("the matrix tick runs before the item matrix clock and gamer timers (0x580b
     assert.deepEqual(order, ["keys", "update", "matrix", "items"]);
 });
 
+test("BasicData reads destination from _5 and combo from the last byte (0x431350, 0x4e3120)", () => {
+    const field = new Field();
+    const board = { items: { random: { element: { hidden: false } } }, draws: 0, draw() { this.draws++; } };
+    const who = { seat: 1, state: 0, field, board, items: [], turns: 2 };
+    const room = own(Object.create(Room.prototype), {
+        seat: 2, inGame: true, withItems: true,
+        setTeam(seat, team) { this.teamSet = [seat, team]; },
+        itemLimit: () => 6,
+        updateItemVisuals() {},
+        rank() {},
+    });
+    const visible = new Uint8Array(200), hidden = new Uint8Array(200);
+    visible[10] = 7;
+    hidden[19 * 10 + 3] = 6;                    // hidden row -1, column 3
+    const items = new Uint8Array(12);
+    items[0] = 3; items[1] = 10;
+    const message = {
+        _1: 1, _2: 0, _3: 3, _4: 2, _5: 2, _6: items, _7: visible, _8: hidden,
+        _11: 255, _12: 5, to: 4,
+    };
+    Room.prototype.receive.call(room, who, message);
+    assert.deepEqual(room.teamSet, [1, 3]);
+    assert.equal(who.state, 1);
+    assert.equal(who.lines, 5);
+    assert.equal(who.combo, 4);
+    assert.equal(who.field.at(0, 1), 7);
+    assert.equal(who.field.at(3, -1), 6);
+    assert.equal(who.field.cells[19 * 10 + 3], 6);
+    assert.deepEqual(who.items, [3, 10]);
+    assert.equal(who.turns, 0);
+    assert.equal(board.items.random.element.hidden, true);
+    assert.equal(board.draws, 1);
+
+    // Old wrong layout (destination in the last byte) must not be accepted.
+    const untouched = { seat: 1, state: 0, field: new Field(), board, items: [] };
+    Room.prototype.receive.call(room, untouched, { ...message, _5: 5, to: 2 });
+    assert.equal(untouched.state, 0);
+    assert.equal(untouched.lines, undefined);
+});
+
+test("remote Combo updates the sender's max combo from the wire count (0x4e0d90)", () => {
+    const shown = [], said = [];
+    const remote = { seat: 1, combo: 0, maxCombo: 0xff,
+                     board: { showCombo(count) { shown.push(count); } } };
+    const room = own(Object.create(Room.prototype), {
+        seat: 0, members: [null, remote],
+        say(...args) { said.push(args); },
+    });
+    const handlers = room.handlers;
+    handlers.Room_OrderTypeComboTetris({ seat: 1, _1: 4, _2: 2 });
+    assert.equal(remote.combo, 4);              // stored raw like +0x92c
+    assert.equal(remote.maxCombo, 4);           // +0x92d
+    assert.equal(shown.at(-1), 4);
+    assert.equal(said.at(-1)[1], 2);
+    handlers.Room_OrderTypeComboTetris({ seat: 1, _1: 2, _2: 0 });
+    assert.equal(remote.combo, 4);              // only rises
+    assert.equal(remote.maxCombo, 4);
+    handlers.Room_OrderTypeComboTetris({ seat: 1, _1: 7, _2: 3 });
+    assert.equal(remote.combo, 7);
+    assert.equal(remote.maxCombo, 7);
+});
+
 test("the countdown frame starts nothing; the first piece spawns on the next matrix tick (0x4e29e0, 0x580bd0)", () => {
     const order = [];
     const room = own(Object.create(Room.prototype), {
@@ -327,4 +390,28 @@ test("the countdown frame starts nothing; the first piece spawns on the next mat
     order.length = 0;
     Room.prototype.tick.call(room, 27);
     assert.deepEqual(order, ["keys", "update"]);
+});
+
+test("share sends leave-reservation state in _2, destination in _5 and combo in to", () => {
+    const field = new Field();
+    const me = { seat: 0, state: 1, field, team: 1, lines: 3, combo: 5, items: [7, 8], turns: 1 };
+    const target = { seat: 2 };
+    const sent = [];
+    const room = own(Object.create(Room.prototype), {
+        seat: 0, me, members: [me, null, target], inGame: true, leaving: true, practising: false,
+        send(name, values) { sent.push([name, values]); },
+    });
+    Room.prototype.share.call(room, 2);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][0], "Room_OrderTypeBasicDataTetris");
+    const values = sent[0][1];
+    assert.equal(values._1, 1);
+    assert.equal(values._2, 1);
+    assert.equal(values._5, 2);
+    assert.equal(values.to, 5);
+    assert.deepEqual(Array.from(values._6).slice(0, 3), [8, 7, 0]);
+    room.leaving = false;
+    sent.length = 0;
+    Room.prototype.share.call(room, 2);
+    assert.equal(sent[0][1]._2, 0);
 });

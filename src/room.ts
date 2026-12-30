@@ -302,7 +302,19 @@ export class Room {
             }),
             Room_OrderTypeComboTetris: ({ seat, _1: count, _2: lines }) => {
                 this.say(COMBO_TEXT, seat + 1, count, lines);
-                if (seat !== this.seat) member(seat)?.board.showCombo(count);
+                const who = member(seat);
+                if (who) {
+                    // 0x4e0d90 stores the wire combo (combo count - 1) raw into
+                    // +0x92c/+0x92d when it exceeds the previous max.
+                    if ((who.combo ?? 0) < count) {
+                        who.combo = count & 0xff;
+                        if (who.maxCombo === undefined || who.maxCombo === 0xff
+                            || who.maxCombo < (count & 0xff)) {
+                            who.maxCombo = count & 0xff;
+                        }
+                    }
+                    if (seat !== this.seat) who.board.showCombo(count);
+                }
             },
             Room_OrderTypeGarbageSendTetris: ({ seat, _1: lines, _2: hole, _3: kind }) => {
                 if (lines && kind < BY_COMBO) {
@@ -375,12 +387,13 @@ export class Room {
     share(target) {
         if (target === this.seat || !this.members[target]) return;
         this.send("Room_OrderTypeBasicDataTetris",
-                  snapshot(this.me, target, this.me.state === PLAYING, this.inGame));
+                  snapshot(this.me, target, this.me.state === PLAYING, this.leaving));
     }
 
-    receive(who, { _1: playing, _3: team, _4: itemCount, _6: items, to, _7: visible, _8: hidden,
-                   _11: rank, _12: lines, _13: combo }) {
-        if (to !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
+    // _2 is the sender's leave-reservation flag (GameInfo+0x28), not inGame.
+    receive(who, { _1: playing, _3: team, _4: itemCount, _5: destination,
+                   _6: items, _7: visible, _8: hidden, _11: rank, _12: lines, to: combo }) {
+        if (destination !== this.seat || visible.length !== 200 || hidden.length !== 200) return;
         this.setTeam(who.seat, team);
         if (!this.inGame) return;
         if (playing) {
@@ -407,7 +420,7 @@ export class Room {
         const { seat } = member;
         const joined = this.seat !== undefined;
         this.members[seat] = Object.assign(member, {
-            state: WAITING, team: 0, lines: 0, field: new Field(), items: [], turns: 0,
+            state: WAITING, team: 0, lines: 0, combo: 0, maxCombo: 0xff, field: new Field(), items: [], turns: 0,
             mirror: 0, shield: 0, speed: 0, slow: 0, reverse: 0, triple: 0, amplify: 0,
             blind: 0, dark: 0, reflections: [], landedOnce: false,
         });
@@ -956,7 +969,7 @@ export class Room {
             if (!member) continue;
             const plays = players.includes(member.member);
             Object.assign(member, { state: plays ? PLAYING : WAITING, team: teams[seat],
-                                    lines: 0, combo: 0, rank: undefined, figures: null, change: 0,
+                                    lines: 0, combo: 0, maxCombo: 0xff, rank: undefined, figures: null, change: 0,
                                     skips: 0, shadowDone: false, shadowTimeover: false,
                                     finishAt: 0, endPressedAt: 0, remaining: 0, cleared: 0 });
             this.resetMemberItems(member, plays);
@@ -1275,6 +1288,7 @@ export class Room {
             this.raiseLevel(this.play.tally.lines);
         } else {
             this.me.combo = this.play.tally.comboCount ?? this.play.tally.combo;
+            if (this.me.combo > 0) this.me.maxCombo = this.me.combo;
             this.addLines(this.me, lines.length);
         }
         if (mode === "H" && this.painting && this.play) this.updatePainting();
