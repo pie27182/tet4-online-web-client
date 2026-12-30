@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { inflateSync, deflateSync, crc32 } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-export const HERE = new URL("./", import.meta.url).pathname, SITE = new URL("../site/", import.meta.url).pathname;
+export const HERE = new URL("./", import.meta.url).pathname, SITE = new URL("../public/", import.meta.url).pathname;
 export const index = JSON.parse(readFileSync(HERE + "index.json", "utf8"));
 
 export function png(data) {                         // 8 bits, RGB or RGBA -> premultiplied RGBA as floats

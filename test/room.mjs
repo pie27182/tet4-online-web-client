@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Play, NEXT } from "../site/play.js";
-import { Keys } from "../site/keys.js";
-import { Field } from "../site/rules.js";
-import { Watch, snapshot } from "../site/watch.js";
+import { Play, NEXT } from "../src/play.ts";
+import { Keys } from "../src/keys.ts";
+import { Field } from "../src/rules.ts";
+import { Watch, snapshot } from "../src/watch.ts";
 
 test("numpad layouts and the reverse option follow the room's key chart", () => {
     const options = {}, actions = [], keys = new Keys((action) => actions.push(action), options);
@@ -216,7 +216,7 @@ test("a snapshot addresses one seat and keeps visible and hidden rows separate",
 });
 
 test("Animation.load stays a promise after the pictures are decoded", async () => {
-    const { Animation } = await import("../site/animation.js");
+    const { Animation } = await import("../src/animation.ts");
     const old = globalThis.createImageBitmap;
     globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
     try {
@@ -238,7 +238,7 @@ test("Animation.load stays a promise after the pictures are decoded", async () =
 });
 
 test("animation layers with visibility keys hide after their last shown step", async () => {
-    const { Animation } = await import("../site/animation.js");
+    const { Animation } = await import("../src/animation.ts");
     const layer = { shown: true, picture: [0, -1], place: [0, 0], pivot: [0, 0],
                     scale: [1, 1], rotation: [0], look: [1, 255],
                     motions: { shown: [[0, -1, 1], [36, -1, 0]] } };
@@ -253,7 +253,7 @@ test("animation layers with visibility keys hide after their last shown step", a
 });
 
 test("digit strips use the original pictures rather than browser fonts", async () => {
-    const { WORDS } = await import("../site/words.js");
+    const { WORDS } = await import("../src/words.ts");
     const strips = [
         "iconnumber", "ending_number", "endingl_gagenumminus", "endingl_gagenumplus",
         "event_num", "happyc_num01", "happyc_num02", "happycube_countnum", "hold_01num",

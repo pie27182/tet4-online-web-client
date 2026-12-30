@@ -7,10 +7,10 @@ import {
     deleteItemCells, dropField, explodeBomb, fieldEffect, itemGroup, itemLevel, itemSlots,
     itemsInRows, powerField, riseRows, rollItem, rotateItems, setFieldParts, shiftDown,
     stackHeight, switchField, tenTons, tickBombs, twistField, useTargets,
-} from "../site/items.js";
-import { Field, HAPPY_CELL, Piece, TON10, cellsOf } from "../site/rules.js";
-import { Play } from "../site/play.js";
-import { snapshot } from "../site/watch.js";
+} from "../src/items.ts";
+import { Field, HAPPY_CELL, Piece, TON10, cellsOf } from "../src/rules.ts";
+import { Play } from "../src/play.ts";
+import { snapshot } from "../src/watch.ts";
 
 const fieldWith = (cells) => {
     const field = new Field();

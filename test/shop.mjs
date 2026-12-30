@@ -13,7 +13,7 @@ import {
     decorationItems, canWearDecoration, wearFields, canDeleteDecoration, deleteMessageName,
     missionRows, missionCounts, missionPage, decorationsPage, ownSummary, itemName,
     cleanDecorationName, formatNumber,
-} from "../site/shop-logic.js";
+} from "../src/shop-logic.ts";
 
 const metadata = {
     groups: {

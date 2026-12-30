@@ -2,7 +2,9 @@
 
 A browser client for [tet4-server](https://github.com/pie27182/tet4-server) and the 2012 game
 (`Tet4.exe` 1.3.4). Open the page, sign in and play in the same rooms and by the same
-messages as the players with the Windows client. Plain JavaScript, no framework, no build step.
+messages as the players with the Windows client. Plain TypeScript modules built by Vite, with no
+framework and no runtime dependencies; fields use Canvas 2D with a WebGL2 fast path, sound uses
+Web Audio, and game timing runs in a Web Worker.
 
 ## What works
 
@@ -36,25 +38,39 @@ later. In Korean the exact original bitmaps are shown for static artwork and con
 and fastest); dynamic text, fields, inputs and lists remain native HTML/Canvas. In English, captioned
 pictures are redrawn as HTML/CSS with live text so they can be translated.
 
-Convert locally and deploy only `site/`. The converter leaves the original game intact, keeps its
-original artwork, and omits obsolete service notices. Replace old deployments with a fresh
-conversion so stale images are not served.
+Convert and build locally, then deploy only `dist/`. The converter leaves the original game
+intact, keeps its original artwork, and omits obsolete service notices. Replace old deployments
+with a fresh build so stale images are not served.
 
-1. Convert the game's files, once, and again after an update that changes `convert.py`, `site/words.js` or `site/look/`:
+1. Install the build tools and convert the game's files, once, and again after an update that
+   changes `convert.py`, `src/words.ts` or `public/look/`:
 
    ```bash
+   npm install
    python3 -m pip install pillow
    python3 convert.py /path/to/the/game
    ```
 
-2. Start the server with them, and open `http://localhost:8080`:
+   Conversion writes the generated `public/game/` assets; they are not committed.
+
+2. Build the client:
+
+   ```bash
+   npm run build
+   ```
+
+   For live development use `npm run dev` and open the printed Vite URL.
+
+3. Start the server with the built client, and open `http://localhost:8080`:
 
    ```bash
    cd /path/to/tet4-server
-   python3 -m tet4server --db tet4.db --web /path/to/tet4-online-web-client/site
+   python3 -m tet4server --db tet4.db --web /path/to/tet4-online-web-client/dist
    ```
 
 The server gives out the page and accepts WebSockets for every channel at this one address.
+Checks: `npm test` (game rules and protocol logic in Node), `npm run typecheck`, and
+`npm run check` for all three plus a production build.
 
 The game's files belong to their owners. Whether you may offer them on a public site is for you to
 settle.
@@ -63,14 +79,15 @@ settle.
 
 | File | What it does |
 |---|---|
-| `convert.py` | the game's screens, pictures, animations, sounds, maps and texts → `site/game` |
-| `site/look/`, `words.js`, `draw.js` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
-| `site/main.js` | sign-in, and the way into the lobby |
-| `site/lobby.js`, `dialogs.js`, `grades.js` | the lobby and its windows |
-| `site/room.js`, `maps.js`, `board.js`, `watch.js` | rooms, choosing maps, fields and watching games |
-| `site/play.js`, `rules.js`, `keys.js` | the player's own game; the rules and tables; the keys |
-| `site/net.js`, `codec.js` | the connection; the messages as bytes |
-| `site/screen.js`, `controls.js`, `animation.js` | the game's own layouts as elements of the page |
-| `site/sound.js`, `options.js`, `ticks.js` | sounds and music; what the player chose; the clock of a game |
+| `convert.py` | the game's screens, pictures, animations, effects, sounds, maps and texts → `public/game` |
+| `src/` | TypeScript source; `src/main.ts` is the entry point |
+| `public/look/`, `src/words.ts`, `src/draw.ts` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
+| `src/main.ts` | sign-in, and the way into the lobby |
+| `src/lobby.ts`, `dialogs.ts`, `grades.ts` | the lobby and its windows |
+| `src/room.ts`, `maps.ts`, `board.ts`, `board-layer.ts`, `watch.ts` | rooms, choosing maps, Canvas 2D/WebGL2 fields and watching games |
+| `src/play.ts`, `rules.ts`, `keys.ts`, `items.ts`, `modes.ts` | the player's own game; rules and tables; keys and item/mode logic |
+| `src/net.ts`, `codec.ts` | the connection; the messages as bytes |
+| `src/screen.ts`, `controls.ts`, `animation.ts`, `hef.ts` | the game's layouts as DOM elements and Canvas 2D/WebGL animations, including `.hef` particle effects |
+| `src/sound.ts`, `options.ts`, `ticks.ts` | Web Audio effects and streaming music; saved options; the Web Worker game clock |
 
-How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Mona S and NeoDunggeunmo](site/fonts/LICENSE.txt).
+How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md). The fonts are [Mona S and NeoDunggeunmo](public/fonts/LICENSE.txt).

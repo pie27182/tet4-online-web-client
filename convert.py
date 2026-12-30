@@ -3,7 +3,7 @@
 
     python3 convert.py GAME_FOLDER
 
-It goes into site/game. Needs Pillow (python3-pil).
+It goes into public/game. Needs Pillow (python3-pil).
 
 A .pack file is a u32, the length of the compressed JSON that comes next, and pictures or sounds
 one after the other. The JSON has the "screens", as the game's own XML files describe them, the
@@ -31,7 +31,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-SITE = Path(__file__).resolve().parent / "site"
+PUBLIC = Path(__file__).resolve().parent / "public"
 PACKS = {
     "lobby": {"lobby": "tet4/tet4channel/xml/tet4channel.xml"},
     "room": {"room": "tet4/xml/tet4ui.xml", "race": "tet4/xml/tet4ui_race.xml",
@@ -44,9 +44,8 @@ GOODS = "tet4/shop/data/shopdatalist.xml"
 EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 BLOCKS = {22: "main", 16: "next_16", 12: "next_10", 10: "sub"}               # by the size of a cell
 SKIPPED = {
-    "tet4/images/br_02.hef", "tet4/images/itemmode/icon_move.hef",      # clouds of particles
     *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
-    "tet4/images/tip_text.hsv",                                         # text in site/tips.js
+    "tet4/images/tip_text.hsv",                                         # text in src/tips.ts
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
@@ -62,7 +61,7 @@ def main() -> None:
         parser.error(f"there is no Tet4.exe in {folder}")
     game = {path.relative_to(folder).as_posix().lower(): path
             for path in folder.rglob("*") if path.is_file()}
-    out = SITE / "game"
+    out = PUBLIC / "game"
     out.mkdir(exist_ok=True)
     # Keep the detailed illustrations separate from the browser-drawn frames.
     images = "tet4/tet4channel/images/"
@@ -395,7 +394,10 @@ def read_maps(data: bytes) -> list[dict]:
 # ---- Pictures
 
 def convert(data: bytes, path: str = "") -> tuple[bytes, int, int]:
-    """A picture as WebP, without loss, and its size; an animated one stays as it is."""
+    """A picture as WebP, without loss, and its size; an animated one stays as it is.
+    Particle effects (.hef) keep their original bytes for the browser's effect reader."""
+    if path.endswith(".hef"):
+        return data, 0, 0
     image = Image.open(io.BytesIO(data))
     if image.format == "GIF" and image.n_frames > 1:
         return data, *image.size

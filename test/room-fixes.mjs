@@ -28,10 +28,10 @@ globalThis.document = {
     querySelector: () => null, querySelectorAll: () => [],
 };
 
-const { Room } = await import("../site/room.js");
-const { Single } = await import("../site/single.js");
-const { Field, NOTHING, TON10 } = await import("../site/rules.js");
-const { tenTons } = await import("../site/items.js");
+const { Room } = await import("../src/room.ts");
+const { Single } = await import("../src/single.ts");
+const { Field, NOTHING, TON10 } = await import("../src/rules.ts");
+const { tenTons } = await import("../src/items.ts");
 
 const own = (object, values) => {
     for (const [key, value] of Object.entries(values)) {

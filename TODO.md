@@ -47,12 +47,13 @@ Remaining work includes the less common dialogs, results, shop and animated text
 
 ## 7. Under the hood
 
-- Check Firefox 115, Safari 18.4 and a weak computer.
-- Tests: `rules.js` and `play.js` run in Node without a page; two pages can play each other in
-  Playwright and compare their fields.
-- `convert.py` leaves out the two particle effects (`.hef`). `animation.js` draws the usual blends
-  only.
+- Check Firefox 115, Safari 18.4 and a weak computer (the main board falls back to Canvas 2D when
+  WebGL2 is unavailable).
+- Tests: `src/rules.ts` and `src/play.ts` run in Node without a page (`npm test`); two pages can
+  play each other in Playwright and compare their fields.
+- The two `.hef` particle effects are parsed from the converted packs and drawn by `src/hef.ts`;
+  the full 11/12/13 blend table is in `src/animation.ts` (RgbSub uses Canvas 2D's difference, the
+  closest native operation to the D3D subtract mode).
 - Compare lock resets after kicks, garbage while a piece falls, T-spin and combo outcomes with the
   same inputs and fields in both clients. Check animation triggers and start offsets separately
   from the frame durations in the `.hsv` files.
-- A lost connection ends in the sign-in; the original's messages for it are not shown.

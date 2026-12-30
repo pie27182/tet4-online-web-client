@@ -28,13 +28,17 @@ python3 -m tet4server --help
 
 ## Client
 
-On your own computer, follow [Host it](README.md#host-it) through conversion. Only deploy
-assets you may distribute. Copy the resulting `site` directory to a fresh `/opt/tet4-site`
-on the server. Keep the original game, database, keys and logs outside that directory.
+On your own computer, follow [Host it](README.md#host-it) through conversion and `npm run build`.
+Only deploy assets you may distribute. Copy the contents of the resulting `dist` directory to a
+fresh `/opt/tet4-site` on the server. Keep the original game, database, keys and logs outside
+that directory.
 
 ```sh
 # On your computer in the web client checkout
-scp -r site admin@play.example.org:tet4-site
+npm ci
+python3 convert.py /path/to/the/game
+npm run build
+scp -r dist admin@play.example.org:tet4-site
 # On the server as root, for a first deployment
 cp -r /home/admin/tet4-site /opt/tet4-site
 chmod -R a+rX /opt/tet4-site

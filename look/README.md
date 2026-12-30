@@ -9,10 +9,10 @@ both languages.
 
 | | |
 |---|---|
-| `site/look/*.css` | how a picture looks: rules by the name of its file, `btncreateroom.png` → `.btncreateroom` |
-| `site/look/lobby.svg` | the lobby's backdrop: gradient, mosaic, slanted lines, curves, panels, shadows |
-| `site/words.js` | every drawn picture, with what is written on it: `[words, x, y, class]`. No entry: shown as a picture |
-| `site/draw.js` | gives an element the class and the words |
+| `public/look/*.css` | how a picture looks: rules by the name of its file, `btncreateroom.png` → `.btncreateroom` |
+| `public/look/lobby.svg` | the lobby's backdrop: gradient, mosaic, slanted lines, curves, panels, shadows |
+| `src/words.ts` | every drawn picture, with what is written on it: `[words, x, y, class]`. No entry: shown as a picture |
+| `src/draw.ts` | gives an element the class and the words |
 | `convert.py` | packs every original bitmap (used directly in Korean and by CSS `var(--picture)` in English) |
 
 ## Set up, once
@@ -26,8 +26,8 @@ both languages.
 1. Take a picture that is still shown as it is. Leave logos and figures as pictures.
 2. Make `look/work/me/` with an empty `look.css` and a `words.js` of `export const WORDS = {\n};`. Git ignores `look/work`.
 3. Measure, draw, compare, fit, as described below, until `check.mjs` says GOOD and it looks right.
-4. `node look/add.mjs look/work/me AREA` puts the rules into `site/look/AREA.css` and the entries into
-   `site/words.js`. A class of words that several pictures share needs a name
+4. `node look/add.mjs look/work/me AREA` puts the rules into `public/look/AREA.css` and the entries into
+   `src/words.ts`. A class of words that several pictures share needs a name
    that no other area uses. Two pictures with one name: `FOLDER-NAME`, as in `look/index.json`.
 5. Rows of a scroll bar: `[data-part="0"]` up, 1 track, 2 thumb, 3 down, with the usual pseudo-classes for the states.
    Digits and other strips whose parts differ by their words: `["0|1|2|3|4|5|6|7|8|9", x, y, class]`, one per part.
@@ -36,7 +36,7 @@ both languages.
    Letters: two pixel fonts in the only sizes in which they are sharp. `strong` (Mona 12, bold) on buttons and titles,
    `plain` (12) for text, `small` (Mona 10), `big` (NeoDunggeunmo 16) on large buttons. Neighbours have the same size, and
    the middle of a word is where the original's is. Its colour, outline and glow, measured in the original, are in
-   `site/look/letters.css`: `--ink`, `--edge`, `--ring`.
+   `public/look/letters.css`: `--ink`, `--edge`, `--ring`.
    A small sign, a logo or a figure is not drawn: `["", x, y, "piece", width, height]` shows that piece of the original's
    picture, in all states of a button. Pictures without words, or with Latin ones only, have no entry: they are shown whole.
 6. `python3 convert.py /path/to/the/game`.
@@ -130,7 +130,7 @@ Draw what holds text or is on the screen all the time. Medals, figures, logos, i
 
 - Remaining controls in the shop and Single Mode.
 - Weakest so far: `btnradio`, `gameloading`, `popup_superroom*`; pixel letters narrowed by `scale` are a little soft.
-- English words: `site/english.js`. `site/language.js` finds their places by itself; if one does not fit, choose a shorter word.
+- English words: `src/english.ts`. `src/language.ts` finds their places by itself; if one does not fit, choose a shorter word.
 
 ## Theme layers
 
@@ -138,17 +138,17 @@ The layout coordinates come from the client XML. The current theme applies them 
 
 | Layer | Where to edit |
 | --- | --- |
-| Wallpaper | Set the lobby, room, Single Mode and shop wallpaper variables in [theme.css](../site/look/theme.css). |
-| Panels and controls | Use the shared panel, card, border and button variables. Shop cards and purchase surfaces live in [shop.css](../site/look/shop.css). The board well and piece previews live in [game-panels.css](../site/look/game-panels.css). |
-| Artwork | Put custom files under `site/` and set their URLs in the theme. The shop and inventory use their catalog poster unless the theme supplies `--ui-shop-poster` or `--ui-inventory-poster`. |
-| Text | Keep static captions in [words.js](../site/words.js) with translations in [english.js](../site/english.js). Account data, names and prices remain ordinary text from the client or server. |
+| Wallpaper | Set the lobby, room, Single Mode and shop wallpaper variables in [theme.css](../public/look/theme.css). |
+| Panels and controls | Use the shared panel, card, border and button variables. Shop cards and purchase surfaces live in [shop.css](../public/look/shop.css). The board well and piece previews live in [game-panels.css](../public/look/game-panels.css). |
+| Artwork | Put custom files under `public/` and set their URLs in the theme. The shop and inventory use their catalog poster unless the theme supplies `--ui-shop-poster` or `--ui-inventory-poster`. |
+| Text | Keep static captions in [words.js](../src/words.ts) with translations in [english.js](../src/english.ts). Account data, names and prices remain ordinary text from the client or server. |
 
 A wallpaper fills its screen. The shop poster fits a 327 × 404 px box and keeps its aspect
 ratio. Use separate artwork for posters and button faces so language changes can update the
 captions. When drawing for the 1024 × 768 game viewport, keep labels out of the wallpaper.
 
 For a custom theme, add these values inside the existing `#game` rule and put your images in
-`site/theme/`. URLs here are relative to the location of `theme.css`.
+`public/theme/`. URLs here are relative to the location of `theme.css`.
 
     --ui-lobby-wallpaper: url("../theme/lobby.webp");
     --ui-room-wallpaper: url("../theme/room.webp");

@@ -18,9 +18,9 @@ globalThis.document = {
     querySelector: () => null, querySelectorAll: () => [],
 };
 
-const { Room } = await import("../site/room.js");
-const { snapshot } = await import("../site/watch.js");
-const { Field, HAPPY_CELL, HAPPY_FACE, Piece, cellsOf } = await import("../site/rules.js");
+const { Room } = await import("../src/room.ts");
+const { snapshot } = await import("../src/watch.ts");
+const { Field, HAPPY_CELL, HAPPY_FACE, Piece, cellsOf } = await import("../src/rules.ts");
 
 const happyBox = (mutate = null) => {
     const box = new Piece(1).box.map((cell) => cell ? HAPPY_CELL : 0);

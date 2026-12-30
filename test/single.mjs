@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Play } from "../site/play.js";
-import { Field, levelOf } from "../site/rules.js";
+import { Play } from "../src/play.ts";
+import { Field, levelOf } from "../src/rules.ts";
 import {
     MARATHON, FORTY, ULTRA, POINTS, TRACKS, EFFECTS, SOUNDS, ULTRA_GAMES,
     landingScore, startTrack, marathonTrack, trackChange, speedForMode,
@@ -9,7 +9,7 @@ import {
     clock, recordTime, formatRecord, formatBest, formatResult, percent, resultPercent,
     rankingText, isNewRecord, finishState, recordChanged, lineDisplay, modeHud,
     stackHeight, reportMeta, flyingDigits, flyingX, flyingY, marathonLevel,
-} from "../site/single-logic.js";
+} from "../src/single-logic.ts";
 
 test("landing points add combo and hard-drop points to the level's table", () => {
     assert.deepEqual(POINTS, [100, 300, 500, 800, 1200, 800, 1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0]);

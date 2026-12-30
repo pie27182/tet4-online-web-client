@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { SITE, open } from "./lib.mjs";
 import { html } from "./check.mjs";
 
-const { WORDS } = await import(SITE + "words.js");
+const { WORDS } = await import(new URL("../src/words.ts", import.meta.url).pathname);
 const [out, ...names] = process.argv.slice(2);
 const index = JSON.parse(readFileSync(new URL("index.json", import.meta.url)));
 const { browser, page } = await open();

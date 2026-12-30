@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Keys } from "../site/keys.js";
-import { Play } from "../site/play.js";
+import { Keys } from "../src/keys.ts";
+import { Play } from "../src/play.ts";
 import {
     Field, GARBAGE, MOST_LEVEL, NOTHING, Piece, T, cellsOf, fallTime,
     holdLimit, kindOf, levelOf, sent, sentByCombo,
-} from "../site/rules.js";
+} from "../src/rules.ts";
 
 test("pieces keep the original order, colours and spawn places", () => {
     const colours = Array.from({ length: 7 }, (_, type) => {

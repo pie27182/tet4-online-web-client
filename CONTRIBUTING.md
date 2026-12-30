@@ -19,7 +19,8 @@ This client loads that same file, so there is no second list to keep.
 
 ## How the code is written
 
-- Plain JavaScript modules that a browser runs as they are. No packages, no framework, no build step.
+- Plain TypeScript modules bundled by Vite. No UI framework and no runtime dependencies; Canvas 2D,
+  a WebGL2 board fast path, Web Audio, and a Web Worker clock are the only browser APIs used beyond the DOM.
 - What one sees is ordinary HTML: words and numbers are text, buttons are `<button>`, looks are CSS. All of it can be
   changed in the browser's inspector. Only the fields with falling blocks are canvases, for speed.
 - Nothing is drawn while nothing changes, and a key reaches the field in the same frame. Measure with the processor
@@ -32,7 +33,8 @@ This client loads that same file, so there is no second list to keep.
 
 ## Before a pull request
 
-Run `node --test test/*.mjs` with Node 22.12 or newer for the game checks. No install step is needed.
+Run `npm install` once, then `npm test` for the game checks (`node --test test/*.mjs`) and
+`npm run check` for type checking, tests and the production build.
 
 1. For artwork, use `look/measure.py` and `look/check.mjs`, then click through the screen in one
    Chromium window. For timing, test the same keys and field with a fixed clock in Node. Check the
@@ -42,5 +44,5 @@ Run `node --test test/*.mjs` with Node 22.12 or newer for the game checks. No in
    garbage, results.
 3. Say in the pull request what you have checked, and where the facts are from.
 
-Never commit the game's files or anything made of them (`site/game` is ignored), decompiled code,
+Never commit the game's files or anything made of them (`public/game/` is ignored), decompiled code,
 recordings, passwords or session tickets.

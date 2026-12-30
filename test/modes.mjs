@@ -7,9 +7,9 @@ import {
     paintingCanEnd, paintingPercent, paintingRank, paintingStats, parseGageInfo, patternRows,
     placesPainting, placesRace, raceBarValue, raceLiveRanks, raceMarkerY, racePairValid,
     skipCountFields, survivalThreshold, targetsInRows,
-} from "../site/modes.js";
-import { Field, Piece, cellsOf } from "../site/rules.js";
-import { Play } from "../site/play.js";
+} from "../src/modes.ts";
+import { Field, Piece, cellsOf } from "../src/rules.ts";
+import { Play } from "../src/play.ts";
 
 test("Race targets are ':' and ';' cells, counted per map and cleared rows", () => {
     assert.deepEqual(TARGET_CELLS, [58, 59]);

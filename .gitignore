@@ -1,4 +1,6 @@
-site/game/
+public/game/
+dist/
+node_modules/
 __pycache__/
 look/*/
 look/index.json

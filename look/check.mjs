@@ -7,7 +7,7 @@ const dir = (folder ?? "").startsWith("/") ? folder : HERE + folder, site = fold
 export const WHOLE = () => readdirSync(SITE + "look").filter((f) => f.endsWith(".css")).map((f) => readFileSync(SITE + "look/" + f, "utf8")).join("\n")
     .replaceAll(/url\((["']?)(?!data:|https?:|\/|look\/|var\()([^"')]+)\1\)/g, "url($1look/$2$1)");
 const css = readFileSync(HERE + "base.css", "utf8") + (site ? WHOLE() : existsSync(dir + "/look.css") ? readFileSync(dir + "/look.css", "utf8") : "");
-const { WORDS } = site ? await import(SITE + "words.js") : existsSync(dir + "/words.js") ? await import(dir + "/words.js") : { WORDS: {} };
+const { WORDS } = site ? await import(new URL("../src/words.ts", import.meta.url).pathname) : existsSync(dir + "/words.js") ? await import(dir + "/words.js") : { WORDS: {} };
 export { WORDS };
 export function html(name, state, part, extra = "", own = WORDS[name] ?? []) {
     const { type, cell: [w, h] } = index[name], button = /Button|Radio|CheckBox/.test(type);

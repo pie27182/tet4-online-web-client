@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GRADES } from "../site/grades.js";
+import { GRADES } from "../src/grades.ts";
 import {
     CHAT_HELP, FRIENDS_LINE, INVITE_TICK, INVITE_TIMEOUT, MAX_FRIENDS, WHISPER_ALL,
     WHISPER_FRIENDS, WHISPER_MAX, WHISPER_NONE, WHISPER_NOTICES, WHISPER_USAGE, FriendsState,
@@ -10,7 +10,7 @@ import {
     inviteAnswer, inviteCandidates, inviteProgress, inviteRoomDetails, inviteSeconds, inviteState,
     matchRecord, missionEntries, missionView, parseServerLine, profileError, profileView,
     resolveItemName, singleRankText, singleRecord, sortInviteRows, splitLines, titleText, winPercent,
-} from "../site/social-logic.js";
+} from "../src/social-logic.ts";
 
 test("constants match the client and server limits", () => {
     assert.equal(INVITE_TIMEOUT, 15000);
