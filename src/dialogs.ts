@@ -33,6 +33,9 @@ export class Dialogs {
                     screen.get(key === "Enter" ? enter : escape).click();
                 }
             };
+            element.tabIndex = -1;
+            element.style.outline = "none";
+            element.focus?.({ preventScroll: true });
         });
     }
 
