@@ -7,7 +7,8 @@ export const ULTRA_GAMES = 500;                                      // 0x460230
 export const POINTS = [100, 300, 500, 800, 1200, 800, 1200, 1600, 1200, 1800, 2400, 400, 100, 200, 300, 0];
 export const [COMBO_POINTS, DROP_POINTS] = [50, 2];                  // 0x57da90
 export const NEW_TRACK = [5, 8, 12];                                 // 0x462600, 0-based levels
-/** Single Marathon's gravity/display level: raw lines clamped to 0..14 (0x461130, 0x4c0790). */
+/** The raw line counter returned by 0x461130 (clamped to 0..14): it drives Marathon's music
+ *  changes and the report's _7. Actual gravity/display level is levelOf(lines) via vf14. */
 export const marathonLevel = (lines) => clamp(Math.floor(Number(lines) || 0), 0, 14);
 
 // The eight streams of Single Mode, in the order of 0x4b8e40: the first four are also among the
@@ -192,7 +193,8 @@ export function stackHeight(field) {
 /** The report's three figures: level, speed of 40 lines, stack height (0x461770). */
 export function reportMeta({ mode, level, speed = 1, lines = 0, field }) {
     return {
-        // 0x461130 clamps the line total itself to 14 for the non-fixed modes.
+        // 0x461130 returns the raw line total clamped to 14 for Marathon (the report's _7);
+        // the actual gravity/display level is floor(lines / 10), clamped to 14.
         _7: mode === MARATHON ? marathonLevel(lines) : level,
         _8: mode === FORTY ? speed - 1 : 0,
         _9: stackHeight(field),

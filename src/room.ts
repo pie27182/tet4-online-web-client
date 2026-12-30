@@ -1185,33 +1185,35 @@ export class Room {
         this.drawNumbers();
     }
 
-    /** Gravity level: the highest line count among those still playing (0x57c660). */
+    /** Gravity level: floor(highest active lines / 10), stored as a high-water mark
+     *  in +0x224 (0x57c660). Each gravity tick (0x4c08f0) reads that stored level.
+     *  Painting's Shadow matrix overrides vf14 as a no-op, so its level stays 0. */
     addLines(member, lines) {
         member.lines += lines;
         if (!this.practising) this.refreshLevel();
     }
 
     refreshLevel() {
-        if (!this.play) return;
+        if (!this.play || this.modeLetter === "H") return;
         const players = this.participants ?? this.playing;
         const most = players.reduce(
             (max, one) => one.state === PLAYING ? Math.max(max, one.lines ?? 0) : max, 0);
         const level = levelOf(most);
-        this.play.level = level;            // gravity can slow when the leader is out
         if (level > (this.mainLevel ?? 0)) {
             this.mainLevel = level;         // the shown level only goes up (jle 0x57c6a3)
             this.showLevel();
         }
+        this.play.level = this.mainLevel ?? 0;
     }
 
     raiseLevel(lines) {
-        if (!this.play) return;
+        if (!this.play || this.modeLetter === "H") return;
         const level = levelOf(lines);
-        if (level > this.play.level) this.play.level = level;
         if (level > (this.mainLevel ?? 0)) {
             this.mainLevel = level;
             this.showLevel();
         }
+        this.play.level = this.mainLevel ?? level;
     }
 
     showLevel() {

@@ -266,3 +266,15 @@ test("digit strips use the original pictures rather than browser fonts", async (
     ];
     for (const name of strips) assert.equal(name in WORDS, false, name);
 });
+
+test("high-level gravity is faster than soft drop and soft drop never slows it", () => {
+    const play = new Play(new Field(), { moved() {}, held() {}, landed() {} });
+    play.begin();
+    play.update(200);                        // spawn freeze ends on this tick
+    const row = play.piece.top;
+    play.level = 14;                         // fallTime(14) = 7 ms, below default SDF 33 ms
+    play.update(6, 33);
+    assert.equal(play.piece.top, row);
+    play.update(1, 33);
+    assert.equal(play.piece.top, row + 1);
+});

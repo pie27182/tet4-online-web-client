@@ -280,6 +280,7 @@ export class Single extends Room {
         this.cleared = false;
         this.standing = null;
         this.newRecord = false;
+        this.musicRaw = 0;
         this.shownScore = this.shownScoreDigits = undefined;
         this.resetTimeEffect();
         this.stopFlying();
@@ -331,17 +332,21 @@ export class Single extends Room {
 
     raiseLevel(lines) {
         if (this.mode !== MARATHON || !this.play) return;
-        // Single vf00 passes the raw line total to the gravity manager (0x461130),
-        // clamped to 0..14, and changes music at raw levels 5, 8 and 12.
-        const gravity = marathonLevel(lines);
-        this.play.level = gravity;
-        const track = trackChange(gravity);
-        if (track) playMusic(track);
-        // The matrix's vf14 (0x57c660) keeps the shown/scoring level at lines / 10.
-        const shown = Math.min(levelOf(lines), 14);
-        if (shown > (this.mainLevel ?? 0)) {
-            this.mainLevel = shown;
+        // CTetMatrix::vf14 stores floor(lines / 10) in +0x224, and every gravity tick
+        // (FUN_004c08f0) reads that stored level. It is both the gravity and the
+        // shown/scoring level; the raw line total only drives the music change in
+        // FUN_00461130 (raw 5, 8 and 12, clamped to 14).
+        const level = levelOf(lines);
+        if (level > (this.mainLevel ?? 0)) {
+            this.mainLevel = level;
             this.showLevel();
+        }
+        this.play.level = this.mainLevel ?? level;
+        const raw = marathonLevel(lines);
+        if (raw !== this.musicRaw) {
+            this.musicRaw = raw;
+            const track = trackChange(raw);
+            if (track) playMusic(track);
         }
     }
 

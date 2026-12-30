@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Play } from "../src/play.ts";
-import { Field, levelOf } from "../src/rules.ts";
+import { Field, fallTime, levelOf } from "../src/rules.ts";
 import {
     MARATHON, FORTY, ULTRA, POINTS, TRACKS, EFFECTS, SOUNDS, ULTRA_GAMES,
     landingScore, startTrack, marathonTrack, trackChange, speedForMode,
@@ -100,12 +100,13 @@ test("the max combo count counts the first clearing piece (BasicData _13)", () =
     assert.equal(play.tally.comboCount, 1);         // BasicData uses the count
 });
 
-test("Single Marathon gravity uses raw lines clamped to 14; shown/scoring level is lines/10", () => {
+test("Single Marathon reports raw lines clamped to 14; gravity/display level is lines/10", () => {
     const lines = [0, 3, 4, 5, 7, 8, 11, 12, 13, 14, 49, 50, 100, 150];
     assert.deepEqual(lines.map(marathonLevel),
         [0, 3, 4, 5, 7, 8, 11, 12, 13, 14, 14, 14, 14, 14]);
     assert.deepEqual(lines.map(levelOf),
         [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 4, 5, 10, 14]);
+    assert.equal(fallTime(levelOf(14)), 792);              // line 14 / shown level 2
     assert.equal(trackChange(marathonLevel(5)), TRACKS[1]);
     assert.equal(trackChange(marathonLevel(8)), TRACKS[2]);
     assert.equal(trackChange(marathonLevel(12)), TRACKS[3]);

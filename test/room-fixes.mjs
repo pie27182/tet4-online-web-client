@@ -122,20 +122,48 @@ test("Dispel clears seven timers but leaves dark and mirror (0x4e3c43 case 0x14)
     assert.equal(member.mirror, 500);
 });
 
-test("Single Marathon keeps gravity on raw lines and the shown/scoring level on lines/10", () => {
+test("Single Marathon gravity and shown/scoring level use lines/10; music changes at raw lines", () => {
     const shown = [];
     const single = own(Object.create(Single.prototype), {
         mode: 0, play: { level: 0 }, mainLevel: 0,
         showLevel() { shown.push(this.mainLevel); },
     });
-    single.raiseLevel(5);                   // music track 1 would also change here
-    assert.equal(single.play.level, 5);
+    single.raiseLevel(5);                   // raw lines 5 changes the music track
+    assert.equal(single.play.level, 0);
     assert.equal(single.mainLevel, 0);
-    single.raiseLevel(14);
-    assert.equal(single.play.level, 14);
+    single.raiseLevel(14);                  // shown level 2: 792 ms per row, not level 14
+    assert.equal(single.play.level, 1);
     assert.equal(single.mainLevel, 1);
     single.raiseLevel(80);
-    assert.equal(single.play.level, 14);
+    assert.equal(single.play.level, 8);
     assert.equal(single.mainLevel, 8);
     assert.deepEqual(shown, [1, 8]);
+});
+
+test("room gravity keeps the stored high-water level and Painting stays fixed at 0", () => {
+    const shown = [];
+    const players = [{ state: 1, lines: 14 }, { state: 1, lines: 0 }];
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "N", play: { level: 0 }, mainLevel: 0,
+        participants: players, playing: [],
+        showLevel() { shown.push(this.mainLevel); },
+    });
+    room.refreshLevel();
+    assert.equal(room.play.level, 1);
+    assert.equal(room.mainLevel, 1);
+    players[0].state = 2;                   // leader out: +0x224 does not go down
+    room.refreshLevel();
+    assert.equal(room.play.level, 1);
+    assert.equal(room.mainLevel, 1);
+    assert.deepEqual(shown, [1]);
+
+    const painting = own(Object.create(Room.prototype), {
+        modeLetter: "H", play: { level: 0 }, mainLevel: 0,
+        participants: players, playing: [],
+        showLevel() { throw new Error("Painting must not level up"); },
+    });
+    painting.refreshLevel();
+    painting.raiseLevel(120);
+    assert.equal(painting.play.level, 0);
+    assert.equal(painting.mainLevel, 0);
 });

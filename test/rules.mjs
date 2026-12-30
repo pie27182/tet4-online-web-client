@@ -148,6 +148,7 @@ test("sent seconds use the original float32 multipliers (0x4e2110, 0x4e22e0)", (
 test("falling times and levels match 0x4c0880", () => {
     const times = [1000, 792, 617, 472, 355, 262, 189, 134, 93, 64, 42, 28, 18, 11, 7];
     times.forEach((ms, level) => assert.equal(fallTime(level), ms));
+    assert.equal(fallTime(-1), 1239);                       // slow item at level 0: (0.807)^-1
     assert.equal(MOST_LEVEL, 14);
     assert.equal(levelOf(0), 0);
     assert.equal(levelOf(139), 13);
