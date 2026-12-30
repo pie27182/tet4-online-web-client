@@ -12,22 +12,11 @@
     position: relative; width: 156px; height: 103px; background: url(/game/logo.webp);
     clip-path: polygon(0 0, 100% 0, 100% 11%, 94% 11%, 94% 51%, 64% 51%, 64% 100%, 30% 100%, 30% 51%, 0 51%);
 }
-#entry .window footer { padding-right: 20px; }
-/* The small game-style gear inside the sign-in sheet, bottom-right. */
-.entry-settings {
-    position: absolute; right: 9px; bottom: 9px; width: 25px; height: 25px;
-    display: grid; place-items: center; padding: 0; cursor: pointer;
-    border: 2px solid #d7d7d7; border-radius: 5px; color: #6a6a6a; appearance: none;
-    background: linear-gradient(#fff 1px, #fefefe 2px, #f3f3f3 13px, #e8e8e8) padding-box;
-    box-shadow: inset 0 0 0 1px #b6b6b6c0;
-}
-.entry-settings:hover {
-    color: #4f6b10; border-color: #aab77a;
-    background: linear-gradient(#fff 1px, #fefefe 2.5px, #f6faeb 13px, #e9f0d4) padding-box;
-}
-.entry-settings:active { translate: 0 1px; }
-.entry-settings:focus-visible { outline: 1px solid #688902; outline-offset: 1px; }
-.entry-settings svg { display: block; width: 15px; height: 15px; shape-rendering: crispEdges; }
+#entry .window footer { gap: 6px; }
+#entry .window footer .window-button { min-width: 0; padding: 0 8px; }
+.entry-settings { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.entry-settings svg { display: block; width: 13px; height: 13px; flex: none; }
+.window .entry-settings:hover { color: #4f6b10; }
 
 /* The green window of look/windows.css for any size: a dark rim, the glossy title, a light sheet */
 .window {
