@@ -94,7 +94,7 @@ export class Play {
         // it stays in play and crushes the overlapping columns when it locks.
         if (piece.type === TON10) return this.events.moved();
         this.piece = null;
-        this.field.put(piece);
+        this.field.putVisible(piece);
         this.events.stuck(piece);
     }
 
@@ -144,12 +144,8 @@ export class Play {
         if (step) {
             if (this.down()) dropped = 1;
         } else {
-            const from = piece.top;
-            piece.top = this.field.landing(piece);
-            piece.turn = 0;
-            piece.rotated = false;
-            dropped = piece.top - from;
-            this.events.moved();
+            // 0x6593f7: a zero period drops a row, then at SDF 0 up to 31 more in this tick.
+            for (let rows = 0; rows < 32 && this.down(); rows++) dropped++;
         }
         // Held Down gives one point for every row it drops (0x57cb49, 0x6593f7).
         if (held && dropped > 0) this.events.softDrop?.(dropped);
@@ -165,7 +161,6 @@ export class Play {
         const { piece } = this;
         if (this.isDown()) return false;
         piece.top++;
-        piece.turn = 0;
         piece.rotated = false;
         this.events.moved();
         return true;
@@ -189,7 +184,7 @@ export class Play {
         if (!this.field.fits({ box, left: left + columns, top })) return false;
         piece.left += columns;
         piece.rotated = false;
-        this.moved(0);
+        this.moved();
         return true;
     }
 
@@ -208,9 +203,9 @@ export class Play {
     }
 
     /** Moves on the ground delay the landing, but not for ever. */
-    moved(turn) {
+    moved(turn = undefined) {
         const { piece } = this;
-        piece.turn = turn;
+        if (turn !== undefined) piece.turn = turn;
         this.events.moved();
         if (piece.grounded && piece.delays < MOST_DELAYS) {
             piece.delays++;
@@ -256,15 +251,17 @@ export class Play {
         piece.active = old.active;
         piece.lowest = old.lowest;
         piece.grounded = old.grounded;
-        if (this.field.fits(piece) || piece.type === TON10) {
+        if (this.field.fits(piece)) {
             piece.ground = 0;
             piece.delays = 0;
             return this.events.moved();
         }
         piece.ground = old.ground;
         piece.delays = old.delays;
+        // 0x57fd20 ignores a blocked ten-tons spawn and skips its lock-counter reset.
+        if (piece.type === TON10) return this.events.moved();
         this.piece = null;
-        this.field.put(piece);
+        this.field.putVisible(piece);
         this.events.stuck(piece);
     }
 
@@ -273,8 +270,8 @@ export class Play {
         const rows = row - piece.top;
         // 0x58047a: (landing top - piece anchor y) + 1, even when already grounded.
         const hardRows = rows - (piece.offsetY ?? 1) + 1;
-        if (rows) { piece.turn = 0; piece.rotated = false; }
-        piece.top = row;
+        // 0x58031f: the ten tons crush at its current anchor, not at the landing row.
+        if (piece.type !== TON10) piece.top = row;
         this.land(rows, hardRows, true);
         return true;
     }
@@ -284,11 +281,14 @@ export class Play {
         if (piece.type === TON10) {             // the ten tons crushes instead of staying
             this.piece = null;
             this.combo = 0;
-            this.events.landed(piece, { rows: 0, hardRows: 0, lines: [], spin: 0, combo: 0,
-                                        kind: NOTHING, ton10: true, hard });
+            // 0x58046c still passes the hard-drop row count to 0x57da90 scoring.
+            this.events.landed(piece, { rows, hardRows, hard, lines: [], spin: 0, combo: 0,
+                                        kind: NOTHING, ton10: true });
             return;
         }
-        const spin = field.spin(piece);
+        // 0x580190 checks the landing row against the anchor; for T that means
+        // a hard drop from above (rows > 0) never counts as a spin.
+        const spin = rows === 0 ? field.spin(piece) : 0;
         this.piece = null;
         field.put(piece);
         const full = field.fullRows(), lines = full.length;

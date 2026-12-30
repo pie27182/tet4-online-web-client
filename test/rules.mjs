@@ -355,3 +355,84 @@ test("hard drop carries the key's hard flag even when the piece moved no rows", 
     down.update(500);
     assert.equal(gravity.at(-1).hard, false);
 });
+
+test("normal lock keeps hidden cells; blocked spawn and hold use 0x57f2b0 visible-only placement", () => {
+    const locked = new Field();
+    const landing = new Play(locked, { moved() {}, landed() {}, stuck() {} });
+    landing.enter(T);
+    landing.land();
+    assert.equal(locked.at(4, -2), 7);
+    assert.equal(locked.at(3, -1), 7);
+    assert.equal(locked.at(6, -1), 0);
+
+    // Blocked spawn: 0x57fd20 -> 0x57f2b0 drops spawn cells above row 0.
+    const spawnField = new Field();
+    spawnField.set(4, -1, 5);
+    let stuck = 0;
+    const spawn = new Play(spawnField, { moved() {}, held() {}, landed() {}, stuck() { stuck++; } });
+    spawn.enter(T);
+    assert.equal(spawn.piece, null);
+    assert.equal(stuck, 1);
+    assert.equal(spawnField.at(4, -1), 5);
+    assert.equal(spawnField.at(4, -2), 0);
+    assert.equal(spawnField.at(3, -1), 0);
+    assert.equal(spawnField.at(5, -1), 0);
+    // putVisible also skips hidden rows directly, while put writes them.
+    const field = new Field();
+    field.putVisible({ box: new Piece(T).box, left: 3, top: -2 });
+    assert.equal([...field.cells].some(Boolean), false);
+    field.put({ box: new Piece(T).box, left: 3, top: -2 });
+    assert.equal(field.at(4, -2), 7);
+
+    // Blocked hold swap: 0x57c100 -> 0x57fd20 -> 0x57f2b0.
+    const holdField = new Field();
+    let heldStuck = 0;
+    const held = new Play(holdField, { moved() {}, held() {}, landed() {}, stuck() { heldStuck++; } });
+    held.enter(T);
+    held.mayHold = true;
+    held.held = 1;
+    held.heldBox = new Piece(1).box;
+    holdField.set(4, -2, 6);
+    assert.equal(held.hold(), true);
+    assert.equal(held.piece, null);
+    assert.equal(heldStuck, 1);
+    assert.equal(holdField.at(4, -2), 6);
+    assert.equal(holdField.at(4, -1), 0);
+    assert.equal(holdField.at(5, -2), 0);
+});
+
+test("hard drop T-spin requires the landing row (0x580190); a grounded hard drop still spins", () => {
+    const setup = () => {
+        const field = new Field();
+        field.set(3, 0, GARBAGE);
+        field.set(5, 0, GARBAGE);
+        field.set(3, 2, GARBAGE);
+        field.set(4, 2, GARBAGE);           // support under the T
+        return field;
+    };
+    const above = setup(), seenAbove = [];
+    const playA = new Play(above, { moved() {}, landed(_, info) { seenAbove.push(info.spin); } });
+    playA.enter(T);
+    Object.assign(playA.piece, { left: 3, top: -2, rotation: 0, rotated: true, turn: 2 });
+    playA.drop();
+    assert.equal(seenAbove.at(-1), 0);
+
+    const grounded = setup(), seenGrounded = [];
+    const playB = new Play(grounded, { moved() {}, landed(_, info) { seenGrounded.push(info.spin); } });
+    playB.enter(T);
+    Object.assign(playB.piece, { left: 3, top: 0, rotation: 0, rotated: true, turn: 2 });
+    playB.drop();
+    assert.equal(seenGrounded.at(-1), 1);
+});
+
+test("SDF 0 drops at most 32 rows in one tick (0x6593f7)", () => {
+    const field = new Field();
+    const play = new Play(field, { moved() {}, landed() {} });
+    play.enter(T);
+    play.piece.active = true;
+    play.piece.top = -18;
+    play.update(1, 0);
+    assert.equal(play.piece.top, 14);
+    play.update(1, 0);
+    assert.equal(play.piece.top, 18);
+});

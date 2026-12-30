@@ -250,3 +250,59 @@ test("reflected Change reports ItemReflect first and leaves a 1 ms mirror timer 
     assert.equal(me.mirror, 1234);
 });
 
+
+test("landing sends PolyMinoPut, then GarbageSend, then CheckCollapse (0x580190, 0x4e3650, 0x4e35a0)", () => {
+    const field = new Field();
+    for (let x = 0; x < 10; x++) { field.set(x, 18, 5); field.set(x, 19, 5); }
+    const reports = [];
+    const me = { state: 1, field, lines: 0, combo: 0, blind: 0, landedOnce: true };
+    const room = own(Object.create(Room.prototype), {
+        modeLetter: "N", rules: "NNNNNNN", withItems: false, practising: false,
+        me, members: [me], seat: 0, time: 0, play: null,
+        participants: [{ state: 1 }, { state: 1 }, { state: 1 }],
+        report(name, values) { reports.push([name, values]); },
+        settleHappyGroup() {}, warn() {}, drawNumbers() {},
+        addLines() {}, refreshLevel() {}, updateItemVisuals() {},
+        attack(lines, kind) {
+            if (!lines) return;
+            this.report("Room_OrderTypeGarbageSendTetris", { _1: lines, _2: 0, _3: kind });
+        },
+    });
+    room.play = { field, combo: 1, tally: { sent: 0, comboCount: 1 } };
+    const board = { draw() {}, showLanded() {}, showLines() {}, showCombo() {} };
+    Room.prototype.landed.call(room, { board }, { type: 0, happy: false, left: 3, top: 2, box: new Array(16).fill(0) },
+        { rows: 2, hardRows: 2, hard: false, lines: [18, 19], spin: 0, combo: 1, kind: 1 });
+    assert.deepEqual(reports.map(([name]) => name), [
+        "Room_OrderTypePolyMinoPutTetris",
+        "Room_OrderTypeGarbageSendTetris",
+        "Room_OrderTypeCheckCollapseTetris",
+    ]);
+    assert.equal(reports[1][1]._1, 1);
+});
+
+test("the matrix tick runs before the item matrix clock and gamer timers (0x580bd0, 0x4e1a90)", () => {
+    const order = [];
+    const make = (piece, softDrop = undefined) => own(Object.create(Room.prototype), {
+        play: { piece, update() { order.push("update"); return false; } },
+        keys: { update() { order.push("keys"); }, softDrop: () => softDrop },
+        withItems: true, modeLetter: "N", countdown: 0, frozen: false,
+        time: 0, last: 0,
+        tickNextClose() {}, drawTime() {},
+        tickMatrixClock() { order.push("matrix"); },
+        tickItemTimers() { order.push("items"); },
+    });
+    const active = make({ active: true });
+    Room.prototype.tick.call(active, 16);
+    assert.deepEqual(order, ["keys", "update", "matrix", "items"]);
+
+    // While the spawn freeze is running and Down is not held, 0x580c37 returns
+    // before the bomb/dark clock; the gamer timers still run.
+    order.length = 0;
+    Room.prototype.tick.call(make({ active: false }), 16);
+    assert.deepEqual(order, ["keys", "update", "items"]);
+
+    // Held Down wakes the piece in 0x6594ce and runs the matrix clock that frame.
+    order.length = 0;
+    Room.prototype.tick.call(make({ active: false }, 33), 16);
+    assert.deepEqual(order, ["keys", "update", "matrix", "items"]);
+});

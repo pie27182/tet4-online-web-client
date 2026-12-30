@@ -658,3 +658,27 @@ test("bombs go off in matrix list order and scan flattened hidden+visible rows (
     assert.equal(info.centerY, 10);             // its scan y is row+dy = 10, not the wrapped row
 });
 
+
+test("ten tons hard drop crushes from its current anchor, not the landing row (0x58031f)", async () => {
+    const field = new Field();
+    field.set(4, 10, 5);                // in crush columns 4..7
+    field.set(5, 5, 6);                 // in crush columns 4..7
+    field.set(8, 10, 7);                // outside crush columns
+    const landed = [];
+    const play = new Play(field, { moved() {}, landed(piece, landing) { landed.push([piece, landing]); } });
+    play.enter(TON10);
+    play.piece.active = true;
+    const before = play.piece.top;
+    const rows = field.landing(play.piece) - before;
+    play.drop();
+    const [piece, info] = landed.at(-1);
+    assert.equal(info.ton10, true);
+    assert.equal(info.hard, true);
+    assert.equal(piece.top, before);    // still at its anchor, not the landing row
+    assert.equal(info.hardRows, rows);  // offsetY 1 -> hardRows == rows
+    assert.ok(rows > 0);
+    tenTons(field, piece.left + 1, piece.top + 1);
+    assert.equal(field.at(4, 10), 0);
+    assert.equal(field.at(5, 5), 0);
+    assert.equal(field.at(9, 19), 7);   // packed right then dropped
+});

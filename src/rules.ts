@@ -224,10 +224,18 @@ export class Field {
         return this.collision(piece) === 0;
     }
 
-    /** Puts what there is room for. */
+    /** 0x5804f0 puts every cell that fits, hidden rows included (normal lock, remote put). */
     put({ box, left, top }) {
         for (const [x, y, cell] of cellsOf(box)) {
             if (this.isFree(left + x, top + y)) this.set(left + x, top + y, cell);
+        }
+    }
+
+    /** 0x57f2b0 puts only the visible part (rows 0..19) where cells are free. */
+    putVisible({ box, left, top }) {
+        for (const [x, y, cell] of cellsOf(box)) {
+            const row = top + y;
+            if (row >= 0 && this.isFree(left + x, row)) this.set(left + x, row, cell);
         }
     }
 

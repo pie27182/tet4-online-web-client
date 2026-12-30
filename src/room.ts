@@ -259,7 +259,8 @@ export class Room {
                 this.markLanded(message.seat);
             }),
             Room_OrderTypePolyMinoPutPieceTetris: others(({ field, board }, message) => {
-                field.put(pieceOf(message));
+                // 0x5800a0 -> 0x57f2b0 places only visible rows 0..19.
+                field.putVisible(pieceOf(message));
                 board.draw(field);
                 this.markLanded(message.seat);
             }),
@@ -1062,9 +1063,19 @@ export class Room {
             this.drawTime();
             return;
         }
-        if (this.withItems) this.tickItems(time);
         this.keys.update(time);
-        if (this.play?.update(time, this.keys.softDrop())) sound("softdrop");
+        const softDrop = this.keys.softDrop();
+        // 0x580bd0/0x580c37: the matrix clock only runs when it is spawning, active,
+        // or woken this frame by held Down; the spawn freeze is skipped.
+        const matrixClock = this.withItems && !!this.play
+            && (!this.play.piece || this.play.piece.active || softDrop < Infinity);
+        if (this.play?.update(time, softDrop)) sound("softdrop");
+        // 0x580bd0 runs the matrix clock (bombs and dark) after its gravity tick;
+        // 0x4e1a90 then ticks the other item timers after the matrix tick.
+        if (this.withItems) {
+            if (matrixClock) this.tickMatrixClock(time);
+            this.tickItemTimers(time);
+        }
         if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
         this.drawTime();
     }
@@ -1161,7 +1172,6 @@ export class Room {
             board.showLines(lines, kind, piece.top);
             const fx = "RS".includes(mode) && CLEARED_FX[kind];
             sound(fx || CLEARED[kind][1]);
-            this.report("Room_OrderTypeCheckCollapseTetris", { _1: Number(!!spin), _2: kind });
         }
         const ordinary = mode !== "R" && mode !== "S" && mode !== "H";
         if (ordinary) {
@@ -1176,6 +1186,10 @@ export class Room {
                     this.attack(more, BY_COMBO);
                 }
             }
+        }
+        // 0x4e3650 sends attacks first; 0x4e35a0 sends CheckCollapse after it.
+        if (kind !== NOTHING) {
+            this.report("Room_OrderTypeCheckCollapseTetris", { _1: Number(!!spin), _2: kind });
         }
         if (combo > 1) board.showCombo(combo - 1);
         if (combo > 1) sound(`combo_0${Math.min(combo - 1, 8)}`);
@@ -3072,14 +3086,11 @@ export class Room {
             if (mask & 1) {
                 // 0x57f6ea/0x57f71c: report and place the visible part, then out.
                 this.report("Room_OrderTypePolyMinoPutPieceTetris", wire(piece));
-                for (const [x, y, cell] of cellsOf(piece.box)) {
-                    const column = piece.left + x, row = piece.top + y;
-                    if (row >= 0 && me.field.isFree(column, row)) me.field.set(column, row, cell);
-                }
+                me.field.putVisible(piece);
                 me.board.draw(me.field);
                 play.piece = null;
                 play.over = true;
-                this.events.stuck(piece);
+                this.events.stuck(null);
                 return;
             }
             piece.top--;
@@ -3225,42 +3236,11 @@ export class Room {
         if (isMe) this.warn();
     }
 
-    tickItems(time) {
+    /** Matrix clock of 0x580bd0/0x580c5d: bombs (+0xc8) then dark (+0xcc). */
+    tickMatrixClock(time) {
         const { play, me } = this;
-        for (const member of this.members) {
-            if (!member) continue;
-            let changed = false;
-            // Dark lives on the matrix (+0xcc) and is drained with the bomb clock
-            // (0x57c0c0/0x580c5d), which skips the 200 ms spawn freeze (0x580c37).
-            const activeClock = member !== me || !play || play.piece === null || play.piece.active;
-            for (const key of ["mirror", "shield", "speed", "slow", "reverse", "triple",
-                               "amplify", "dark"]) {
-                if (member[key] > 0) {
-                    if (key === "dark" && !activeClock) continue;
-                    member[key] -= time;
-                    if (member[key] <= 0) { member[key] = 0; changed = true; }
-                }
-            }
-            if (member === me) {
-                play.fast = member.speed > 0;
-                play.slow = member.slow > 0;
-                if (member.reflections?.length) {
-                    const kept = [];
-                    for (const entry of member.reflections) {
-                        entry.timer -= time;
-                        if (entry.timer > 0) kept.push(entry);
-                        else this.triggerReflect(entry);
-                    }
-                    member.reflections = kept;
-                    changed = true;
-                }
-            }
-            if (changed) this.updateItemVisuals(member);
-        }
-        if (!this.isPlayingMember(me)) return;
-        if (!play || play.piece === null || play.piece.active) {
-            this.bombClock = (this.bombClock ?? 0) + time;
-        }
+        if (!play || !this.isPlayingMember(me)) return;
+        this.bombClock = (this.bombClock ?? 0) + time;
         while (this.bombClock >= BOMB_DELAY) {
             this.bombClock -= BOMB_DELAY;
             const result = tickBombs(me.field, () => {
@@ -3274,6 +3254,49 @@ export class Room {
             me.board.draw(me.field);
             if (!result.exploded) sound("item_bombcount");
             this.warn();
+        }
+        if (me.dark > 0) {
+            me.dark -= time;
+            if (me.dark <= 0) { me.dark = 0; this.updateItemVisuals(me); }
+        }
+    }
+
+    /** Gamer item timers of 0x4e1a90, after the matrix tick. */
+    tickItemTimers(time) {
+        const { play, me } = this;
+        for (const member of this.members) {
+            if (!member) continue;
+            let changed = false;
+            if (member.mirror > 0) {
+                member.mirror -= time;
+                if (member.mirror <= 0) { member.mirror = 0; changed = true; }
+            }
+            if (member === me && member.reflections?.length) {
+                const kept = [];
+                for (const entry of member.reflections) {
+                    entry.timer -= time;
+                    if (entry.timer > 0) kept.push(entry);
+                    else this.triggerReflect(entry);
+                }
+                member.reflections = kept;
+                changed = true;
+            }
+            for (const key of ["speed", "slow", "shield", "reverse", "triple", "amplify"]) {
+                if (member[key] > 0) {
+                    member[key] -= time;
+                    if (member[key] <= 0) { member[key] = 0; changed = true; }
+                }
+            }
+            // Remote dark gauges count down here; the local one runs on the matrix clock.
+            if (member !== me && member.dark > 0) {
+                member.dark -= time;
+                if (member.dark <= 0) { member.dark = 0; changed = true; }
+            }
+            if (member === me && play) {
+                play.fast = member.speed > 0;
+                play.slow = member.slow > 0;
+            }
+            if (changed) this.updateItemVisuals(member);
         }
     }
 
