@@ -38,6 +38,7 @@ export class TouchControls {
     gesture: TouchGesture;
     private active = false;
     private buttonPointers = new Set<number>();
+    private pointerTimes = new Map<number, number>();
     private suppressClickUntil = 0;
     private onDown = (event: PointerEvent) => this.pointerDown(event);
     private onMove = (event: PointerEvent) => this.pointerMove(event);
@@ -134,6 +135,19 @@ export class TouchControls {
         this.gesture.pieceChanged();
     }
 
+    /** PointerEvent.timeStamp is high-res like performance.now(); guard against
+     *  browsers that expose an epoch timestamp instead. Keep it monotonic per
+     *  pointer so coalesced samples never run backwards. */
+    private eventTime(event: { timeStamp?: number }, pointerId: number) {
+        const now = performance.now();
+        const stamp = Number.isFinite(event.timeStamp) && Math.abs(event.timeStamp - now) < 1000
+            ? event.timeStamp : now;
+        const previous = this.pointerTimes.get(pointerId);
+        const time = previous !== undefined && stamp < previous ? previous : stamp;
+        this.pointerTimes.set(pointerId, time);
+        return time;
+    }
+
     private pointerDown(event: PointerEvent) {
         if (!this.active || !this.room.play) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -148,7 +162,8 @@ export class TouchControls {
         const height = window.visualViewport?.height ?? innerHeight;
         this.gesture.setMetrics(gestureMetrics(width, height));
         const id = event.pointerId;
-        if (!this.gesture.down(id, event.clientX, event.clientY, performance.now(), rect,
+        const time = this.eventTime(event, id);
+        if (!this.gesture.down(id, event.clientX, event.clientY, time, rect,
                                 { taps: !fromButton })) return;
         if (fromButton) {
             // Let the button receive focus/click for a tap; a swipe is swallowed on release.
@@ -162,14 +177,28 @@ export class TouchControls {
     private pointerMove(event: PointerEvent) {
         if (!this.gesture.has(event.pointerId)) return;
         event.preventDefault();
-        this.gesture.move(event.pointerId, event.clientX, event.clientY, performance.now());
+        const id = event.pointerId;
+        // Coalesced pointer events keep fast drags and flick velocity smooth
+        // instead of collapsing a frame's movement into one large jump.
+        const coalesced = typeof event.getCoalescedEvents === "function"
+            ? event.getCoalescedEvents() : [];
+        const points = coalesced.length ? coalesced : [event];
+        for (const point of points) {
+            const time = this.eventTime(point, id);
+            this.gesture.move(id, point.clientX, point.clientY, time);
+        }
     }
 
     private pointerUp(event: PointerEvent, cancelled: boolean) {
         const fromButton = this.buttonPointers.delete(event.pointerId);
-        if (!this.gesture.has(event.pointerId)) return;
-        const now = performance.now();
-        const consumed = this.gesture.up(event.pointerId, event.clientX, event.clientY, now, cancelled);
+        if (!this.gesture.has(event.pointerId)) {
+            this.pointerTimes.delete(event.pointerId);
+            return;
+        }
+        const id = event.pointerId;
+        const now = this.eventTime(event, id);
+        this.pointerTimes.delete(id);
+        const consumed = this.gesture.up(id, event.clientX, event.clientY, now, cancelled);
         if (consumed) {
             if (fromButton) this.suppressClickUntil = now + 400;
             if (!cancelled) event.preventDefault();
@@ -206,6 +235,7 @@ export class TouchControls {
 
     private cancelAll() {
         this.buttonPointers.clear();
+        this.pointerTimes.clear();
         this.suppressClickUntil = 0;
         this.gesture.cancelAll();
         this.gestureSoft(false);
