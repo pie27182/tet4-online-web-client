@@ -68,13 +68,10 @@ export class Keys {
         return true;
     }
 
-    /** Press an action directly (touch controls bypass custom key bindings). Touch sideways
-     *  input waits a little longer before its first repeat so a deliberate tap is one cell,
-     *  and never turns a zero keyboard DAS into the twelve-step burst. */
-    pressAction(action, key, { touch = false } = {}) {
+    /** Press an action directly (touch soft drop bypasses custom key bindings). */
+    pressAction(action, key) {
         this.held.push([key, action]);
-        const configured = this.times()[0];
-        const das = touch ? Math.max(configured, 180) : configured;
+        const das = this.times()[0];
         if (action === "left" || action === "right") {
             this.repeats.set(action, das);
             this.repeating.delete(action);

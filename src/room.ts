@@ -1074,7 +1074,7 @@ export class Room {
         const { me } = this;
         return {
             moved: () => this.drawPiece(),
-            next: () => this.drawNext(),
+            next: () => { this.touch?.pieceChanged(); this.drawNext(); },
             held: () => this.drawHold(),
             softDrop: (rows?: number) => this.softDropped(rows),
             landed: (piece, landing) => this.landed(me, piece, landing),
