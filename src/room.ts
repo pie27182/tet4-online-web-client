@@ -139,6 +139,7 @@ export class Room {
         }
         this.drawHead();
         this.drawPcRoom();
+        this.syncRoomOption?.();
         if (this.modeLetter !== "Z" && this.lobby.pcRoom && this.lobby.pack.texts[173]) {
             this.tell(this.lobby.pack.texts[173].trim(), 8);
         }
@@ -364,17 +365,25 @@ export class Room {
             Room_OrderTypeIWillDieTetris: ({ seat, ...figures }) => {
                 if (member(seat)) this.isOut(member(seat), figures);
             },
-            Room_OrderTypeMiniGameReportTetrisToC: ({ rating, day }) => {
+            Room_OrderTypeMiniGameReportTetrisToC: ({ room, rating, day }) => {
+                if (room !== undefined && room !== this.number) return;
+                if (!this.inGame) return;
                 if (day) this.lobby.applyDay(day, { fromGame: true, room: this });
                 else this.drawPoints();
-                this.me.change = signed(rating - this.me.rating);
+                const before = this.me.ratingBefore ?? this.me.rating;
+                this.me.change = signed(rating - before);
                 this.drawPlates();
                 this.drawPoints();
                 this.drawPersonal();
             },
-            Room_OrderTypeGameReportTetrisToC: ({ reports }) => {
-                const own = reports.find(({ member }) => member === this.lobby.name);
-                if (own) this.lobby.applyDay(own, { fromGame: true, room: this });
+            Room_OrderTypeGameReportTetrisToC: ({ room, reports }) => {
+                if (room !== undefined && room !== this.number) return;
+                if (!this.inGame) return;
+                for (const report of reports ?? []) {
+                    if (report.member === this.lobby.name) {
+                        this.lobby.applyDay(report, { fromGame: true, room: this });
+                    }
+                }
             },
             Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
             Room_ShutdownTimeToC: () => { this.lobby.shutdown = true; },
@@ -431,6 +440,7 @@ export class Room {
             state: WAITING, team: 0, lines: 0, combo: 0, maxCombo: 0xff, field: new Field(), items: [], turns: 0,
             mirror: 0, shield: 0, speed: 0, slow: 0, reverse: 0, triple: 0, amplify: 0,
             blind: 0, dark: 0, reflections: [], landedOnce: false,
+            ratingBefore: member.rating,
         });
         if (member.member === this.lobby.name) this.seat = seat;
         this.host = member.host;
@@ -464,6 +474,7 @@ export class Room {
         }
         const member = this.members.find((one) => one?.member === name);
         this.host = host;
+        if (this.isHost) this.syncRoomOption();
         if (!member) return;
         this.say(LEFT, name);
         member.state = OUT;
@@ -544,7 +555,35 @@ export class Room {
     }
 
     drawPcRoom() {
-        if ("ev_pcba_hold" in this.screen.items) this.screen.show("ev_pcba_hold", !!this.lobby.pcRoom);
+        const pc = !!this.lobby.pcRoom;
+        for (const name of ["ev_pcba_hold", "0224_tpacktopbtn", "s_0224_tpack_topBTN"]) {
+            if (name in this.screen.items) this.screen.show(name, pc);
+        }
+    }
+
+    /** CTetMainBody: host's plus/super suffix is re-sent as Room_AlterRoomToS when it changes. */
+    hostRoomType() {
+        const day = this.lobby.day ?? {};
+        return day.super ? "S" : day.plus ? "P" : "N";
+    }
+
+    syncRoomOption() {
+        if (!this.isHost || this.modeLetter === "Z" || !this.rules) return;
+        const type = this.hostRoomType();
+        if (this.rules[5] === type) return;
+        const options = this.rules.slice(0, 5) + type + this.rules.slice(6);
+        const entry = this.lobby.rooms?.get?.(this.number);
+        if (entry) {
+            entry.options = options;
+            this.lobby.rooms.set(this.number, { ...entry, options });
+        }
+        this.rules = options;
+        this.drawHead();
+        this.channel?.send("Room_AlterRoomToS", {
+            room: this.number, title: this.title ?? "",
+            password: this.lobby.roomPasswords?.get?.(this.number) ?? "",
+            options, _4: "",
+        });
     }
 
     drawHead() {
@@ -552,6 +591,7 @@ export class Room {
         if (!rules) return;
         this.rules = rules;
         this.modeLetter = rules[0] ?? this.modeLetter;
+        this.title = title;
         this.screen.text("room_id", this.lobby.arena);
         this.screen.text("room_title", `${this.number}번 : ${title}`);
         this.screen.tile("room_mode", Math.max("NPS".indexOf(rules[5]), 0));
@@ -629,6 +669,11 @@ export class Room {
         screen.click("button_start", () => { sound("button_click_01"); this.askToStart(); });
         screen.click("button_speed", () => { sound("button_click_01"); this.watch.toggle(); });
         screen.click("button_practice", () => { sound("button_click_01"); this.practise(); });
+        for (const name of ["0224_tpacktopbtn", "s_0224_tpack_topBTN"]) {
+            if (name in screen.items) screen.click(name, () => {
+                sound("button_click_01"); this.lobby.openPcBang();
+            });
+        }
         screen.click("my_result_button_practice", () => { sound("button_click_01"); this.practise(); });
         screen.click("button_practice_stop", () => { sound("button_click_02"); this.finish(); });
         screen.click("map_wnd_arrow_left", () => this.chooseMap(this.mapPlace - 1));
@@ -910,6 +955,7 @@ export class Room {
     askToStart() {
         if (!this.isHost || this.inGame || this.play || this.starting || this.watch.pending) return;
         if (this.players.length < 2) return;
+        this.syncRoomOption();
         const teams = new Set(this.players.map(({ team }) => team));
         if (teams.size > 1 && teams.has(0) || teams.size === 1 && !teams.has(0)) {
             return this.say(WRONG_TEAMS);
@@ -1184,8 +1230,18 @@ export class Room {
         } else {
             const name = FAILED[action];
             if (name) sound(name);
+            if (action === "hold") this.tellHoldLimit();
         }
         return done;
+    }
+
+    /** CTetMatrix::vf18: the hold limit message, or the PC-room 5+5 one. */
+    tellHoldLimit() {
+        const kind = this.rules?.[5];
+        const number = this.lobby?.pcPromo ? 5245
+            : kind === "S" ? 7002 : kind === "P" ? 7001 : 7000;
+        const text = this.lobby?.pack?.texts?.[number];
+        if (text) this.tell(text.trim(), 5);
     }
 
     /** Action 4 (0x4e7200 case 4): the sound plays on keydown and every repeat. */
@@ -2521,7 +2577,8 @@ export class Room {
             if (!report) continue;
             member.change = signed(report.rating_after - report.rating);
             Object.assign(member, { rating: report.rating_after, grade: report.grade_after,
-                                    grade_name: report.grade_name });
+                                    grade_name: report.grade_name,
+                                    ratingBefore: report.rating_after });
         }
         this.drawPlates();
         this.showResult(reports);
@@ -3902,14 +3959,14 @@ export class Room {
         }
         if (close.stage >= NEXT_CLOSE.length && close.elapsed >= NEXT_CLOSE_END) {
             // CMyGameInfoDraw::Logic plays next again at 7000 ms when MainFrame +0x420 is set.
-            if (this.lobby?.pcRoom) this.pcRoomNextCue();
+            if (this.lobby?.pcPromo) this.pcRoomNextCue();
             this.nextClose = null;
         }
     }
 
     /** CMyGameInfoDraw::Logic at 7000 ms and ui::onLUp_41df90 (PC-room event flag only). */
     pcRoomNextCue() {
-        if (!this.lobby?.pcRoom) return;
+        if (!this.lobby?.pcPromo) return;
         sound("next");
         for (const name of ["hsv_close0", "hsv_close1"]) this.screen.show?.(name, false);
         for (const name of ["hsv_pcclose0", "hsv_pcclose1"]) {
@@ -3952,14 +4009,18 @@ export class Room {
         const { points = 0, cubes = 0, day = {} } = this.lobby;
         const view = todayTpView(day);
         const digits = (count) => Array.from({ length: count }, (_, at) => at || "");
-        const show = (name, value, count) => {
-            const text = String(Math.max(0, Math.min(Math.trunc(value), 10 ** count - 1))).padStart(count);
-            digits(count).forEach((number, at) => {
-                this.screen.show(name + number, text[at] !== " ");
-                this.screen.tile(name + number, Number(text[at]));
+        const show = (name, value, count, zeros = false) => {
+            const number = Math.max(0, Math.min(Math.trunc(value), 10 ** count - 1));
+            const text = zeros ? String(number).padStart(count, "0") : String(number).padStart(count);
+            digits(count).forEach((at0, at) => {
+                const shown = zeros || text[at] !== " ";
+                this.screen.show(name + at0, shown);
+                this.screen.tile(name + at0, shown ? Number(text[at]) : 0);
             });
         };
-        show("point_todaynum", view.tp, 6);
+        // FUN_005826f0: today's tiles stay zero-padded once the value is nonzero (000005),
+        // while only the last tile shows for 0; total and cube digits hide leading zeroes.
+        show("point_todaynum", view.tp, 6, view.tp > 0);
         show("point_totalnum", points, 6);
         show("happyc_num", cubes, 3);
         const { element, size } = this.screen.items.point_500progressive;

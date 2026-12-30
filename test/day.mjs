@@ -40,7 +40,7 @@ test("daily TP display clamps to six digits and fills from today's goal", () => 
     assert.deepEqual(todayTpView({ tp: 2500, tp_goal: 2000 }),
         { tp: 2500, goal: 2000, fraction: 1, complete: true });
     assert.equal(todayTpView({ tp: 1000000, tp_goal: 2000 }).tp, 999999);
-    assert.equal(todayTpView({ tp: 0, tp_goal: 0 }).complete, false);
+    assert.equal(todayTpView({ tp: 0, tp_goal: 0 }).complete, true);
 });
 
 test("PC room and the daily room limit follow room::CanCreate", () => {
@@ -63,6 +63,8 @@ test("the level-up popup uses the shop popup's 0-d templates", () => {
     const tp = levelupPopupView([], 5);
     assert.equal(tp.text,
         "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n레벨업으로 TP+05 이(가) 지급되었습니다.");
+    assert.match(tp.markup, /^@S:12,B:true,C:0DA5BF#/);
+    assert.match(tp.markup, /@S:12,B:true,C:636363#05/);
     assert.equal(levelupPopupView([], 0).text,
         "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n레벨업으로 TP+00 이(가) 지급되었습니다.");
     assert.equal(levelupPopupView([], 123).text,
@@ -85,7 +87,7 @@ test("the PC-room next-close cue plays hsv_pcclose, not the item-mode sprites", 
             played.push([name, which, times, opts]) } };
     }
     const room = Object.create(Room.prototype);
-    Object.assign(room, { lobby: { pcRoom: true }, screen });
+    Object.assign(room, { lobby: { pcPromo: true }, screen });
     Room.prototype.pcRoomNextCue.call(room);
     assert.equal(shown.hsv_close0, false);
     assert.equal(shown.hsv_close1, false);
@@ -134,6 +136,10 @@ test("drawPoints arms the today-complete notice once and redraws the TP bar", ()
     assert.equal(shown.point_tp_todaynoti, false);
     assert.equal(tiles.point_totalnum, 0);
     assert.equal(tiles.point_totalnum2, 1);
+    // Today's six tiles are zero-padded for a nonzero value (FUN_005826f0).
+    assert.equal(shown.point_todaynum, true);
+    assert.equal(shown.point_todaynum1, true);
+    assert.equal(shown.point_todaynum5, true);
 
     room.lobby.day = { tp: 2000, tp_goal: 2000 };
     Room.prototype.drawPoints.call(room);
@@ -142,4 +148,25 @@ test("drawPoints arms the today-complete notice once and redraws the TP bar", ()
     assert.equal(shown.point_tp_todaynoti, true);
     Room.prototype.drawPoints.call(room);
     assert.equal(played.length, 1);
+});
+
+test("the hold limit message follows the room host type and MainFrame +0x420", () => {
+    const seen = [];
+    const add = (text, font) => seen.push([text, font]);
+    const make = (rules, pcPromo) => {
+        const room = Object.create(Room.prototype);
+        Object.assign(room, {
+            rules,
+            lobby: { pcPromo, pack: { texts: {
+                7000: "normal", 7001: "plus", 7002: "super", 5245: "pc\n",
+            } } },
+            screen: { items: { system_textwnd: { window: { add } } } },
+        });
+        return room;
+    };
+    Room.prototype.tellHoldLimit.call(make("N0000NN", false));
+    Room.prototype.tellHoldLimit.call(make("N0000PN", false));
+    Room.prototype.tellHoldLimit.call(make("N0000SN", false));
+    Room.prototype.tellHoldLimit.call(make("N0000SN", true));
+    assert.deepEqual(seen, [["normal", 5], ["plus", 5], ["super", 5], ["pc", 5]]);
 });

@@ -346,7 +346,7 @@ test("next close plays its four cues and the PC-room cue at 7000 ms", () => {
             .map((name) => [name, { animation: { play() { plays.push(name); } } }])),
     };
     const make = (pc) => own(Object.create(Room.prototype), {
-        screen, lobby: { pcRoom: pc }, nextClose: { elapsed: 0, stage: 0 },
+        screen, lobby: { pcPromo: pc }, nextClose: { elapsed: 0, stage: 0 },
     });
     let room = make(false);
     observeSounds((name) => plays.push(`sound:${name}`));
@@ -424,7 +424,7 @@ test("PC-room next click cue requires the event flag and starts hsv_pcclose", ()
         items: Object.fromEntries(["hsv_close0", "hsv_close1", "hsv_pcclose0", "hsv_pcclose1"]
             .map((name) => [name, { animation: { play(...args) { screen.shown.push([name, args]); } } }])),
     };
-    const make = (pc) => own(Object.create(Room.prototype), { screen, lobby: { pcRoom: pc } });
+    const make = (pc) => own(Object.create(Room.prototype), { screen, lobby: { pcPromo: pc } });
     let room = make(false);
     let seen = capture(() => Room.prototype.pcRoomNextCue.call(room));
     assert.deepEqual(seen, []);

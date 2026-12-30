@@ -51,7 +51,10 @@ export class Lobby {
         this.rooms = new Map();             // by number
         this.members = new Map();           // by nickname
         this.day = { rooms: 0, rooms_allowed: 30 };
-        this.pcRoom = false;                // MainFrame +0x420, set by the XDR "PCRoom" event
+        this.pcRoom = false;                // MainFrame.pc_room: day report pc_room == 4
+        this.pcPromo = false;               // MainFrame +0x420: XDR "PCRoom" promotion event
+        this.roomPasswords = new Map();     // room number -> password entered/created
+        this.hancoin = 0;
         this.shutdown = false;              // GameInfo +0x21c: the shutdown-law countdown is on
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
@@ -67,7 +70,6 @@ export class Lobby {
         this.shopData = null;
         this.inventoryData = null;
         this.points = 0;
-        this.hancoin = 0;
         this.cubes = 0;
         this.emblems = loadPack("emblems");
         this.roomPack = loadPack("room");
@@ -266,12 +268,13 @@ export class Lobby {
             Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
                 const view = levelupPopupView(items, tp,
                     (code) => this.shopMeta?.items?.[code]?.name || code);
-                this.dialogs.say(view.text);
+                this.dialogs.messagePopup(view.markup);
             },
-            Channel_GaeaPrizeDataSvcKorToC: ({ event, name, value }) => {
-                if (event === 0x78 && name === "PCRoom") {
-                    this.pcRoom = true;
-                    this.room?.drawPcRoom?.();
+            Channel_GaeaPrizeDataSvcKorToC: ({ event, name, value, _5 }: any) => {
+                // 0x4414f0: 0x78/PCRoom sets only MainFrame +0x420, not MainFrame.pc_room.
+                if (event === 0x78 && name === "PCRoom") this.pcPromo = true;
+                if (event === 0xf8 && name === "ResponseTP" && Number(value) === 0) {
+                    this.drawPoints((Number(this.points) || 0) + (Number(_5) || 0));
                 }
                 if (event !== HAPPY_CUBES) return;
                 this.cubes = value;
@@ -549,6 +552,7 @@ export class Lobby {
                 where.drawButtons?.();
             }
         }
+        where?.syncRoomOption?.();
         where?.drawPcRoom?.();
         where?.drawPoints?.();
     }
@@ -562,7 +566,7 @@ export class Lobby {
             return this.openShop("shop", { group: choice });
         }
         const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
-        const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem });
+        const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem, pcRoom: this.pcRoom });
         if (!wanted) return;
         this.go(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
                 { ...wanted, ...CHANNEL, member: this.name, room }, "Channel_CreateRoomToC");
@@ -604,6 +608,7 @@ export class Lobby {
         else if (!reply.room) await this.enterRoom(new Single(await loadPack("single"), this), reply);
         else {
             const { room, title, options, limit } = { ...values, ...reply };
+            if (reply.room) this.roomPasswords.set(reply.room, values.password ?? "");
             if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
             const pack = await this.roomPack;
             const layout = { R: "race", S: "survival", H: "painting" }[options?.[0]];
@@ -626,11 +631,22 @@ export class Lobby {
         this.go("Channel_CreateRoomToS", { ...values, options: "", limit: 1 }, "Channel_CreateRoomToC");
     }
 
+    openPcBang() {
+        window.open("http://tetris.hangame.com/event/pcbang.nhn", "_blank", "noopener");
+    }
+
+    /** The PC-room status line shown whenever the lobby becomes active (FUN_004f6a80). */
+    showPcRoomLobbyNotice() {
+        const text = this.pcRoom ? this.pack.texts[173] : "";
+        if (text) this.hear("all", text.trim(), 0);
+    }
+
     /** The player has left the room. */
     leftRoom() {
         this.room = null;
         this.screen.element.hidden = false;
         this.social?.leftRoom();
+        this.showPcRoomLobbyNotice();
         this.lobbyMusic();
     }
 
@@ -964,6 +980,9 @@ export class Lobby {
         screen.click("button_happycube", () => this.openHappyCube());
         screen.click("ch_MainFrame_HappyCube", () => this.showHelp("HappyCube"));
         screen.click("ch_MainFrame_TP", () => this.showHelp("TP"));
+        if ("0224_tpacktopbtn" in screen.items) {
+            screen.click("0224_tpacktopbtn", () => { lobbyClick(); this.openPcBang(); });
+        }
         screen.click("ch_MainFrame_NickChange", () => this.openNicknameChange());
         screen.click("button_season2help_close", () => this.hideHelp());
         this.updateNicknameVisibility();

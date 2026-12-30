@@ -23,7 +23,7 @@ const WAITING_MUSIC = "te_bg_daegi";
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_myrecord: "group_myrecord",
                tab_keysetting: "group_keysetting" };
 const HIDDEN = [
-    ...EFFECTS, "tab_map", "s_0224_tpack_topBTN", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
+    ...EFFECTS, "tab_map", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
     "ev_pcba_hold", "point_tp_todaynoti", "happyc_effect_f", "s_button_exit_reserve", "s_button_exit_cancel",
     "ton10_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
@@ -122,6 +122,9 @@ export class Single extends Room {
         screen.click("s_button_start", () => { sound("button_click_01"); this.askToStart(); });
         screen.click("s_button_result_ok", () => this.wait());
         screen.click("s_button_result_retry", () => this.askToStart());
+        for (const name of ["s_0224_tpack_topBTN", "0224_tpacktopbtn"]) {
+            if (name in screen.items) screen.click(name, () => this.lobby.openPcBang());
+        }
     }
 
     // ---- Before a game and after it
@@ -407,12 +410,11 @@ export class Single extends Room {
         this.drawTime();
         this.channel.ask("Room_OrderTypeSingleModeGameReportTetrisToS", report,
             "Room_OrderTypeSingleModeGameReportTetrisToC").then((reply: any = {}) => {
-            const { records, day } = reply;
+            const { records } = reply;
             const recordMode = records?.mode ?? mode;
             const previous = this.lobby.records?.[recordMode]?.values?.[0] ?? 0;
             if (!Array.isArray(this.lobby.records)) this.lobby.records = [];
             if (records) this.lobby.records[recordMode] = records;
-            if (day?.member) this.lobby.day = day;
             this.standing = records ?? null;
             this.newRecord = records ? recordChanged(previous, records.values?.[0] ?? 0) : false;
             this.ending = false;

@@ -15,7 +15,7 @@ export function todayTpView(day: any = {}) {
     return {
         tp, goal,
         fraction: goal > 0 ? Math.min(Math.max(raw, 0) / goal, 1) : 0,
-        complete: goal > 0 && raw >= goal,
+        complete: raw >= goal,          // FUN_00584120: hide only while tp < goal
     };
 }
 
@@ -36,17 +36,20 @@ export function roomCreationAllowed({ day = {}, pcRoom = false, owned = [] }: an
 export function levelupPopupView(items: any[] = [], tp = 0, nameFor = (item) => String(item)) {
     // recv::Channel_LevelUpRewardToC formats TP with "%02d" (no comma).
     const amount = String(Math.max(0, Math.trunc(Number(tp) || 0))).padStart(2, "0");
-    const header = "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n";
+    const headerText = "       ★ ★ ★ 축하합니다! ★ ★ ★\n\n";
+    const header = `@S:12,B:true,C:0DA5BF#${headerText}`;
+    const body = "@S:11,B:false,C:7D7D7D#";
+    const value = "@S:12,B:true,C:636363#";
     const names = (Array.isArray(items) ? items : []).map(nameFor).filter(Boolean);
     if (!names.length) {
-        return {
-            header,
-            text: `${header}레벨업으로 TP+${amount} 이(가) 지급되었습니다.`,
-        };
+        const text = `${headerText}레벨업으로 TP+${amount} 이(가) 지급되었습니다.`;
+        const markup = `${header}${body}레벨업으로 TP+${value}${amount}` +
+            `${body} 이(가) 지급되었습니다.`;
+        return { header, text, markup };
     }
     const itemText = names.length > 1 ? `${names[0]}...` : names[0];
-    return {
-        header, itemText,
-        text: `${header}레벨업으로 TP+${amount}와 ${itemText}아이템이 지급되었습니다.\n선물함을 확인하세요~!`,
-    };
+    const text = `${headerText}레벨업으로 TP+${amount}와 ${itemText}아이템이 지급되었습니다.\n선물함을 확인하세요~!`;
+    const markup = `${header}${body}레벨업으로 TP+${value}${amount}${body}와 ` +
+        `${value}${itemText}${body}아이템이 지급되었습니다.\n선물함을 확인하세요~!`;
+    return { header, itemText, text, markup };
 }
