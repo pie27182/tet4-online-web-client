@@ -27,6 +27,7 @@ const { Single } = await import("../src/single.ts");
 const { landingScore, scoringKind } = await import("../src/single-logic.ts");
 const { lobbySound, observeSounds, observeMusic, playMusic } = await import("../src/sound.ts");
 const { options } = await import("../src/options.ts");
+const { gameRandom } = await import("../src/random.ts");
 
 const own = (object, values) => {
     for (const [key, value] of Object.entries(values)) {
@@ -41,6 +42,27 @@ const capture = (run) => {
     try { run(seen); } finally { observeSounds(null); }
     return seen;
 };
+
+test("disabled room music leaves the game random stream untouched (0x4b90d0)", (t) => {
+    const saved = options.music;
+    const below = t.mock.method(gameRandom, "below", () => 0);
+    const room = own(Object.create(Room.prototype), {
+        musicOverride: true, play: {}, syncOptions() {}, drawPiece() {},
+    });
+    try {
+        options.music = false;
+        room.startMusic();
+        assert.equal(below.mock.callCount(), 0);
+        assert.equal(room.musicOverride, true);
+        room.choose({ music: true });
+        assert.equal(below.mock.callCount(), 1);
+        assert.deepEqual(below.mock.calls[0].arguments, [19]);
+        assert.equal(room.musicOverride, false);
+    } finally {
+        options.music = saved;
+        playMusic(null);
+    }
+});
 
 test("clear combo sound mapping follows 0x4e2400", () => {
     const expected = { 1: [], 2: ["combo_01"], 3: ["combo_02"], 4: ["combo_03"],

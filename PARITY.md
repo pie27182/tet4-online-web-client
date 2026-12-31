@@ -59,9 +59,25 @@ semantics. They must not grant a browser player any mechanical advantage.
 Tet4 1.3.4 starts the local CRT RNG with `_time64` (0x4d0c50). The bundled MSVCR90
 `rand` (RVA 0x74f4d) uses a 32-bit multiply by 214013, an addition of 2531011 and the
 15-bit result `(state >> 16) & 0x7fff`. Tet4 removes `rand() % remaining` from its
-ordered bag (0x4e7840). Other calls advance the same state, including the cube chance
-(0x4c4200), item selection (0x4c09b0) and outgoing garbage (0x4e3650).
-`?seed=123` supplies a fixed local starting state for comparisons.
+ordered bag (0x4e7840). `?seed=123` supplies a fixed local starting state for comparisons.
+
+| Code | When it advances the local RNG |
+|---|---|
+| 0x4d0c50 | Seeds from local epoch seconds on application startup |
+| 0x57ffe0, 0x56eb50 → 0x57d020 | Clears the bag for the local matrix reset. The CRT state is kept |
+| 0x4e29e0 → 0x580bd0 → 0x57fd20 | After the countdown, the first active matrix update fills its empty piece slots |
+| 0x57be10, 0x56ea60 → 0x4e7840 | Every bag draw calls `rand` once, including the last entry |
+| 0x4c49d0, 0x4c4200 | Game-start Happy Cube eligibility and the conditional roll at bag refill |
+| 0x4b90d0 → 0x4b8e40 | Ordinary game music draws once when enabled, even if the first track is fixed |
+| 0x4e3650 | A nonzero clear or combo attack draws a hole |
+| 0x4c09b0, 0x4e6260 | Item chance, a conditional weighted choice, then a cell choice if the next piece can hold the item |
+
+In an isolated machine-code check, the CRT seed 0 gives the first ten pieces
+`3451620153` with game music disabled, or `5426130604` when enabled, even with the
+first-track override. The check executes the shipped `srand`, `rand`, bag reset and
+music selection instructions with in-memory game option values and a stub for audio
+playback. The bag trace follows the verified remove-by-index rule. Other local draws
+are held equal in this check.
 
 When all participants support it, a mapless Item or No Item room can use a
 [server-confirmed shared seed](https://github.com/pie27182/tet4-server/blob/main/docs/PROTOCOL.md#shared-piece-seed-for-capable-clients).

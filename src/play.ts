@@ -10,11 +10,6 @@ const [LOCK_TIME, MOST_DELAYS, SPAWN_FREEZE] = [500, 15, 200];     // Tet4 0x4c0
 export const NEXT = 6;                          // the six next boxes drawn on the field
 export const LOOKAHEAD = 10;                    // matrix +0x54..+0x78: ten queued next pieces
 
-// CTetMatrix's bag is one global list (DAT_0064ce10 / DAT_0064ce1c, 0x4e7840).
-// A partial bag carries over into the next game, even between 7- and 11-type modes.
-const sharedBag: number[] = [];
-export const resetBag = () => { sharedBag.length = 0; };
-
 interface PlayOptions {
     types?: number;
     items?: boolean;
@@ -22,6 +17,7 @@ interface PlayOptions {
     random?: () => number;
     below?: (limit: number) => number;
     pieceSeed?: number | null;
+    deferQueue?: boolean;
 }
 
 export class Play {
@@ -29,7 +25,7 @@ export class Play {
     /** `events` has a function for each thing that happens: next, moved, held, landed, stuck. */
     constructor(field, events, holds = 5,
                 { types = 7, items = false, happy = false, random,
-                  below = randomBelow(random), pieceSeed = null }: PlayOptions = {}) {
+                  below = randomBelow(random), pieceSeed = null, deferQueue = false }: PlayOptions = {}) {
         this.field = field;
         this.events = events;
         this.holds = { used: 0, most: holds };
@@ -37,7 +33,7 @@ export class Play {
         this.level = 0;
         this.items = items;
         this.below = below;
-        this.pieceBag = pieceSeed === null ? sharedBag : [];
+        this.bag = [];                          // the local matrix reset calls RemoveAll (0x57d020)
         this.pieceRandom = pieceSeed === null ? null : new GameRandom(pieceSeed);
         this.fast = this.slow = false;          // item timers that change the gravity level
         this.happyActive = !!happy;             // the game's 4%/5% chance, rolled at the start
@@ -46,11 +42,8 @@ export class Play {
         this.drawnHappy = false;
         this.queue = [];
         this.happyQueue = [];                   // the Happy Cube O takes no item cell
-        for (let at = 0; at < LOOKAHEAD; at++) {
-            this.queue.push(this.draw());
-            this.happyQueue.push(this.drawnHappy);
-        }
-        this.boxes = Array(LOOKAHEAD).fill(null); // item cells and bombs of each queued piece
+        this.boxes = [];                          // item cells and bombs of each queued piece
+        if (!deferQueue) this.prefill();
         this.held = null;
         this.heldBox = null;
         this.heldHappy = false;
@@ -58,15 +51,6 @@ export class Play {
         this.combo = 0;                         // pieces that cleared lines, one after another
         this.chain = 0;                         // four lines or a turned T, the same
         this.tally = { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0, comboCount: 0 };
-    }
-
-    get bag() {
-        return this.pieceBag;
-    }
-
-    set bag(value) {
-        this.pieceBag.length = 0;
-        this.pieceBag.push(...value);
     }
 
     /** All seven (or eleven), in any order, then all of them again. When a new bag is
@@ -91,7 +75,18 @@ export class Play {
         this.next();
     }
 
+    prefill() {
+        while (this.queue.length < LOOKAHEAD) {
+            this.queue.push(this.draw());
+            this.happyQueue.push(this.drawnHappy);
+            this.boxes.push(null);
+        }
+    }
+
     next({ keepClock = false } = {}) {
+        // 0x4e29e0 leaves the matrix untouched through the countdown; its first
+        // active update (0x580bd0 -> 0x57fd20) fills the empty piece slots.
+        if (!this.queue.length) this.prefill();
         const type = this.draw();
         this.queue.push(type);
         this.boxes.push(null);

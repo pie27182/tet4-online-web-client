@@ -717,7 +717,10 @@ export class Room {
     }
 
     choose(changes) {
+        const resumesMusic = !options.music && changes.music === true;
         choose(changes);
+        // 0x576e70 selects game music again if the player enables it while playing.
+        if (resumesMusic && this.play) this.startMusic();
         setVolumes();
         this.syncOptions();
         this.drawPiece();
@@ -1125,7 +1128,7 @@ export class Room {
         this.mainLevel = 0;
         this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold),
                              { types: mode === "H" ? 11 : 7, items: this.withItems,
-                               happy: this.happyActive, pieceSeed });
+                               happy: this.happyActive, pieceSeed, deferQueue: true });
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.resetNextClose(mode !== "Z" && !useful?.next);
@@ -1155,6 +1158,7 @@ export class Room {
 
     /** The first draw of a visit plays the sixth slot; later ones are random (0x4b8e40). */
     startMusic() {
+        if (!options.music) return;             // the desktop wrapper (0x4b90d0) skips rand()
         const randomSlot = gameRandom.below(MUSIC.game.length);
         const slot = this.musicOverride ? 5 : randomSlot;
         this.musicOverride = false;
