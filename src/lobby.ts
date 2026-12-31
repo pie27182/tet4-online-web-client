@@ -509,6 +509,7 @@ export class Lobby {
         }] : []);
         const screen = new Screen(this.pack, blocks, ...items.ch_RoomInfo.at);
         this.blocks = screen.element;
+        this.blocks.className = "map-blocks";
         items.ch_RoomInfo.element.append(this.blocks);
     }
 

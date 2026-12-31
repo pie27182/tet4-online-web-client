@@ -22,13 +22,14 @@
 .frmroominfo .box { z-index: 1; border: 1px solid #3f5372; }
 .frmroominfo .speed { width: 129px; height: 23px; background: #48597a; }
 .frmroominfo .map { width: 40px; height: 56px; background: #0b1728; }
+.frmroominfo .map-blocks { z-index: 2; pointer-events: none; }
 .frmroominfo span { color: #2464a5;
 }
 .frmroominfo .gray { color: #d0d6cb;
 }
 
 /* 노맵모드: no map; the painting of dots is the original's */
-.frmroominfo_nomapicon { background: #586990; }
+.frmroominfo_nomapicon { background: #586990; z-index: 2; }
 .frmroominfo_nomapicon[data-part="1"] { background: #0b1728; box-shadow: inset 0 0 0 1px #3f5372; }
 .frmroominfo_nomapicon::after {
     left: 2px; top: 8px; width: 38px; height: 29px; background: var(--picture) -2px -8px;
