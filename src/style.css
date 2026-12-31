@@ -67,7 +67,7 @@ div.drawn { --width: 0px; }
 #game .modal::before {                      /* nothing behind a dialog can be clicked */
     content: ""; position: absolute; left: -1024px; top: -768px; width: 3072px; height: 2304px;
 }
-#game .modal .Tile, #game .Tile button, #game [data-name="result_back"] { pointer-events: auto; }
+#game .modal .Tile, #game .Tile button { pointer-events: auto; }
 
 /* The tips in the room */
 #game .tips {

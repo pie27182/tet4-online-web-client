@@ -771,10 +771,10 @@ export class Room {
     }
 
     press(event) {
-        const { target, code, ctrlKey } = event;
+        const { target, code, ctrlKey, shiftKey, altKey, metaKey } = event;
         if (event.defaultPrevented || target.closest("dialog")) return;
         if (document.querySelector("#game .modal:not([hidden])")) return;
-        if (ctrlKey && code === "KeyS") {
+        if (ctrlKey && !shiftKey && !altKey && !metaKey && code === "KeyS") {
             this.askToStart();
             return event.preventDefault();
         }
@@ -2573,7 +2573,7 @@ export class Room {
         }
         if (me?.state !== PLAYING || !this.play) return;
         if (playing.some((one) => one !== me && !(one.team && one.team === me.team))) return;
-        this.finish();
+        this.finish({ out: 0 });
     }
 
     end(reports) {
@@ -2916,8 +2916,10 @@ export class Room {
                         screen.show("ef_perfect", false);
                         screen.items.ef_perfect?.animation?.stop();
                         screen.show("ef_winlose", true);
+                        // 0x405450: a rating drop is always the lose picture; otherwise rank 1 wins.
                         screen.items.ef_winlose?.animation?.play(
-                            Number(own.rank) === 1 ? "ani_win" : "ani_lose", 1, { stay: true });
+                            gradeDown || Number(own.rank) !== 1 ? "ani_lose" : "ani_win",
+                            1, { stay: true });
                     }
                     sound(gradeDown ? "TE_BG_lose2" : Number(own.rank) === 1 ? "TE_BG_win1" : "TE_BG_lose1");
                 }

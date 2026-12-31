@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 globalThis.devicePixelRatio = 1;
@@ -279,6 +280,52 @@ test("win/lose picture stays after its last frame and Painting 100% uses ef_perf
     assert.equal(perfect.items.ef_perfect.element.hidden, false);
     const call = perfect.plays.find(([name, action]) => name === "ef_perfect" && action !== "stop");
     assert.deepEqual(call.slice(1), [0, 1, { stay: true }]);
+
+    // Even first place shows the lose picture when the rating dropped (m_581530(1)).
+    const dropped = fakeRoom("N");
+    dropped.room.showResult([ownReport({ rank: 1, grade: 2, grade_after: 1,
+                                         rating: 1200, rating_after: 1100 })]);
+    const losePicture = dropped.plays.find(([name, action]) =>
+        name === "ef_winlose" && action !== "stop");
+    assert.equal(losePicture[1], "ani_lose");
+});
+
+test("result board never intercepts pointer clicks meant for room buttons", () => {
+    const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+    assert.equal(css.includes('[data-name="result_back"]'), false);
+});
+
+test("only unmodified Ctrl+S starts; Ctrl+Shift+S is not the shortcut", () => {
+    const { room } = fakeRoom("N");
+    let starts = 0;
+    Object.assign(room, {
+        keys: { action: () => null },
+        askToStart() { starts++; },
+    });
+    room.screen.get = (name) => name === "chat_edit" ? { focus() {} } : {};
+    const target = { closest: () => null, matches: () => false };
+    const press = (extra) => {
+        let prevented = false;
+        room.press({ target, code: "KeyS", ctrlKey: true, shiftKey: false, altKey: false,
+                     metaKey: false, preventDefault() { prevented = true; }, ...extra });
+        return prevented;
+    };
+    assert.equal(press({ shiftKey: true }), false);
+    assert.equal(starts, 0);
+    assert.equal(press({}), true);
+    assert.equal(starts, 1);
+});
+
+test("the last surviving player finishes as still in, not as a top-out", () => {
+    const calls = [];
+    const me = { state: 1, team: 0 };
+    const room = Object.assign(Object.create(Room.prototype), {
+        inGame: true, members: [me], participants: [me], play: {}, seat: 0,
+        watch: { watches: () => false }, host: "alice", lobby: { name: "alice" },
+        finish(options) { calls.push(options); },
+    });
+    room.judge();
+    assert.deepEqual(calls, [{ out: 0 }]);
 });
 
 test("abnormal result keeps the board, shows its notice and tiles rank 6", () => {
