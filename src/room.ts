@@ -2888,8 +2888,10 @@ export class Room {
                 screen.show("abnormalend_txt", true);
                 this.say(5716);
                 sound("TE_BG_lose1");
-                screen.show("ef_perfect", false);
-                screen.items.ef_perfect?.animation?.stop();
+                if ("ef_perfect" in screen.items) {
+                    screen.show("ef_perfect", false);
+                    screen.items.ef_perfect?.animation?.stop();
+                }
                 screen.show("ef_winlose", true);
                 screen.items.ef_winlose?.animation?.play("ani_lose", 1, { stay: true });
             } else {
@@ -2898,8 +2900,10 @@ export class Room {
                 if (gradeUp) {
                     screen.show("ef_winlose", false);
                     screen.items.ef_winlose?.animation?.stop();
-                    screen.show("ef_perfect", false);
-                    screen.items.ef_perfect?.animation?.stop();
+                    if ("ef_perfect" in screen.items) {
+                        screen.show("ef_perfect", false);
+                        screen.items.ef_perfect?.animation?.stop();
+                    }
                     sound("TE_BG_RatingLevelUp");
                     this.showOwnLevelUp(own.grade_after);
                 } else {
@@ -2913,8 +2917,10 @@ export class Room {
                             screen.items.ef_perfect?.animation?.play(0, 1, { stay: true });
                         }
                     } else {
-                        screen.show("ef_perfect", false);
-                        screen.items.ef_perfect?.animation?.stop();
+                        if ("ef_perfect" in screen.items) {
+                            screen.show("ef_perfect", false);
+                            screen.items.ef_perfect?.animation?.stop();
+                        }
                         screen.show("ef_winlose", true);
                         // 0x405450: a rating drop is always the lose picture; otherwise rank 1 wins.
                         screen.items.ef_winlose?.animation?.play(

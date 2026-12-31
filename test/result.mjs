@@ -144,12 +144,13 @@ function fakeRoom(mode, lobbyOverrides = {}) {
         return items[name] = { name, element, animation, ...extra };
     };
     const animationNames = [
-        "result_mebox", "ef_winlose", "ef_perfect", "levelup_ani", "levelup_fireworks",
+        "result_mebox", "ef_winlose", "levelup_ani", "levelup_fireworks",
         "levelup_medal", "medal_ani", "peaktime_result_notice", "levelitem_result_notice",
         "levelup_other1", "leveldown_other1", "speed_bonus_01", "pplus_1", "pcplus_1",
         "superplus_1", "boss_1", "pctp_1",
     ];
     for (const name of animationNames) add(name);
+    if (mode === "H") add("ef_perfect");      // only the Painting pack has ef_perfect
     add("medal_effect", { effect: { play(wait) { plays.push(["medal_effect", wait]); }, stop() {} } });
     for (const name of ["new levelup_fire02", "new levelup_fire03"]) {
         items[name] = add(name);
