@@ -10,7 +10,7 @@ const layers: Record<string, Map<number, { name: string; id: number; layer: stri
 
 export async function loadMessages(address) {
     let layout;
-    for (const line of (await (await fetch(address)).text()).split("\n")) {
+    for (const line of (await (await fetch(address, { cache: "no-store" })).text()).split("\n")) {
         const words = line.split("#")[0].split(/\s+/).filter(Boolean);
         if (words.length && !/\s/.test(line[0])) {
             const [name, id, layer] = words;

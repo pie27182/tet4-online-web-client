@@ -44,6 +44,27 @@ const STADIUM_ROWS = [
     ["ch_MiniChannel_stadium_free_But2", "ch_MiniChannel_stadium_Text14"],
     ["ch_MiniChannel_stadium_free_But3", "ch_MiniChannel_stadium_Text15"],
 ];
+// The original 2012 tet4hgc.hsp, in the order that the fifteen arena buttons take.  A group's
+// rating limits and code are what Msg_JoinValidate (0x60902b40) reads from the HSP record.
+const ARENA_GROUPS = [
+    { code: "0015A", min: 0, max: 999, name: "왕초보경기장(30판 미만)" },
+    { code: "0005A", min: 0, max: 8699, name: "초보경기장(초보~평민)" },
+    { code: "0000A", min: 1000, max: 18299, name: "입문경기장(평민~중수)" },
+    { code: "0010A", min: 8700, max: 29999, name: "아마추어경기장(중수~고수)" },
+    { code: "0020A", min: 18300, max: 29999, name: "시니어경기장(고수)" },
+    { code: "0030A", min: 30000, max: 52199, name: "세미프로경기장(영웅~지존)" },
+    { code: "0035A", min: 39000, max: 69999, name: "프로경기장(지존~초인)" },
+    { code: "0040A", min: 52200, max: 69999, name: "마스터경기장(초인)" },
+    { code: "0050A", min: 70000, max: 71999, name: "챔피언경기장(패왕~제왕)" },
+    { code: "0060A", min: 71000, max: 72999, name: "로얄경기장(제왕~마왕)" },
+    { code: "0080A", min: 73000, max: 79999, name: "천상경기장(초급~상급신)" },
+    { code: "0085A", min: 80000, max: 9999999, name: "절대신경기장(절대신 이상)" },
+    { code: "0090A", min: 0, max: 0, name: "자유경기장(모든등급)" },
+    { code: "01D0A", min: 0, max: 0, name: "연습경기장(모든등급)" },
+    { code: "0095A", min: 0, max: 0, name: "TERA 경기장(모든등급)" },
+];
+const ARENA_VISIBLE_STADIUMS = 11;
+const ARENA_VISIBLE_CHANNELS = 7;
 const CONTEXT = ["ch_buddy_context_menu0", "ch_buddy_context_menu1", "ch_buddy_context_menu2",
                  "ch_buddy_context_menu3", "ch_buddy_context_menu4", "ch_buddy_context_menu5",
                  "ch_buddy_context_menu6"];
@@ -1875,6 +1896,9 @@ export class Social {
         this.arenaOpen = false;
         this.channels = [];
         this.arenaScroll = 0;
+        this.channelScroll = 0;
+        this.selectedGroup = null;
+        this.channelRowScreens = [];
         const button = screen.items.ch_ChannelChangeBut;
         button.element.onclick = async () => {
             gameroomChange();
@@ -1902,12 +1926,16 @@ export class Social {
             text.style.top = "9px";
             text.style.width = "179px";
             text.style.height = "20px";
-            return { index, name: buttonName, textName, element, text, channel: null };
+            return { index, name: buttonName, textName, element, text: screen.items[textName], group: null };
         });
-        for (const name of ["ch_Minichannel_But", ...INVITE_BANNERS]) screen.show(name, false);
+        for (const name of ["ch_Minichannel_But", "ch_MiniChannel1_CtrlText", "ch_MiniChannel1_CtrlNum",
+                            "ch_MiniChannel_Progressivebar", ...INVITE_BANNERS]) screen.show(name, false);
         const bar = screen.items.ch_MiniChannel_stadium_scrollbar.bar;
-        setBarRange(bar, 0, () => this.drawArenaRows());
+        setBarRange(bar, 0, () => { this.arenaScroll = Math.floor(bar.value); this.drawStadiumRows(); });
         bar.wheel(back);
+        const channelBar = screen.items.ch_MiniChannel_Ctrlscrollbar.bar;
+        channelBar.changed = () => { this.channelScroll = Math.floor(channelBar.value); this.drawChannelRows(); };
+        channelBar.wheel(screen.get("ch_MiniChannel_List_Group"));
     }
 
     async fetchChannels() {
@@ -1928,10 +1956,39 @@ export class Social {
     async loadChannels() {
         this.channels = await this.fetchChannels();
         this.arenaScroll = 0;
+        this.channelScroll = 0;
         const bar = this.screen.items.ch_MiniChannel_stadium_scrollbar.bar;
         bar.changed = () => {};
         bar.move(0);
+        if (this.selectedGroup === null || !ARENA_GROUPS[this.selectedGroup]) {
+            const current = this.currentChannel();
+            const bySub = current && ARENA_GROUPS.findIndex((group) =>
+                this.arenaCode(current.sub).startsWith(group.code.slice(0, 4)));
+            const firstEnabled = ARENA_GROUPS.findIndex((group) => this.groupEnabled(group));
+            this.selectedGroup = bySub >= 0 ? bySub : Math.max(firstEnabled, 0);
+            const visible = ARENA_VISIBLE_STADIUMS;
+            this.arenaScroll = clamp(this.selectedGroup - Math.floor(visible / 2), 0,
+                Math.max(ARENA_GROUPS.length - visible, 0));
+        }
         this.drawArena();
+    }
+
+    currentChannel() {
+        const { lobby } = this;
+        return this.channels.find((channel) =>
+            channel.number === lobby.channelNumber || channel.port === lobby.port) ?? null;
+    }
+
+    /** The fan client ships 0015A as its single free-arena entry; the 2012 list has it as 0090A. */
+    arenaCode(sub) {
+        return sub === "0015A" ? "0090A" : sub;
+    }
+
+    groupEnabled(group) {
+        const member = this.lobby.members?.get?.(this.lobby.name);
+        const rating = Number(member?.rating ?? 0);
+        if (group.max < 1) return rating >= group.min;
+        return rating >= group.min && rating <= group.max;
     }
 
     drawArena() {
@@ -1941,36 +1998,119 @@ export class Social {
         if (!this.arenaOpen) return;
         screen.show("ch_MiniChannel_stadium_Group", true);
         screen.show("ch_MiniChannel_List_Group", true);
-        screen.show("ch_Minichannel_But", false);
-        for (const name of INVITE_BANNERS) screen.show(name, name === "ch_Minichannel_notice_ex");
-        this.drawArenaRows();
+        for (const name of INVITE_BANNERS) screen.show(name, false);
+        this.drawStadiumRows();
+        this.drawChannelRows();
     }
 
-    drawArenaRows() {
-        const { screen, lobby } = this;
-        const visibleRows = 11;
+    drawStadiumRows() {
+        const { screen } = this;
+        const maxScroll = Math.max(ARENA_GROUPS.length - ARENA_VISIBLE_STADIUMS, 0);
+        this.arenaScroll = clamp(this.arenaScroll, 0, maxScroll);
         const bar = screen.items.ch_MiniChannel_stadium_scrollbar.bar;
-        const maxScroll = Math.max(this.channels.length - visibleRows, 0);
-        setBarRange(bar, maxScroll, () => { this.arenaScroll = Math.floor(bar.value); this.drawArenaRows(); });
-        const first = Math.floor(bar.value);
-        const checked = this.channels.find((channel) =>
-            channel.number === lobby.channelNumber || channel.port === lobby.port);
+        bar.changed = () => {};
+        bar.range(maxScroll, 1, 1);
+        bar.move(this.arenaScroll);
+        bar.changed = () => { this.arenaScroll = Math.floor(bar.value); this.drawStadiumRows(); };
+        screen.show("ch_MiniChannel_stadium_scrollbar", maxScroll > 0);
         for (const row of this.arenaRows) {
-            const channel = this.channels[first + row.index];
-            row.channel = channel ?? null;
-            row.element.hidden = !channel;
-            if (!channel) continue;
-            row.element.style.top = `${40 + row.index * 31}px`;
-            write(row.text, channel.name);
-            row.element.onclick = () => this.selectChannel(channel);
-            screen.checked(row.name, channel === checked);
+            const group = ARENA_GROUPS[row.index];
+            row.group = group;
+            const shown = row.index >= this.arenaScroll && row.index < this.arenaScroll + ARENA_VISIBLE_STADIUMS;
+            row.element.hidden = !group || !shown;
+            if (!group || !shown) continue;
+            row.element.style.top = `${40 + (row.index - this.arenaScroll) * 31}px`;
+            write(row.text.element, group.name);
+            const enabled = this.groupEnabled(group);
+            const checked = row.index === this.selectedGroup;
+            row.element.disabled = !enabled;
+            screen.checked(row.name, checked);
+            row.text.element.style.color = checked ? "#ffffff" :
+                enabled ? stadiumColor(row.index, false) : stadiumColor(row.index, true);
+            row.element.onclick = () => {
+                if (!this.groupEnabled(group)) return;
+                this.selectedGroup = row.index;
+                this.channelScroll = 0;
+                this.drawArena();
+            };
         }
-        const current = checked ?? this.channels[0];
-        screen.text("ch_MiniChannel1_CtrlText", current?.name ?? "");
-        screen.text("ch_MiniChannel1_CtrlNum",
-            current ? `${current.players}/${current.most}` : "0/2000");
-        const fraction = current && current.most > 0 ? current.players / current.most : 0;
-        setProgress(screen.get("ch_MiniChannel_Progressivebar"), fraction);
+        this.drawNotice();
+    }
+
+    drawNotice() {
+        const { screen } = this;
+        const index = this.selectedGroup ?? 0;
+        const kind = index === 0 ? "beginner" : index < 5 ? "ama" : index < 8 ? "pro" :
+            index < 12 ? "top" : index < 13 ? "free" : index < 14 ? "ex" : "free";
+        const chosen = `ch_Minichannel_notice_${kind}`;
+        for (const name of INVITE_BANNERS) screen.show(name, name === chosen);
+    }
+
+    channelsInGroup() {
+        const group = ARENA_GROUPS[this.selectedGroup ?? 0];
+        if (!group) return [];
+        return this.channels.filter((channel) =>
+            this.arenaCode(channel.sub).startsWith(group.code.slice(0, 4)));
+    }
+
+    makeChannelRow(slot) {
+        const { screen } = this;
+        const raw = (item) => {
+            const { element, ...rest } = item;
+            return { ...rest, hidden: false };
+        };
+        const row = new Screen(this.pack, [
+            raw(screen.items.ch_Minichannel_But),
+            raw(screen.items.ch_MiniChannel1_CtrlText),
+            raw(screen.items.ch_MiniChannel1_CtrlNum),
+            raw(screen.items.ch_MiniChannel_Progressivebar),
+        ], ...screen.items.ch_MiniChannel_List_Group.at);
+        row.element.style.left = "0px";
+        row.element.style.top = `${slot * 48}px`;
+        row.element.style.width = "0px";
+        row.element.style.height = "0px";
+        row.element.style.pointerEvents = "none";
+        for (const item of Object.values(row.items)) item.element.hidden = false;
+        const button = row.items.ch_Minichannel_But.element;
+        button.style.pointerEvents = "auto";
+        button.style.cursor = "pointer";
+        for (const name of ["ch_MiniChannel1_CtrlText", "ch_MiniChannel1_CtrlNum",
+                            "ch_MiniChannel_Progressivebar"]) {
+            row.items[name].element.style.pointerEvents = "none";
+        }
+        screen.get("ch_MiniChannel_List_Group").append(row.element);
+        row.button = button;
+        row.text = row.items.ch_MiniChannel1_CtrlText.element;
+        row.num = row.items.ch_MiniChannel1_CtrlNum.element;
+        row.bar = row.items.ch_MiniChannel_Progressivebar.element;
+        return row;
+    }
+
+    drawChannelRows() {
+        const { screen } = this;
+        for (const row of this.channelRowScreens) row.element.remove();
+        this.channelRowScreens = [];
+        const channels = this.channelsInGroup();
+        const maxScroll = Math.max(channels.length - ARENA_VISIBLE_CHANNELS, 0);
+        this.channelScroll = clamp(this.channelScroll, 0, maxScroll);
+        const bar = screen.items.ch_MiniChannel_Ctrlscrollbar.bar;
+        bar.changed = () => {};
+        bar.range(maxScroll, 1, ARENA_VISIBLE_CHANNELS);
+        bar.move(this.channelScroll);
+        bar.changed = () => { this.channelScroll = Math.floor(bar.value); this.drawChannelRows(); };
+        screen.show("ch_MiniChannel_Ctrlscrollbar", maxScroll > 0);
+        const current = this.currentChannel();
+        for (let at = 0; at < ARENA_VISIBLE_CHANNELS; at++) {
+            const channel = channels[this.channelScroll + at];
+            if (!channel) break;
+            const row = this.makeChannelRow(at + 1);
+            write(row.text, channel.name);
+            write(row.num, `${channel.players}/${channel.most}`);
+            setProgress(row.bar, channel.most > 0 ? channel.players / channel.most : 0);
+            row.button.onclick = () => this.selectChannel(channel);
+            row.element.hidden = false;
+            this.channelRowScreens.push(row);
+        }
     }
 
     async selectChannel(channel) {
@@ -2077,6 +2217,13 @@ function drawStars(screen, prefix, stars) {
         screen.show(`${prefix}${at}`, true);
         screen.tile(`${prefix}${at}`, at <= stars ? 0 : 1);
     }
+}
+
+function stadiumColor(index, disabled) {
+    if (index < 5) return disabled ? "#e2964a" : "#ffe7ac";
+    if (index < 8) return disabled ? "#cf787d" : "#fecece";
+    if (index < 12) return disabled ? "#785ba9" : "#d1c1ff";
+    return disabled ? "#918884" : "#e1e1e1";
 }
 
 function setProgress(element, fraction) {
