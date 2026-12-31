@@ -9,7 +9,7 @@ import {
     stackHeight, switchField, tenTons, tickBombs, twistField, useTargets,
 } from "../src/items.ts";
 import { Field, HAPPY_CELL, Piece, TON10, cellsOf } from "../src/rules.ts";
-import { LOOKAHEAD, Play, resetBag } from "../src/play.ts";
+import { LOOKAHEAD, Play } from "../src/play.ts";
 import { snapshot } from "../src/watch.ts";
 
 const fieldWith = (cells) => {
@@ -537,7 +537,6 @@ test("a mirror in a team favours a team mate who has none", () => {
 });
 
 test("a Happy Cube bag roll marks its O and takes no item cell", () => {
-    resetBag();
     const values = [0.01, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5];
     const random = () => values.shift() ?? 0.5;
     const play = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
@@ -553,13 +552,11 @@ test("a Happy Cube bag roll marks its O and takes no item cell", () => {
 });
 
 test("Happy Cube needs the game-start roll and only comes once a game", () => {
-    resetBag();
     const plain = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                            { items: true, happy: false, random: () => 0 });
     assert.equal(plain.happyQueue.some(Boolean), false);
     plain.begin();
     assert.equal(plain.piece.happy, undefined);
-    resetBag();
     const lucky = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                            { items: true, happy: true, random: () => 0 });
     assert.equal(lucky.happyQueue.filter(Boolean).length, 1);
@@ -570,8 +567,7 @@ test("Happy Cube needs the game-start roll and only comes once a game", () => {
     }
 });
 
-test("the global 7-bag persists between games and across 7/11-type modes (0x4e7840)", () => {
-    resetBag();
+test("the matrix reset clears the bag between 7/11-type games (0x57d020)", () => {
     const first = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                            { random: () => 0 });
     assert.equal(first.queue.length, LOOKAHEAD);     // ten lookahead pieces kept ahead
@@ -579,17 +575,13 @@ test("the global 7-bag persists between games and across 7/11-type modes (0x4e78
     assert.deepEqual(first.queue, [0, 1, 2, 3, 4, 5, 6, 0, 1, 2]);
     const second = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                             { random: () => 0 });
-    assert.deepEqual(second.queue.slice(0, 4), [3, 4, 5, 6]);
-    assert.deepEqual(second.queue.slice(4), [0, 1, 2, 3, 4, 5]);
-    // A Painting game consumes whatever remains from the shared bag before refilling 11 types.
-    resetBag();
+    assert.deepEqual(second.queue, first.queue);
     const painting = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                               { types: 11, random: () => 0 });
     assert.deepEqual(painting.queue, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const normal = new Play(new Field(), { moved() {}, held() {}, landed() {} }, 5,
                             { types: 7, random: () => 0 });
-    assert.equal(normal.queue[0], 10);                // leftover 11-type entry is consumed first
-    resetBag();
+    assert.deepEqual(normal.queue, first.queue);    // no leftover Painting pieces
 });
 
 test("item slots increase to twelve with the T20040 emblem", () => {
