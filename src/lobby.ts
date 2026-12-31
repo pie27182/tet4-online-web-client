@@ -557,35 +557,48 @@ export class Lobby {
         where?.drawPoints?.();
     }
 
+    /** One lobby-to-room transition at a time, from its first dialog until the room is entered. */
+    async transition(action) {
+        if (this.going || this.room) return;
+        this.going = true;
+        try { return await action(); }
+        finally { this.going = false; }
+    }
+
     async create(room = ANY_ROOM) {
-        if (!roomCreationAllowed({ day: this.day, pcRoom: this.pcRoom,
-                                   owned: this.ownedRoomCodes() })) {
-            const choice = await this.dialogs.roomItem();
-            if (!choice || choice === "close") return;
-            if (choice === "shop") return this.openShop("shop");
-            return this.openShop("shop", { group: choice });
-        }
-        const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
-        const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem, pcRoom: this.pcRoom });
-        if (!wanted) return;
-        this.go(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
+        return this.transition(async () => {
+            if (!roomCreationAllowed({ day: this.day, pcRoom: this.pcRoom,
+                                       owned: this.ownedRoomCodes() })) {
+                const choice = await this.dialogs.roomItem();
+                if (!choice || choice === "close") return;
+                if (choice === "shop") return this.openShop("shop");
+                return this.openShop("shop", { group: choice });
+            }
+            const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
+            const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem, pcRoom: this.pcRoom });
+            if (!wanted) return;
+            await this.requestRoom(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
                 { ...wanted, ...CHANNEL, member: this.name, room }, "Channel_CreateRoomToC");
+        });
     }
 
     async join(number) {
         const room = this.rooms.get(number), state = stateOf(room);
         if (!state) return this.create(number);
-        if (state === FRIENDS) return;
-        if (!PLAYABLE.includes(room.options[0])) return this.dialogs.say(this.pack.texts[NOT_IN]);
-        if (this.banished.has(number)) return this.dialogs.say(this.pack.texts[BANISHED]);
-        const password = room.private ? await this.dialogs.password() : "";
-        if (password === null) return;
-        this.go("Channel_GameJoinRoomToS", { member: this.name, room: number, password },
-                "Channel_GameJoinRoomToC");
+        return this.transition(async () => {
+            if (state === FRIENDS) return;
+            if (!PLAYABLE.includes(room.options[0])) return this.dialogs.say(this.pack.texts[NOT_IN]);
+            if (this.banished.has(number)) return this.dialogs.say(this.pack.texts[BANISHED]);
+            const password = room.private ? await this.dialogs.password() : "";
+            if (password === null) return;
+            await this.requestRoom("Channel_GameJoinRoomToS",
+                { member: this.name, room: number, password }, "Channel_GameJoinRoomToC");
+        });
     }
 
     /** The first room that waits and is of the kinds in the options. */
     quickJoin() {
+        if (this.going || this.room) return;
         const chosen = quickJoin();
         const room = [...this.rooms.values()].find((room) => {
             const [mode, map, team] = room.options, which = chosen[mode];
@@ -600,35 +613,46 @@ export class Lobby {
     }
 
     async go(name, values, answer) {
-        if (this.going) return;             // two rooms at once are one too many
-        this.going = true;
+        return this.transition(() => this.requestRoom(name, values, answer));
+    }
+
+    /** Sends a room request and enters the answered room, or Single Mode. */
+    async requestRoom(name, values, answer) {
         const reply = await this.channel.ask(name, values, answer);
-        this.going = false;
-        if (reply.result) this.dialogs.say(reply.error || this.pack.texts[NOT_IN]);
-        else if (!reply.room) await this.enterRoom(new Single(await loadPack("single"), this), reply);
-        else {
-            const { room, title, options, limit } = { ...values, ...reply };
-            if (reply.room) this.roomPasswords.set(reply.room, values.password ?? "");
-            if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
-            const pack = await this.roomPack;
-            const layout = { R: "race", S: "survival", H: "painting" }[options?.[0]];
-            await this.enterRoom(new Room(pack, this, pack.screens[layout] ?? pack.screens.room,
-                                          undefined, options), reply);
+        if (reply.result) {
+            await this.dialogs.say(reply.error || this.pack.texts[NOT_IN]);
+            return;
         }
+        if (!reply.room) {
+            await this.enterRoom(new Single(await loadPack("single"), this), reply);
+            return;
+        }
+        const { room, title, options, limit } = { ...values, ...reply };
+        this.roomPasswords.set(reply.room, values.password ?? "");
+        if (title) this.rooms.set(room, { ...this.rooms.get(room), room, title, options, limit });
+        const pack = await this.roomPack;
+        const layout = { R: "race", S: "survival", H: "painting" }[options?.[0]];
+        await this.enterRoom(new Room(pack, this, pack.screens[layout] ?? pack.screens.room,
+                                      undefined, options), reply);
     }
 
     async enterRoom(room, reply) {
+        if (this.room && this.room !== room) return;
         this.room = room;
-        if (!await room.enter(reply)) return;
+        if (!await room.enter(reply) || this.room !== room) return;
         this.screen.element.hidden = true;
+        this.screen.element.inert = true;
         this.screen.element.after(room.screen.element);
     }
 
     /** Single Mode is a room of its own, with the number 0. */
     playAlone() {
-        const values = { member: this.name, options: SINGLE, ...CHANNEL };
-        this.channel.send("Room_OrderTypeAutoEnterSingleModeRoomTetrisToS", values);
-        this.go("Channel_CreateRoomToS", { ...values, options: "", limit: 1 }, "Channel_CreateRoomToC");
+        return this.transition(async () => {
+            const values = { member: this.name, options: SINGLE, ...CHANNEL };
+            this.channel.send("Room_OrderTypeAutoEnterSingleModeRoomTetrisToS", values);
+            await this.requestRoom("Channel_CreateRoomToS", { ...values, options: "", limit: 1 },
+                                   "Channel_CreateRoomToC");
+        });
     }
 
     openPcBang() {
@@ -641,10 +665,12 @@ export class Lobby {
         if (text) this.hear("all", text.trim(), 0);
     }
 
-    /** The player has left the room. */
-    leftRoom() {
+    /** The player has left the room; a stale room's late close must not reveal the lobby. */
+    leftRoom(room = null) {
+        if (this.room && room !== this.room) return;
         this.room = null;
         this.screen.element.hidden = false;
+        this.screen.element.inert = false;
         this.social?.leftRoom();
         this.showPcRoomLobbyNotice();
         this.lobbyMusic();

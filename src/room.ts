@@ -180,7 +180,7 @@ export class Room {
         removeEventListener("blur", this.gone);
         this.touch?.destroy();
         this.screen.element.remove();
-        this.lobby.leftRoom();
+        this.lobby.leftRoom(this);
     }
 
     get handlers() {
