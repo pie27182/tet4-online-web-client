@@ -1,6 +1,7 @@
 // The game's sounds and music through Web Audio: the sound effects come from the
-// converted sounds pack, while music and the hurry-up alarm are streamed from
-// game/music, decoded lazily, and looped through their own gain nodes.
+// converted sounds pack, music streams through a looping media element so a full
+// track is never downloaded and decoded in one blocking chunk, and the short
+// hurry-up alarm is decoded through its own gain node.
 
 import { options } from "./options.ts";
 import { loadPack } from "./screen.ts";
@@ -13,10 +14,13 @@ let warningGain: GainNode | null = null;
 const sounds: Record<string, Promise<AudioBuffer>> = {};
 const buffers: Record<string, AudioBuffer> = {};
 const activeSources = new Set<AudioBufferSourceNode>();
-const musicBuffers = new Map<string, AudioBuffer>();
-const musicLoading = new Map<string, Promise<AudioBuffer>>();
 let listenersAdded = false;
-const resume = () => { if (context?.state === "suspended") context.resume().catch(() => {}); };
+let wanted: string | null = null;
+let musicPlayer: HTMLAudioElement | null = null;
+const resume = () => {
+    if (context?.state === "suspended") context.resume().catch(() => {});
+    if (musicPlayer?.paused && wanted && options.music) musicPlayer.play().catch(() => {});
+};
 let observer: ((name: string) => void) | null = null;
 let musicObserver: ((name: string | null) => void) | null = null;
 let musicRequests: (string | null)[] | null = null;
@@ -129,66 +133,25 @@ export async function play(name: string) {
     }
 }
 
-let wanted: string | null = null;
-let musicSource: AudioBufferSourceNode | null = null;
-let musicToken = 0;
-let fallbackMusic: HTMLAudioElement | null = null;
-
 function stopMusicSource() {
-    if (musicSource) {
-        musicSource.onended = null;
-        try { musicSource.stop(); } catch {}
-        musicSource.disconnect();
-        musicSource = null;
-    }
-    if (fallbackMusic) {
-        fallbackMusic.pause();
-        fallbackMusic = null;
-    }
+    if (!musicPlayer) return;
+    musicPlayer.pause();
+    musicPlayer.removeAttribute("src");
+    musicPlayer.load();
+    musicPlayer = null;
 }
 
-function loadMusic(name: string): Promise<AudioBuffer> {
-    let pending = musicLoading.get(name);
-    if (!pending) {
-        pending = (async () => {
-            const response = await fetch(`/game/music/${name}`);
-            if (!response.ok) throw new Error(`music ${name}: ${response.status}`);
-            const data = await response.arrayBuffer();
-            const buffer = await context!.decodeAudioData(data);
-            // Keep only the current track to stay small on weak machines.
-            musicBuffers.clear();
-            musicBuffers.set(name, buffer);
-            return buffer;
-        })();
-        musicLoading.set(name, pending);
-        pending.finally(() => musicLoading.delete(name)).catch(() => {});
-    }
-    return pending;
-}
-
-async function startMusic() {
-    if (!context || !musicGain || !options.music || !wanted || musicSource || fallbackMusic) return;
-    const name = wanted, token = ++musicToken;
-    let buffer = musicBuffers.get(name);
-    try {
-        buffer ??= await loadMusic(name);
-    } catch (error) {
-        // Fall back to the browser's streaming player if Web Audio cannot decode this file.
-        if (token !== musicToken || wanted !== name || !options.music) return;
-        console.warn("music decode failed, using streaming audio", name, error);
-        fallbackMusic = Object.assign(new Audio(`/game/music/${name}`), { loop: true });
-        fallbackMusic.volume = options.musicVolume / 100;
-        fallbackMusic.play().catch(() => {});
-        return;
-    }
-    if (token !== musicToken || wanted !== name || !options.music || musicSource) return;
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.connect(musicGain);
-    source.onended = () => { if (musicSource === source) musicSource = null; };
-    musicSource = source;
-    source.start();
+function startMusic() {
+    if (!context || !musicGain || !options.music || !wanted || musicPlayer) return;
+    const name = wanted;
+    const player = new Audio(`/game/music/${name}`);
+    player.loop = true;
+    player.preload = "auto";
+    player.volume = options.musicVolume / 100;
+    musicPlayer = player;
+    player.play().catch((error) => {
+        if (musicPlayer === player) console.warn("music playback failed", name, error);
+    });
 }
 
 /** Plays a file of game/music over and over. Without a name there is silence. */
@@ -198,7 +161,6 @@ export function playMusic(name?: string | null) {
     musicObserver?.(next);
     if (next === wanted) return;
     wanted = next;
-    musicToken++;
     // Tet4 stops the current stream before starting the next one (0x4b8e40).
     stopMusicSource();
     if (next) startMusic();
@@ -259,9 +221,6 @@ export function setVolumes() {
     }
     updateAlarm();
     if (options.music) startMusic();
-    else {
-        musicToken++;
-        stopMusicSource();
-    }
-    if (fallbackMusic) fallbackMusic.volume = options.musicVolume / 100;
+    else stopMusicSource();
+    if (musicPlayer) musicPlayer.volume = options.musicVolume / 100;
 }
