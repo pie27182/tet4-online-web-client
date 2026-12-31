@@ -340,7 +340,33 @@ test("abnormal result keeps the board, shows its notice and tiles rank 6", () =>
     assert.equal(room.screen.tiles.rank_1, 6);
 });
 
-test("result board stays open (no auto-hide timer or board click handler)", () => {
+test("the result board returns to the waiting room after five seconds (0x5796c0)", () => {
+    const { room } = fakeRoom("N");
+    const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+    let task = null, delay = 0, hidden = false, waited = 0;
+    globalThis.setTimeout = (fn, ms) => { task = fn; delay = ms; return 77; };
+    globalThis.clearTimeout = () => {};
+    try {
+        Object.assign(room, {
+            inGame: true, participants: [], members: [], watch: { waiting: 0 }, void: false, leaving: false,
+            say() {}, stopPlay() {}, drawPlates() {}, showResult() {},
+            hideResult() { hidden = true; }, wait() { waited++; },
+        });
+        Room.prototype.end.call(room, [ownReport()]);
+        assert.equal(delay, 5000);
+        assert.equal(waited, 1);
+        assert.equal(hidden, false);
+        task();
+        assert.equal(hidden, true);
+        assert.equal(waited, 2);
+        assert.equal(room.resultTimer, null);
+    } finally {
+        globalThis.setTimeout = realSet;
+        globalThis.clearTimeout = realClear;
+    }
+});
+
+test("showResult itself installs no timer or board click handler", () => {
     const { room, items, plays } = fakeRoom("N");
     room.showResult([ownReport()]);
     assert.equal(room.resultTimer, undefined);

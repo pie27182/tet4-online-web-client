@@ -42,6 +42,7 @@ const RANDOM_MAPS = [[], [0, 1, 2, 3], [1, 3], [2, 3]];     // the kinds in a ra
 const TEAMS = [0, 1, 2, 3];                 // none, A, B and C
 const [WAITING, PLAYING, OUT] = [0, 1, 2];
 const COUNTDOWN = 3255;                     // milliseconds from the start until pieces fall
+const RESULT_TIME = 5000;                   // Gamer +0x8f0 after a game with reports (0x5796c0)
 // 0x41dd50: the four lower next boxes close one by one after the countdown starts.
 const NEXT_CLOSE = [
     [5299, "hsv_close3"], [5600, "hsv_close2"], [5900, "hsv_close1"], [6200, "hsv_close0"],
@@ -1007,6 +1008,8 @@ export class Room {
 
     start({ map, players, teams, place, random, cells }) {
         releaseFocus();
+        clearTimeout(this.resultTimer);
+        this.resultTimer = null;
         this.hideResult();
         if (this.practising) this.finish();
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
@@ -2605,6 +2608,17 @@ export class Room {
         playMusic();
         if (this.leaving) return this.leave();
         this.wait();
+        // CTetGamer +0x8f0 (0x405796c0): the result board stays for five seconds,
+        // then returns to the waiting room and uncovers the host's Start button.
+        clearTimeout(this.resultTimer);
+        if (reports?.length) {
+            this.resultTimer = setTimeout(() => {
+                this.resultTimer = null;
+                if (this.inGame) return;
+                this.hideResult();
+                this.wait();
+            }, RESULT_TIME);
+        }
     }
 
     // ---- The board at the end of a game, the winner first
