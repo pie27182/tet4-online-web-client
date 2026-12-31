@@ -44,24 +44,10 @@ const STADIUM_ROWS = [
     ["ch_MiniChannel_stadium_free_But2", "ch_MiniChannel_stadium_Text14"],
     ["ch_MiniChannel_stadium_free_But3", "ch_MiniChannel_stadium_Text15"],
 ];
-// The original 2012 tet4hgc.hsp, in the order that the fifteen arena buttons take.  A group's
-// rating limits and code are what Msg_JoinValidate (0x60902b40) reads from the HSP record.
+// The fan build's tet4hgc.hsp has only this one arena entry, and the client's own arena loop
+// is limited to the first row.  Its notice is still chosen by the row's index (0 = beginner).
 const ARENA_GROUPS = [
-    { code: "0015A", min: 0, max: 999, name: "왕초보경기장(30판 미만)" },
-    { code: "0005A", min: 0, max: 8699, name: "초보경기장(초보~평민)" },
-    { code: "0000A", min: 1000, max: 18299, name: "입문경기장(평민~중수)" },
-    { code: "0010A", min: 8700, max: 29999, name: "아마추어경기장(중수~고수)" },
-    { code: "0020A", min: 18300, max: 29999, name: "시니어경기장(고수)" },
-    { code: "0030A", min: 30000, max: 52199, name: "세미프로경기장(영웅~지존)" },
-    { code: "0035A", min: 39000, max: 69999, name: "프로경기장(지존~초인)" },
-    { code: "0040A", min: 52200, max: 69999, name: "마스터경기장(초인)" },
-    { code: "0050A", min: 70000, max: 71999, name: "챔피언경기장(패왕~제왕)" },
-    { code: "0060A", min: 71000, max: 72999, name: "로얄경기장(제왕~마왕)" },
-    { code: "0080A", min: 73000, max: 79999, name: "천상경기장(초급~상급신)" },
-    { code: "0085A", min: 80000, max: 9999999, name: "절대신경기장(절대신 이상)" },
-    { code: "0090A", min: 0, max: 0, name: "자유경기장(모든등급)" },
-    { code: "01D0A", min: 0, max: 0, name: "연습경기장(모든등급)" },
-    { code: "0095A", min: 0, max: 0, name: "TERA 경기장(모든등급)" },
+    { code: "0015A", min: 0, max: 0, name: "자유서버1" },
 ];
 const ARENA_VISIBLE_STADIUMS = 11;
 const ARENA_VISIBLE_CHANNELS = 7;
@@ -1961,14 +1947,7 @@ export class Social {
         bar.changed = () => {};
         bar.move(0);
         if (this.selectedGroup === null || !ARENA_GROUPS[this.selectedGroup]) {
-            const current = this.currentChannel();
-            const bySub = current && ARENA_GROUPS.findIndex((group) =>
-                this.arenaCode(current.sub).startsWith(group.code.slice(0, 4)));
-            const firstEnabled = ARENA_GROUPS.findIndex((group) => this.groupEnabled(group));
-            this.selectedGroup = bySub >= 0 ? bySub : Math.max(firstEnabled, 0);
-            const visible = ARENA_VISIBLE_STADIUMS;
-            this.arenaScroll = clamp(this.selectedGroup - Math.floor(visible / 2), 0,
-                Math.max(ARENA_GROUPS.length - visible, 0));
+            this.selectedGroup = 0;
         }
         this.drawArena();
     }
@@ -1979,10 +1958,6 @@ export class Social {
             channel.number === lobby.channelNumber || channel.port === lobby.port) ?? null;
     }
 
-    /** The fan client ships 0015A as its single free-arena entry; the 2012 list has it as 0090A. */
-    arenaCode(sub) {
-        return sub === "0015A" ? "0090A" : sub;
-    }
 
     groupEnabled(group) {
         const member = this.lobby.members?.get?.(this.lobby.name);
@@ -2050,7 +2025,7 @@ export class Social {
         const group = ARENA_GROUPS[this.selectedGroup ?? 0];
         if (!group) return [];
         return this.channels.filter((channel) =>
-            this.arenaCode(channel.sub).startsWith(group.code.slice(0, 4)));
+            channel.sub.startsWith(group.code.slice(0, 4)));
     }
 
     makeChannelRow(slot) {
