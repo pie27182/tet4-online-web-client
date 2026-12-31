@@ -4,6 +4,7 @@
 //   play.begin(); play.act("left"); play.update(milliseconds since the last time);
 
 import { HAPPY_CELL, HIDDEN, NOTHING, TON10, Piece, cellsOf, fallTime, itemLevel, kindOf } from "./rules.ts";
+import { GameRandom, randomBelow } from "./random.ts";
 
 const [LOCK_TIME, MOST_DELAYS, SPAWN_FREEZE] = [500, 15, 200];     // Tet4 0x4c0750
 export const NEXT = 6;                          // the six next boxes drawn on the field
@@ -14,18 +15,30 @@ export const LOOKAHEAD = 10;                    // matrix +0x54..+0x78: ten queu
 const sharedBag: number[] = [];
 export const resetBag = () => { sharedBag.length = 0; };
 
+interface PlayOptions {
+    types?: number;
+    items?: boolean;
+    happy?: boolean;
+    random?: () => number;
+    below?: (limit: number) => number;
+    pieceSeed?: number | null;
+}
+
 export class Play {
     [key: string]: any;
     /** `events` has a function for each thing that happens: next, moved, held, landed, stuck. */
     constructor(field, events, holds = 5,
-                { types = 7, items = false, happy = false, random = Math.random } = {}) {
+                { types = 7, items = false, happy = false, random,
+                  below = randomBelow(random), pieceSeed = null }: PlayOptions = {}) {
         this.field = field;
         this.events = events;
         this.holds = { used: 0, most: holds };
         this.types = types;                     // 7, or 11 in Painting
         this.level = 0;
         this.items = items;
-        this.random = random;
+        this.below = below;
+        this.pieceBag = pieceSeed === null ? sharedBag : [];
+        this.pieceRandom = pieceSeed === null ? null : new GameRandom(pieceSeed);
         this.fast = this.slow = false;          // item timers that change the gravity level
         this.happyActive = !!happy;             // the game's 4%/5% chance, rolled at the start
         this.happyUsed = false;                 // only one Happy Cube in a game
@@ -48,12 +61,12 @@ export class Play {
     }
 
     get bag() {
-        return sharedBag;
+        return this.pieceBag;
     }
 
     set bag(value) {
-        sharedBag.length = 0;
-        sharedBag.push(...value);
+        this.pieceBag.length = 0;
+        this.pieceBag.push(...value);
     }
 
     /** All seven (or eleven), in any order, then all of them again. When a new bag is
@@ -61,9 +74,11 @@ export class Play {
     draw() {
         if (!this.bag.length) {
             this.bag = Array.from({ length: this.types }, (_, type) => type);
-            this.happyRoll = this.happyActive && !this.happyUsed && this.random() < 0.04;
+            this.happyRoll = this.happyActive && !this.happyUsed && this.below(100) < 4;
         }
-        const type = this.bag.splice(Math.floor(this.random() * this.bag.length), 1)[0];
+        const index = this.pieceRandom ? this.pieceRandom.below(this.bag.length)
+            : this.below(this.bag.length);
+        const type = this.bag.splice(index, 1)[0];
         this.drawnHappy = type === 1 && this.happyRoll;     // O is type 1
         if (this.drawnHappy) {
             this.happyRoll = false;
@@ -359,7 +374,7 @@ export class Play {
         const free = [];
         for (let at = 0; at < 16; at++) if (box[at] > 0 && box[at] < 0x0e) free.push(at);
         if (!free.length) return false;
-        box[free[Math.floor(Math.random() * free.length)]] = value;
+        box[free[this.below(free.length)]] = value;
         this.boxes[0] = box;
         return true;
     }

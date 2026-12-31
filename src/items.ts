@@ -3,6 +3,7 @@
 // (0x4e4400), the effects on a field and bombs (0x5809f0, 0x57fab0).
 
 import { COLUMNS, HIDDEN, ROWS, Field, itemLevel } from "./rules.ts";
+import { gameRandom, randomBelow } from "./random.ts";
 
 export { itemLevel };
 
@@ -82,13 +83,14 @@ export const itemGroup = (combo) => {
 };
 
 /** The chance test and weighted draw after a clear (0x4e24e0, 0x4c09b0). */
-export function rollItem(combo, rng = Math.random) {
+export function rollItem(combo, rng?: () => number) {
+    const below = randomBelow(rng);
     const group = itemGroup(combo);
-    if (Math.floor(rng() * 100) > THRESHOLDS[group]) return NO_ITEM;
+    if (below(100) > THRESHOLDS[group]) return NO_ITEM;
     const weights = WEIGHTS.map((row) => row[group]);
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     if (total <= 0) return NO_ITEM;
-    let pick = Math.floor(rng() * total);
+    let pick = below(total);
     for (let item = 0; item < weights.length; item++) {
         pick -= weights[item];
         if (pick < 0) return item;
@@ -477,7 +479,8 @@ export function fieldEffect(item, field, amplified = false, rng = Math.random) {
 // ---- Choosing a target (0x4e4400)
 
 /** The target seat for the first item by the rules 0..3, or null if none. */
-export function chooseTarget(item, me, members, { practice = false, rng = Math.random } = {}) {
+export function chooseTarget(item, me, members,
+                             { practice = false, rng }: { practice?: boolean; rng?: () => number } = {}) {
     const [, alone, teams] = ITEM_RULES[item];
     const myTeam = me.team || 0;
     const rule = myTeam ? teams : alone;
@@ -495,8 +498,10 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
         const pool = list.filter((member) => member.seat !== me.seat
             && !(teamMode && member.team === myTeam));
         if (!pool.length) return me.seat;
-        return pool[Math.floor(rng() * pool.length)].seat;
+        return pool[randomBelow(rng)(pool.length)].seat;
     }
+    // The desktop takes rand() & 1 for each candidate (0x4e4400).
+    const tieBreak = () => rng ? Number(rng() < .5) : gameRandom.below(2);
     if (teamMode && item === 12) {
         // 0x4e48f4: Mirror first picks the highest stack among team mates without a
         // mirror; only if none has one does it pick among mirrors. Both start at 0.
@@ -504,7 +509,7 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
         for (const member of list) {
             if (member.team !== myTeam) continue;
             const height = heightOf(member);
-            const tie = rng() < 0.5 ? 1 : 0;
+            const tie = tieBreak();
             if (!(member.mirror > 0)) {
                 if (height > plainHeight - tie) {
                     plain = member; plainHeight = height;
@@ -528,7 +533,7 @@ export function chooseTarget(item, me, members, { practice = false, rng = Math.r
         let height = heightOf(member);
         // Team supportive rule 2 gives the user's own stack a 4 row bonus.
         if (teamMode && rule === 2 && kind === 1 && member.seat === me.seat) height += 4;
-        const tie = rng() < 0.5 ? 1 : 0;
+        const tie = tieBreak();
         if (rule === 1 ? height < bestHeight + tie : height > bestHeight - tie) {
             best = member;
             bestHeight = height;

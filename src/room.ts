@@ -24,6 +24,7 @@ import {
     itemLevel, applyItemGet, applyItemRemove,
 } from "./items.ts";
 import { NEXT, Play } from "./play.ts";
+import { SHARED_BAG, confirmedPieceSeed, gameRandom, offerPieceSeed } from "./random.ts";
 import {
     bonusView, levelGaugeView, levelupRewardView, resultColumnGroups, resultColumns,
 } from "./result-logic.ts";
@@ -132,7 +133,7 @@ export class Room {
         this.channel = new Connection(game_port, this.handlers, () => this.lobby.gameLost());
         try {
             const { result } = await this.channel.ask("Room_EnterRoomToS",
-                { room, member: this.lobby.name, role: PLAYER }, "Room_EnterRoomToC");
+                { room, member: this.lobby.name, role: PLAYER, k52e: SHARED_BAG }, "Room_EnterRoomToC");
             if (result) return this.close();
         } catch {
             return false;                   // the connection has ended, and the room with it
@@ -989,6 +990,9 @@ export class Room {
             if (index >= 0) place = 4 + index;
         }
         this.generatedCells = cells;
+        if ((mode === "N" || mode === "Y") && !place && !random && (!map || map === "노맵")) {
+            cells = offerPieceSeed();
+        }
         this.send("Room_OrderTypeLetsGameStartTetris", {
             map, place, random, cells, _5: 1,
             players: this.members.map((member) => member?.member ?? ""),
@@ -1061,7 +1065,10 @@ export class Room {
         this.checkTimer = setTimeout(() => {
             if (this.isHost) this.send("Room_OrderTypeGameInfoToS");
         }, 3000);
-        if (this.me.state === PLAYING) this.begin();
+        if (this.me.state === PLAYING) {
+            const seed = mode === "N" || mode === "Y" ? confirmedPieceSeed(cells) : null;
+            this.begin(this.me.field, null, seed);
+        }
         this.drawButtons();
     }
 
@@ -1103,7 +1110,7 @@ export class Room {
     }
 
     /** The countdown and the player's own game. */
-    begin(field = this.me.field, practice = null) {
+    begin(field = this.me.field, practice = null, pieceSeed = null) {
         releaseFocus();
         const useful = this.lobby.day, mode = this.modeLetter;
         this.me.board.prepare();
@@ -1113,12 +1120,12 @@ export class Room {
         // 0x4c49d0: no Happy Cube in the practice arena (k23e 01D0A) or Single Mode (Z).
         this.happyActive = !practice && !this.practising && mode !== "Z" &&
             this.lobby.subId !== "01D0A" &&
-            Math.random() < (emblem === "T20041" ? 0.05 : 0.04);
+            gameRandom.below(100) < (emblem === "T20041" ? 5 : 4);
         this.happyGroup = null;
         this.mainLevel = 0;
         this.play = new Play(field, this.events, holdLimit(this.rules, useful?.hold),
                              { types: mode === "H" ? 11 : 7, items: this.withItems,
-                               happy: this.happyActive });
+                               happy: this.happyActive, pieceSeed });
         this.time = 0;
         this.countdown = COUNTDOWN;
         this.resetNextClose(mode !== "Z" && !useful?.next);
@@ -1148,7 +1155,8 @@ export class Room {
 
     /** The first draw of a visit plays the sixth slot; later ones are random (0x4b8e40). */
     startMusic() {
-        const slot = this.musicOverride ? 5 : Math.floor(Math.random() * MUSIC.game.length);
+        const randomSlot = gameRandom.below(MUSIC.game.length);
+        const slot = this.musicOverride ? 5 : randomSlot;
         this.musicOverride = false;
         playMusic(MUSIC.game[slot]);
     }
@@ -1455,7 +1463,7 @@ export class Room {
         if (!lines) return;
         this.play.tally.sent += lines * this.attackRecipients();
         this.report("Room_OrderTypeGarbageSendTetris",
-                  { _1: lines, _2: Math.floor(Math.random() * 10), _3: kind });
+                  { _1: lines, _2: gameRandom.below(10), _3: kind });
     }
 
     /** Lines from another player, unless it is one of the same team. */
@@ -3689,7 +3697,7 @@ export class Room {
         case 1:
             if (isMe && play) {
                 const lines = (item === 0 ? 1 : 2) * (amplified ? 2 : 1);
-                const hole = Math.floor(Math.random() * 10);
+                const hole = gameRandom.below(10);
                 this.report("Room_OrderTypeLineUpTetris",
                             { _2: this.seat, _3: hole, _4: lines });
                 play.rise(lines, hole);

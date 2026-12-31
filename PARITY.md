@@ -54,6 +54,21 @@ storage of user settings, localization and input-device adaptation are allowed, 
 must not change the underlying gameplay rules, values, timing, state transitions or wire
 semantics. They must not grant a browser player any mechanical advantage.
 
+## Piece randomness
+
+Tet4 1.3.4 starts the local CRT RNG with `_time64` (0x4d0c50). The bundled MSVCR90
+`rand` (RVA 0x74f4d) uses a 32-bit multiply by 214013, an addition of 2531011 and the
+15-bit result `(state >> 16) & 0x7fff`. Tet4 removes `rand() % remaining` from its
+ordered bag (0x4e7840). Other calls advance the same state, including the cube chance
+(0x4c4200), item selection (0x4c09b0) and outgoing garbage (0x4e3650).
+`?seed=123` supplies a fixed local starting state for comparisons.
+
+When all participants support it, a mapless Item or No Item room can use a
+[server-confirmed shared seed](https://github.com/pie27182/tet4-server/blob/main/docs/PROTOCOL.md#shared-piece-seed-for-capable-clients).
+The shared queue starts with an empty bag each round and draws from a dedicated CRT
+stream. Local effects do not advance it. The desktop ignores this extension and
+continues playing with its original bag. Mixed rounds use the local randomizer.
+
 ## Sources of truth, in order
 
 1. **The desktop executable and decompilation**: `/path/to/Tet4.exe` 1.3.4 and the
