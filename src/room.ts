@@ -732,6 +732,9 @@ export class Room {
         const { screen, me, practising, watch } = this;
         const waiting = !practising && !this.inGame, host = waiting && this.isHost;
         const ready = host && this.players.length >= 2, plays = me?.state === PLAYING;
+        // 0x4c0330: the practice button is shown only while exactly one gamer
+        // is in the room (and waiting, not already practising).
+        const alone = waiting && this.members.filter(Boolean).length === 1 && me?.state === WAITING;
         const reserve = this.inGame && !practising && plays && !!me.team;
         // 0x4c0330 plays StartBT (0x51) when the local start button becomes ready.
         const startReady = waiting && ready && !watch.pending && !this.starting;
@@ -741,7 +744,7 @@ export class Room {
         screen.enable("button_speed", !!me && !watch.pending && !plays && !this.starting);
         screen.show("button_start", ready);
         screen.enable("button_start", !this.starting && !watch.pending);
-        screen.show("button_practice", waiting && !ready && !watch.own);
+        screen.show("button_practice", alone && !watch.own);
         screen.show("group_my_result", this.inGame && me?.state === OUT && !practising);
         screen.enable("my_result_button_practice", !watch.own);
         screen.show("button_practice_stop", practising);

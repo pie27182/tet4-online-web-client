@@ -462,6 +462,29 @@ test("StartBT plays when the host's start button becomes ready (0x4c06a2)", () =
     assert.deepEqual(seen, ["StartBT"]);
 });
 
+test("practice button is shown only with one waiting gamer (0x4c0330)", () => {
+    const show = (members, me, host = "other") => {
+        const shown = {};
+        const room = own(Object.create(Room.prototype), {
+            members, host, me, seat: 0, practising: false, inGame: false, starting: false,
+            mapsOpen: false, leaving: false,
+            lobby: { name: "me" },
+            watch: { pending: false, own: false, waiting: 0, draw() {}, watches: () => false },
+            screen: {
+                items: {}, enable() {}, get: () => ({ hidden: true }),
+                show(name, value) { shown[name] = value; },
+            },
+        });
+        Room.prototype.drawButtons.call(room);
+        return shown.button_practice;
+    };
+    const one = [{ seat: 0, state: 0, team: 0 }];
+    const me = { seat: 0, state: 0, team: 0 };
+    assert.equal(show(one, me), true);
+    assert.equal(show([...one, { seat: 1, state: 0, team: 0 }], me), false);
+    assert.equal(show(one, { ...me, state: 1 }), false);
+});
+
 test("next close plays its four cues and the PC-room cue at 7000 ms", () => {
     const plays = [];
     const screen = {
