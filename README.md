@@ -87,7 +87,7 @@ settle.
 | `public/look/`, `src/words.ts`, `src/draw.ts` | what the page draws in place of pictures, see [look/README.md](look/README.md) |
 | `src/main.ts` | sign-in, and the way into the lobby |
 | `src/lobby.ts`, `dialogs.ts`, `grades.ts` | the lobby and its windows |
-| `src/room.ts`, `maps.ts`, `board.ts`, `board-layer.ts`, `watch.ts` | rooms, choosing maps, Canvas 2D/WebGL2 fields and watching games |
+| `src/room.ts`, `maps.ts`, `board.ts`, `board-layer.ts`, `watch.ts`, `watched.ts` | rooms, choosing maps, Canvas 2D/WebGL2 fields, watching games and showing one's own field to desktop players who watch |
 | `src/play.ts`, `rules.ts`, `keys.ts`, `items.ts`, `modes.ts` | the player's own game; rules and tables; keys and item/mode logic |
 | `src/gesture.ts`, `touch.ts`, `touch.css` | phone playfield gesture recognition and touch overlay controls |
 | `src/net.ts`, `codec.ts` | the connection; the messages as bytes |

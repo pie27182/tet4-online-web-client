@@ -34,6 +34,7 @@ import { play as sound, playMusic, setVolumes, warn } from "./sound.ts";
 import { Tips } from "./tips.ts";
 import { TouchControls, touchCapable } from "./touch.ts";
 import { Watch, snapshot } from "./watch.ts";
+import { seenCells } from "./watched.ts";
 
 const ticks = new Worker(new URL("./ticks.ts", import.meta.url), { type: "module" });       // one for all games: none has to wait for it
 const SEATS = [0, 1, 2, 3, 4, 5];
@@ -1185,6 +1186,7 @@ export class Room {
         }
         const time = now - this.last;
         this.last = now;
+        this.showWatchers(now);
         this.tickNextClose(time);
         if (this.countdown > 0) {
             this.countdown -= time;
@@ -1221,6 +1223,26 @@ export class Room {
         }
         if (this.modeLetter === "S" && this.timer) this.tickSurvival(time);
         this.drawTime();
+    }
+
+    /** The desktop writes its field from the countdown on, but not in practice (0x66e527). */
+    showWatchers(now) {
+        const watched = this.lobby?.social?.watched;
+        if (!watched || this.practising || this.me?.state !== PLAYING) return;
+        watched.update(now, () => this.ownField());
+    }
+
+    ownField() {
+        const { play, me } = this, hold = play.held === null ? null
+            : play.heldBox ?? new Piece(play.held).box;
+        return {
+            seat: this.seat, piece: play.piece,
+            cells: seenCells(play.field.cells, this.modeLetter === "H" ? this.mapCells : null),
+            next: play.queue.slice(0, NEXT).map((type, at) => play.boxAt(at) ?? new Piece(type).box),
+            hold: hold && play.holds.used >= play.holds.most
+                ? Array.from(hold, (cell) => cell && GREY) : hold,
+            items: this.withItems ? me.items : [], turns: me.turns,
+        };
     }
 
     act(action) {
