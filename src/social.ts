@@ -18,6 +18,7 @@ import {
     inviteAnswer, inviteCandidates, inviteRoomDetails, inviteState, missionView, parseServerLine,
     profileView, sortInviteRows, splitLines, titleText,
 } from "./social-logic.ts";
+import { Watched } from "./watched.ts";
 
 const MODALS = [
     "ch_group_MemberInfo", "ch_nickname", "ch_group_buddy_dlg", "group_buddy_popup",
@@ -107,6 +108,9 @@ export class Social {
         this.closed = false;
         this.queue = [];
         this.lineBuffer = "";
+        this.watched = new Watched((request) => {
+            if (this.socket?.readyState === WebSocket.OPEN) this.send(request);
+        });
         this.initOverlay();
         this.initFriends();
         this.initFriendsPopups();
@@ -192,6 +196,7 @@ export class Social {
             }
             socket.send(JSON.stringify({ op: "friends", name: this.lobby.account,
                                          ticket: this.lobby.ticket }) + "\n");
+            this.watched.connected();
             for (const line of this.queue.splice(0)) socket.send(line);
             this.drawFriends();
         };
@@ -259,6 +264,7 @@ export class Social {
     }
 
     receiveFriendEvent(event) {
+        if (this.watched.hears(event, performance.now())) return;
         const result = this.state.applyEvent(event);
         if (!result) return;
         if (result.kind === "whisper") this.showLine(result.line, "whisper");
