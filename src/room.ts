@@ -7,7 +7,7 @@ import { canvasOf, drawBlock } from "./blocks.ts";
 import { Board, GREY } from "./board.ts";
 import { Keys } from "./keys.ts";
 import { openKeys } from "./keys-window.ts";
-import { write } from "./language.ts";
+import { format, write } from "./language.ts";
 import { MapList, RANDOM_NAMES, randomPlaces } from "./maps.ts";
 import {
     SHADOW_DELAY, SHADOW_PRACTICE_LIMIT, SHADOW_TIME_LIMIT, SurvivalPatterns, SurvivalTimer,
@@ -94,6 +94,7 @@ export class Room {
     [key: string]: any;
     /** `seats`: how many players' fields the layout has. */
     constructor(pack, lobby, layout = pack.screens.room, seats = SEATS, roomOptions = "") {
+        this.achieved = [];                 // the missions achieved in this room
         this.lobby = lobby;
         this.modeLetter = roomOptions?.[0] ?? "N";
         this.screen = new Screen(pack, layout);
@@ -227,9 +228,9 @@ export class Room {
             },
             Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
             Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
-            Room_OrderTypeMissionCompleteTetrisToC: ({ text }: any = {}) => {
+            Room_OrderTypeMissionCompleteTetrisToC: ({ mission }: any = {}) => {
+                this.achieved.push(mission);
                 if (this.lobby.session) this.lobby.session.missions += 1;
-                if (text) this.window("system_textwnd").add(text, 1);
             },
             Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
                 const own = items.find(({ member: name }) => name === this.lobby.name);
@@ -4187,7 +4188,6 @@ const PREVIEWS = [[319, 279, 67, 47, 12], [667, 105, 83, 111, 16], [676, 226, 67
                   [676, 470, 67, 46, 12]];
 
 const signed = (number) => number > 0 ? `+${number}` : number;
-const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());
 /** A piece in a message; its place can be less than nothing. */
 const wire = ({ type, box, left, top }) => ({ _1: type, _2: plainCells(box),
                                                _3: left >>> 0, _4: top >>> 0 });

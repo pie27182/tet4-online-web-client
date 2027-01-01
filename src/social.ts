@@ -8,7 +8,7 @@ import { GRADES } from "./grades.ts";
 import { relabel, t, write } from "./language.ts";
 import { Screen } from "./screen.ts";
 import { ask } from "./net.ts";
-import { cleanDecorationName } from "./shop-logic.ts";
+import { cleanDecorationName, itemName } from "./shop-logic.ts";
 import { gameroomChange, lobbyClick, play as sound, waitingClick } from "./sound.ts";
 import {
     CHAT_HELP, INVITE_TICK, WHISPER_ALL, WHISPER_FRIENDS, WHISPER_NONE,
@@ -22,7 +22,7 @@ import {
 const MODALS = [
     "ch_group_MemberInfo", "ch_nickname", "ch_group_buddy_dlg", "group_buddy_popup",
     "group_context_menu", "ch_inviateuserlist_dlg_group", "ch_inviatewait_dlg_group",
-    "ch_inviateresponse_dlg_group", "ch_MessageBox_Dlg_group",
+    "ch_inviateresponse_dlg_group", "ch_MessageBox_Dlg_group", "ch_roomexitpopup",
 ];
 const INVITE_BANNERS = ["ch_Minichannel_notice_ex", "ch_Minichannel_notice_free",
     "ch_Minichannel_notice_beginner", "ch_Minichannel_notice_ama",
@@ -1008,6 +1008,11 @@ export class Social {
         screen.click("button_msgpopup_cancel", () => screen.show("group_emblem_msgpopup", false));
         screen.click("button_called_msgpopup_ok", () => this.confirmDeleteDecoration("title"));
         screen.click("button_called_msgpopup_cancel", () => screen.show("group_called_msgpopup", false));
+        for (const [name, then] of Object.entries({
+            button_mission_goshop: () => this.lobby.openShop(),
+            button_mission_golist: () => this.openProfile(this.lobby.name, "mission"),
+            button_mission_close1: () => {},
+        })) screen.click(name, () => { this.closeModal("ch_roomexitpopup"); then(); });
         // The list templates stay in the pack for clones; hide the sample.
         for (const name of ["listitem_mission", "listitem_emblem", "listitem_called"]) {
             screen.get(name).hidden = true;
@@ -1194,15 +1199,8 @@ export class Social {
         const first = Math.floor(bar.value);
         for (let index = 0; index < Math.min(visible, missionList.length - first); index++) {
             const mission = missionList[first + index];
-            const template = screen.items.listitem_mission;
-            const row = new Screen(this.pack, [template], ...template.at);
-            row.element.style.left = "0px";
+            const row = this.missionRow("", mission, resolveDecorationName(reply, "title", mission.benefit?.title));
             row.element.style.top = `${index * rowHeight}px`;
-            row.element.classList.add("social-row");
-            row.text("text_mission_title", mission.text ?? "");
-            const benefitTitle = resolveDecorationName(reply, "title", mission.benefit?.title);
-            row.text("text_mission_called", benefitTitle);
-            drawStars(row, "image_mission_difficulty", Number(mission.stars) || 0);
             row.show("image_mission_over", false);
             row.show("image_mission_success", !!mission.done);
             row.show("text_mission_currentrecord", !!mission.underway);
@@ -1216,13 +1214,48 @@ export class Social {
                 screen.show("group_mission_panel", false);
             };
             row.element.onclick = () => this.showMissionTooltip(mission);
-            const emblemHolder = row.get("group_mission_emblem");
-            if (mission.benefit?.emblem) this.drawEmblem(emblemHolder, mission.benefit.emblem, 0, "s");
-            else emblemHolder.replaceChildren();
             container.content.append(row.element);
             container.rows.push({ row, mission });
         }
         container.content.scrollTop = 0;
+    }
+
+    /** A row of a list of missions; the names in the window after a room end in "1". */
+    missionRow(end, mission, title) {
+        const template = this.screen.items[`listitem_mission${end}`];
+        const row = new Screen(this.pack, [template], ...template.at);
+        row.element.hidden = false;
+        row.element.style.left = "0px";
+        row.element.classList.add("social-row");
+        row.text(`text_mission_title${end}`, mission.text ?? "");
+        row.text(`text_mission_called${end}`, title);
+        const stars = Number(mission.stars) || 0;
+        if (end) for (const at of [1, 2, 3]) row.show(`image_rx_mission_difficulty${at}`, at <= stars);
+        else drawStars(row, "image_mission_difficulty", stars);
+        if (mission.benefit?.emblem) this.drawEmblem(row.get(`group_mission_emblem${end}`), mission.benefit.emblem, 0, "s");
+        return row;
+    }
+
+    /** What the player has achieved in the room, once back in the lobby (CRoomExitMission, 0x48b6a0). */
+    showAchieved(numbers) {
+        const { screen } = this, { missions, shopMeta } = this.lobby, shown = 2, rowHeight = 56;
+        const achieved = numbers.map((number) => missions.find(({ mission }) => mission === number)).filter(Boolean);
+        if (!achieved.length) return;
+        this.achieved ??= makeList(screen, "popup_group_mission", [48, 111], [472, 112]);
+        const { bar } = screen.items.scroll_mission1;
+        const draw = () => this.achieved.content.replaceChildren(
+            ...achieved.slice(Math.floor(bar.value)).slice(0, shown).map((mission, index) => {
+                const row = this.missionRow("1", mission, itemName(mission.benefit?.title, shopMeta));
+                row.element.style.top = `${index * rowHeight}px`;
+                row.text("text_mission_currentrecord1", "");
+                return row.element;
+            }));
+        setBarRange(bar, Math.max(achieved.length - shown, 0), draw);
+        screen.show("listitem_mission1", false);
+        screen.show("popup_group_mission", true);
+        screen.text("text_mission_count", String(achieved.length));
+        draw();
+        this.openModal("ch_roomexitpopup");
     }
 
     showMissionTooltip(mission) {

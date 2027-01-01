@@ -9,7 +9,7 @@ import { relabel } from "./language.ts";
 import { RANDOM_NAMES, randomPlaces } from "./maps.ts";
 import { choose, options } from "./options.ts";
 import {
-    ensureSessionBaseline, exitSessionView, newSession,
+    ensureSessionBaseline, exitSessionView, newSession, roomRecordLine, sessionBaseline,
 } from "./exit-logic.ts";
 import { Room } from "./room.ts";
 import { Shop } from "./shop.ts";
@@ -27,7 +27,7 @@ const FRIENDS = 6;                          // what a friends' room counts as
 const ROOM_SIZE = 6;
 
 const TABS = ["ch_channel_allTab_but", "ch_channel_guildtab_but", "ch_channel_buddytab_but"];
-const [WARNING, BANISHED, CONNECTION_LOST] = [10197, 10175, 10044];         // texts
+const [WARNING, BANISHED, CONNECTION_LOST, ROOM_RECORD] = [10197, 10175, 10044, 10202];         // texts
 const GAME_SERVER_LOST = 10021;              // the room/game socket ended abnormally
 const SPEECH_PAUSE = 500;                   // milliseconds
 const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니다";
@@ -642,6 +642,7 @@ export class Lobby {
     async enterRoom(room, reply) {
         if (this.room && this.room !== room) return;
         this.room = room;
+        room.recordBefore = sessionBaseline(this.members.get(this.name));
         if (!await room.enter(reply) || this.room !== room) return;
         this.screen.element.hidden = true;
         this.screen.element.inert = true;
@@ -671,10 +672,17 @@ export class Lobby {
     /** The player has left the room; a stale room's late close must not reveal the lobby. */
     leftRoom(room = null) {
         if (this.room && room !== this.room) return;
+        const { achieved = [], recordBefore } = this.room ?? {};
         this.room = null;
         this.screen.element.hidden = false;
         this.screen.element.inert = false;
         this.social?.leftRoom();
+        this.social?.showAchieved(achieved);
+        this.windows.all.clear();
+        this.windows.guild.clear();
+        const played = recordBefore
+            && roomRecordLine(this.pack.texts[ROOM_RECORD].trim(), recordBefore, this.members.get(this.name));
+        if (played) this.hear("all", played, NOTICE_FONT);
         this.showPcRoomLobbyNotice();
         this.lobbyMusic();
     }
