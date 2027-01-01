@@ -199,8 +199,7 @@ export class Dialogs {
         screen.tile("image_roomcreate_textbox", kind && 2);
         screen.show("group_text_freecount", !kind);
         screen.show("group_text_roomitem", !!kind);
-        screen.text("ch_RoomCreate_freecount",
-                    `${Math.max(0, day.rooms_allowed - day.rooms)}개/${day.rooms_allowed}개`);
+        screen.text("ch_RoomCreate_freecount", `${day.rooms}개/${day.rooms_allowed}개`);
         screen.text("text_roomitem_name", ["", "플러스방장", "슈퍼방장"][kind]);
         screen.text("text_roomitem_roomtype", ["", "플러스", "슈퍼"][kind]);
         screen.show("group_RoomItem", false);

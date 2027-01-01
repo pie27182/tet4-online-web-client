@@ -52,11 +52,12 @@ div.drawn { --width: 0px; }
         calc(var(--width) * -1 * (var(--checked, 0) + var(--state, 0)))
         calc(var(--height) * -1 * var(--row, 0));
 }
+#game :is(.Radio, .CheckBox)::before { top: round(down, (100% - var(--height)) / 2, 1px); }
 .press:hover { --state: 2; }
 .press:hover:active { --state: 3; }
 .press:disabled { --state: 1; }
 .press.checked, .drawn.checked { --checked: 4; }
-#game .map-choice { text-align: left; font: 12px/15px Mona; color: white; }
+#game .map-choice { text-align: left; font: 12px/15px Mona; }
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
 #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }

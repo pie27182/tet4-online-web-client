@@ -45,7 +45,6 @@ EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 BLOCKS = {22: "main", 16: "next_16", 12: "next_10", 10: "sub"}               # by the size of a cell
 SKIPPED = {
     *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
-    "tet4/images/tip_text.hsv",                                         # text in src/tips.ts
     "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
     "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode

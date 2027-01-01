@@ -6,7 +6,7 @@ import { options } from "./options.ts";
 import { lobbySound, play as sound, playMusic } from "./sound.ts";
 import { Room, releaseFocus } from "./room.ts";
 import { levelOf } from "./rules.ts";
-import { Tips } from "./tips.ts";
+import { SINGLE, Tips } from "./tips.ts";
 import {
     MARATHON, FORTY, ULTRA, MARATHON_LINES, FORTY_LINES, ULTRA_CS,
     EFFECTS, landingScore, startTrack, trackChange, speedForMode, ultraGameCount, ultraLocked,
@@ -57,7 +57,7 @@ export class Single extends Room {
     }
 
     makeTips() {
-        return new Tips(this.screen, true);
+        return new Tips(this.screen, SINGLE);
     }
 
     drawHead() {
