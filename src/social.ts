@@ -572,20 +572,19 @@ export class Social {
             channel: friend?.channel ?? null,
         };
         if (buddy) this.selectedFriend = name;
-        const isFriend = state.isFriend(name), isRequest = state.requests.has(name);
-        const isAsked = state.isAsked(name), blocked = state.isBlocked(name);
-        const show = {
-            [CONTEXT[0]]: !self,                            // whisper
-            [CONTEXT[1]]: !self && !inRoom,                 // play together / follow
-            [CONTEXT[2]]: !self && !isFriend && !isAsked,   // add friend
-            [CONTEXT[3]]: isFriend || isRequest || isAsked, // remove friend / request
-            [CONTEXT[4]]: !self && !blocked,                // block whispers
-            [CONTEXT[5]]: !self && blocked,                 // unblock whispers
-            [CONTEXT[6]]: true,                             // profile
-        };
+        // 0x4dbb80 puts these seven together: whisper, play together, add, remove, block, unblock, profile.
+        // That somebody asks to be a friend is the launcher's: such a one can be added or refused.
+        const friends = state.isFriend(name) || state.isAsked(name) ? [3] : state.requests.has(name) ? [2, 3] : [2];
+        const tab = buddy ? this.friendsTab() : null;
+        const entries = self ? [6]
+            : inRoom ? [0, ...friends, 4, 6]
+            : tab === "black" ? [5]
+            : tab === "offline" ? [...friends, 4]
+            : tab === "online" ? [0, 1, ...friends, 6]
+            : [0, 1, ...friends, ...friends.includes(2) ? [4] : [], 6];
         let offset = 0;
-        for (const button of CONTEXT) {
-            const visible = show[button];
+        for (const [at, button] of CONTEXT.entries()) {
+            const visible = entries.includes(at);
             const item = this.screen.items[button];
             item.element.hidden = !visible;
             if (visible) {
@@ -601,7 +600,7 @@ export class Social {
         element.style.height = `${Math.max(offset, 1) * 16}px`;
         relabel(element);
         const point = gamePoint(event);
-        const x = clamp(point.x, 0, 1024 - 112);
+        const x = clamp(point.x + 5, 0, 1024 - 112);
         const y = clamp(point.y, 0, 768 - offset * 16 - 4);
         element.style.left = `${x}px`;
         element.style.top = `${y}px`;
@@ -1409,12 +1408,14 @@ export class Social {
         const representative = selected === decorated;
         const prompt = isTitle
             ? representative
-                ? "대표로 등록된 호칭입니다.       삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
-                : "선택하신 호칭을 삭제합니다.     삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
+                ? "대표로 등록된 호칭입니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
+                : "선택하신 호칭을 삭제합니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
             : representative
-                ? "대표로 등록된 엠블럼입니다.   삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?"
-                : "선택하신 엠블럼을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?";
-        this.screen.text(isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg", prompt);
+                ? "대표로 등록된 엠블럼입니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
+                : "선택하신 엠블럼을 삭제합니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?";
+        const message = isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg";
+        this.screen.text(message, prompt);
+        this.screen.get(message).style.lineHeight = "17px";
         popup.hidden = false;
         popup.style.zIndex = ++this.depth;
         relabel(popup);

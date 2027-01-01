@@ -214,7 +214,7 @@ test("40 lines shows its remaining lines and each mode shows its panels", () => 
     assert.deepEqual(modeHud(FORTY),
         { lines: false, playtime: true, remaining: true, countdown: false, scoretime: 1, gamespeed: true });
     assert.deepEqual(modeHud(ULTRA),
-        { lines: true, playtime: false, remaining: false, countdown: true, scoretime: 2, gamespeed: false });
+        { lines: true, playtime: false, remaining: false, countdown: true, scoretime: 0, gamespeed: false });
 });
 
 test("the stack height skips hidden rows and the report keeps level, speed and height", () => {

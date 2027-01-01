@@ -1349,7 +1349,7 @@ export class Shop {
         const { lobby } = this;
         const own = this.ownMember;
         const inv = this.inventory;
-        const title = lobby.aliasOf(own);
+        const title = lobby.titleOf(own);
         const now = this.now;
         const counts = missionCounts(missionRows(lobby.missions, lobby.missionStates));
         const active = activeItems(inv, now).length + exceptionGifts(inv, now).length;

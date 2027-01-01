@@ -26,7 +26,7 @@ const HIDDEN = [
     ...EFFECTS, "tab_map", "s_hsv_score", "s_time_effect", "group_line", "myinfor",
     "group_nextclose_ani", "group_collapsedline_ani", "group_happycube", "group_goldcube", "my_item_decr",
     "ev_pcba_hold", "point_tp_todaynoti", "happyc_effect_f", "s_button_exit_reserve", "s_button_exit_cancel",
-    "ton10_main", "s_500popup", "s_result_effect", "s_scroll_gamespeed", "group_item_effect",
+    "ton10_main", "s_500popup", "s_result_effect", "group_item_effect",
 ];
 const LINE_NAMES = ["s_line0", "s_line1", "s_line2"];
 const FLYING_ANIMATION = "tet4/images/single/score_num.hsv";
@@ -86,13 +86,11 @@ export class Single extends Room {
             template.parentElement.append(element);
             return { element, animation: new Animation(screen.pack, FLYING_ANIMATION, element) };
         });
-        this.slider = Object.assign(document.createElement("input"),
-                                    { type: "range", min: 1, max: 15, value: 1, className: "sg-speed" });
-        this.slider.oninput = () => {
-            this.speed = Math.min(15, Math.max(1, Number(this.slider.value)));
+        this.speedBar = screen.items.s_scroll_gamespeed.bar;
+        this.speedBar.changed = (value) => {
+            this.speed = Math.round(value) + 1;
             this.drawNumbers();
         };
-        screen.get("s_gamespeed").append(this.slider);
         screen.radio(RADIOS, (name) => this.pick(RADIOS.indexOf(name)));
         if ("s_button_option" in screen.items) screen.click("s_button_option", () => {
             sound("button_click_01");                   // 0x45cfc0
@@ -180,7 +178,7 @@ export class Single extends Room {
         screen.show("s_tile_modetip", true);
         screen.show("s_button_start", true);
         screen.show("s_gamespeed", mode === FORTY);
-        if (mode === FORTY && this.slider) this.slider.value = String(this.speed);
+        this.speedBar.move(this.speed - 1);
         this.updateGate();
         this.drawNumbers();
         this.drawRecords();
@@ -191,7 +189,7 @@ export class Single extends Room {
         sound("button_click_01");           // FUN_00461020 / 00461050 / 004618f0
         this.mode = mode;
         this.speed = speedForMode(mode, this.speed);
-        if (this.slider) this.slider.value = String(this.speed);
+        this.speedBar.move(this.speed - 1);
         this.time = this.score = 0;
         this.value = 0;
         this.cleared = false;
@@ -216,16 +214,20 @@ export class Single extends Room {
         this.standing = null;
         this.newRecord = false;
         this.shownScore = this.shownScoreDigits = undefined;
-        this.me?.field.fill([]);
-        this.me?.board.draw(this.me.field);
-        this.previews[0](null);
-        this.drawNext(0);
+        this.clearBoard();
         screen.show("group_single_ui");
         this.refreshMode();
         this.overlay(1);
         this.drawButtons();
         document.activeElement?.blur?.();
         playMusic(WAITING_MUSIC);
+    }
+
+    clearBoard() {
+        this.me?.field.fill([]);
+        this.me?.board.draw(this.me.field);
+        this.previews[0](null);
+        this.drawNext(0);
     }
 
     /** What the box under the field says of the keys; undefined: nothing. */
@@ -236,7 +238,6 @@ export class Single extends Room {
 
     drawButtons() {
         this.screen.enable("s_button_exit", !this.play);
-        this.screen.enable("s_button_close", !this.play);
     }
 
     press(event) {
@@ -269,10 +270,8 @@ export class Single extends Room {
             const next = Math.min(Math.max(this.mode + (at ? 1 : -1), MARATHON), ULTRA);
             if (next !== this.mode) this.pick(next);
             event.preventDefault();
-        } else if (at >= 2 && this.mode === FORTY && target !== this.slider) {
-            const value = Math.min(15, Math.max(1, this.speed + (at === 2 ? -1 : 1)));
-            this.slider.value = String(value);
-            this.slider.oninput();
+        } else if (at >= 2 && this.mode === FORTY) {
+            this.speedBar.move(this.speed - 1 + (at === 2 ? -1 : 1));
             event.preventDefault();
         }
     }
@@ -316,6 +315,8 @@ export class Single extends Room {
         this.me.field.fill([]);
         this.me.board.draw(this.me.field);
         this.begin();
+        screen.check(Object.keys(TABS), "tab_tip");
+        screen.showOnly(Object.values(TABS), TABS.tab_tip);
         this.play.holds.most = NO_LIMIT;
         this.play.level = this.mainLevel = this.mode === FORTY ? this.speed - 1 : 0;
         playMusic(startTrack(this.mode));
@@ -418,6 +419,7 @@ export class Single extends Room {
             this.standing = records ?? null;
             this.newRecord = records ? recordChanged(previous, records.values?.[0] ?? 0) : false;
             this.ending = false;
+            this.clearBoard();
             this.over = true;
             this.drawRecords();
             this.showResult(true);

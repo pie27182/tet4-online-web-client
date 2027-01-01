@@ -772,7 +772,7 @@ export class Lobby {
         ensureSessionBaseline(this.session, own);
         const { grade, rating } = own, last = grade === GRADES.length - 1;
         const [, least] = GRADES[grade], [next, needed] = GRADES[grade + 1] ?? [];
-        screen.text("ch_CMyInfo_alias", this.aliasOf(own));
+        screen.text("ch_CMyInfo_alias", this.titleOf(own));
         screen.text("ch_CMyInfo_Name", own.member);
         screen.text("ch_CMyinfo_Rating", own.grade_name);
         screen.text("ch_CMyInfo_Level", rating);
@@ -904,14 +904,9 @@ export class Lobby {
         screen.show("group_season2help", false);
     }
 
+    /** Only who has no title gets brackets. */
     titleOf(member) {
         const name = this.titles.get(member?.title)?.replace(/^\(호칭\)\s*/, "").trim();
-        return `[${name || "호칭없음"}]`;
-    }
-
-    /** The lobby and shop alias: a real title is plain; only the fallback has brackets. */
-    aliasOf(member) {
-        const name = (this.titles.get(member?.title) ?? "").replace(/^\(호칭\)\s*/, "").trim();
         return name || "[호칭없음]";
     }
 

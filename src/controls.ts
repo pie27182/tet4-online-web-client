@@ -22,8 +22,10 @@ export function setFont(element, { size, bold, color, mode, outline, format }) {
  *  wide or so: the button up, what is behind the thumb, the thumb and the button down. */
 export class ScrollBar {
     [key: string]: any;
-    constructor({ size: [, length], range, picture }, element, pack) {
+    constructor({ size, range, picture }, element, pack) {
         const [, , width, height] = pack.files[picture], part = this.height = height / 4;
+        const lies = size[0] > size[1], length = Math.max(...size);
+        this.start = lies ? "left" : "top";
         const add = (row, at, long = part) => {
             const button = document.createElement("button"), { style } = button;
             if (drawing(picture)) draw(pack, picture, button);
@@ -35,9 +37,9 @@ export class ScrollBar {
                 style.setProperty("--row", row);
             }
             button.dataset.part = row;
-            style.width = `${width / 4}px`;
-            style.height = `${long}px`;
-            style.top = `${at}px`;
+            style.width = `${lies ? long : width / 4}px`;
+            style.height = `${lies ? part : long}px`;
+            style[this.start] = `${at}px`;
             element.append(button);
             return button;
         };
@@ -45,18 +47,24 @@ export class ScrollBar {
         this.element = element;
         this.way = length - 3 * part;       // of the thumb
         this.changed = () => {};
-        add(1, part, length - 2 * part).onclick = ({ clientY }) => {
-            const above = clientY < this.thumb.getBoundingClientRect().top;
+        const track = add(1, part, length - 2 * part);
+        if (lies && !drawing(picture)) {        // the vertical ones show nothing there
+            track.className = "";
+            track.style.background = `url(${pack.address(picture)}) 0 ${-part}px repeat-x`;
+        }
+        track.onclick = (click) => {
+            const above = click[lies ? "clientX" : "clientY"] < this.thumb.getBoundingClientRect()[this.start];
             this.move(this.value + (above ? -this.page : this.page));
         };
         add(0, 0).onclick = () => this.move(this.value - this.step);
         add(3, length - part).onclick = () => this.move(this.value + this.step);
         this.thumb = add(2, part);
         this.thumb.onpointerdown = (press) => {
-            const from = this.value, scale = element.getBoundingClientRect().height / length;
+            const from = this.value, scale = element.getBoundingClientRect()[lies ? "width" : "height"] / length;
+            const place = lies ? "clientX" : "clientY";
             this.thumb.setPointerCapture(press.pointerId);
-            this.thumb.onpointermove = ({ clientY }) => this.move(
-                from + (clientY - press.clientY) / scale / this.way * this.most);
+            this.thumb.onpointermove = (move) => this.move(
+                from + (move[place] - press[place]) / scale / this.way * this.most);
         };
         this.thumb.onpointerup = () => this.thumb.onpointermove = null;
         this.wheel(element);
@@ -71,7 +79,7 @@ export class ScrollBar {
     move(value) {
         const before = this.value;
         this.value = Math.min(Math.max(value, 0), this.most);
-        this.thumb.style.top = `${this.height + this.way * (this.value / this.most || 0)}px`;
+        this.thumb.style[this.start] = `${this.height + this.way * (this.value / this.most || 0)}px`;
         if (this.value !== before) this.changed(this.value);
     }
 
