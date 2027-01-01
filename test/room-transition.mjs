@@ -30,9 +30,10 @@ const own = (object, values) => {
 test("only the current room's close can reveal the lobby, and the lobby is inert while in a room", async () => {
     const appended = [], events = [];
     const lobby = own(Object.create(Lobby.prototype), {
-        room: null, going: false,
+        room: null, going: false, members: new Map(), pack: { texts: { 10202: "" } },
         screen: { element: { hidden: false, inert: false, after: (element) => appended.push(element) } },
-        social: { leftRoom: () => events.push("social") },
+        social: { leftRoom: () => events.push("social"), showAchieved() {} },
+        windows: { all: { clear() {} } },
         showPcRoomLobbyNotice: () => events.push("notice"),
         lobbyMusic: () => events.push("music"),
     });
@@ -61,9 +62,9 @@ test("only the current room's close can reveal the lobby, and the lobby is inert
 test("a failed room entry cleans up through the same current-room path", async () => {
     const appended = [];
     const lobby = own(Object.create(Lobby.prototype), {
-        room: null,
+        room: null, members: new Map(), pack: { texts: { 10202: "" } },
         screen: { element: { hidden: false, inert: false, after: (element) => appended.push(element) } },
-        social: { leftRoom() {} }, showPcRoomLobbyNotice() {}, lobbyMusic() {},
+        social: { leftRoom() {}, showAchieved() {} }, windows: { all: { clear() {} } }, showPcRoomLobbyNotice() {}, lobbyMusic() {},
     });
     const room = {
         screen: { element: {} },
@@ -122,7 +123,7 @@ test("Room.close identifies itself to the lobby", () => {
     let removed = 0, closed = 0, leftWith = null;
     const room = own(Object.create(Room.prototype), {
         channel: { close: () => closed++ },
-        watch: null, tips: null, touch: null,
+        watch: null, tips: null, touch: null, vote: { close() {} },
         resultTimer: 0, checkTimer: 0, itemMoveTimer: 0,
         screen: { items: {}, element: { remove: () => removed++ } },
         lobby: { leftRoom: (who) => { leftWith = who; } },

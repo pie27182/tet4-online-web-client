@@ -1,7 +1,13 @@
 // The dialogs over the lobby. Each is a group of its screen's objects, and a promise of what the
 // player chose in it.
 
+import { t } from "./language.ts";
 import { options } from "./options.ts";
+import { Screen } from "./screen.ts";
+import { parseMarkup } from "./shop-logic.ts";
+
+const IMAGES = "tet4/tet4channel/images/";
+const POPUP_FONT = { size: 12, bold: true, color: "#636363", mode: "Normal", format: 0 };
 
 export class Dialogs {
     [key: string]: any;
@@ -11,8 +17,8 @@ export class Dialogs {
     }
 
     /** Shows a group until one of its buttons gives an answer other than undefined. */
-    open(group, buttons) {
-        const { screen } = this, element = screen.get(group);
+    open(group, buttons, screen = this.screen) {
+        const element = screen.get(group);
         element.classList.add("modal");
         element.style.zIndex = ++this.depth;
         element.hidden = false;
@@ -41,100 +47,46 @@ export class Dialogs {
 
     /** A sentence, and OK; or a question, and the choice between OK and Cancel. */
     say(text, question = false) {
-        const { screen } = this, content = screen.items.ch_MessageBox_content.window;
+        const { screen } = this, { window: content } = screen.items.ch_MessageBox_content;
+        // The original moves its window and the button from where the XML has them (0x472010),
+        // and its text is black, because it never takes the font of the XML.
+        Object.assign(screen.get("ch_MessageBox_Dlg_group").style, { left: "223px", top: "153px" });
+        screen.get("ch_MessageBox_Okbut").style.left = question ? "182px" : "232px";
+        screen.show("ch_MessageBox_Cancelbut", question);
+        content.fonts = [{ ...content.fonts[0], color: "#000000" }];
         content.clear();
         content.add(text);
-        screen.show("ch_MessageBox_Cancelbut", question);
-        const ok = screen.get("ch_MessageBox_Okbut"), back = screen.get("ch_MessageBox_back");
-        if (ok.dataset.pairLeft === undefined) {
-            ok.dataset.pairLeft = ok.style.left || "182px";
-            const left = parseFloat(back.style.left) || 0, width = parseFloat(back.style.width) || 300;
-            const button = parseFloat(ok.style.width) || 73;
-            ok.dataset.soloLeft = `${Math.round(left + (width - button) / 2)}px`;
-        }
-        ok.style.left = question ? ok.dataset.pairLeft : ok.dataset.soloLeft!;
         return this.open("ch_MessageBox_Dlg_group", {
             ch_MessageBox_Okbut: () => true, ch_MessageBox_Cancelbut: () => false,
         });
     }
 
-    /** The shop's message popup, shown over whatever screen is active (0x559d70). */
-    messagePopup(markup) {
-        const overlay = document.createElement("div");
-        Object.assign(overlay.style, {
-            position: "fixed", inset: "0", zIndex: "10000", display: "flex",
-            alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)",
+    /** The window of the shop's messages, which no XML describes (CMessageDlg, 0x55a590). It is over any
+     *  screen; `place` is its corner. The text may have marks of colour, and a line that is too long goes on. */
+    messagePopup(text, question = false, [left, top] = [362, 294]) {
+        const button = (name, picture, x) => ({
+            name, type: "Button", at: [left + x, top + 130], size: [73, 28], picture: IMAGES + picture,
         });
-        const box = document.createElement("div");
-        Object.assign(box.style, {
-            width: "420px", minHeight: "210px", boxSizing: "border-box", padding: "26px 30px 74px",
-            position: "relative", background: "#e9e9e9", border: "2px solid #8a8a8a",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.45)", fontFamily: "Mona, sans-serif",
-        });
-        const content = document.createElement("div");
-        Object.assign(content.style, { whiteSpace: "pre-wrap", wordBreak: "break-word" });
-        // Split the @S:..,B:..,C:..# markup while preserving blank rows.
-        const lines = [];
-        let current = [], color = null, bold = false, size = null;
-        const addText = (text) => {
-            const parts = String(text).split("\n");
-            parts.forEach((part, index) => {
-                if (index) { lines.push(current); current = []; }
-                if (part) current.push({ text: part, color, bold, size });
-            });
-        };
-        const tag = /@([^@#]*)#/g;
-        let last = 0, match;
-        while ((match = tag.exec(markup))) {
-            addText(markup.slice(last, match.index));
-            for (const field of match[1].split(",")) {
-                const [key, value] = field.split(":").map((each) => each?.trim());
-                if (key === "C" && value) color = `#${value.replace(/^#/, "")}`;
-                else if (key === "B") bold = value === "true";
-                else if (key === "S" && value) size = Number(value) || size;
-            }
-            last = tag.lastIndex;
-        }
-        addText(markup.slice(last));
-        lines.push(current);
-        for (const parts of lines) {
-            const row = document.createElement("div");
-            row.style.minHeight = "16px";
-            for (const part of parts) {
-                const span = document.createElement("span");
-                span.textContent = part.text;
-                if (part.color) span.style.color = part.color;
-                if (part.bold) span.style.fontWeight = "bold";
-                if (part.size) span.style.fontSize = `${part.size}px`;
-                row.append(span);
-            }
-            content.append(row);
-        }
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = options.english ? "OK" : "확인";
-        Object.assign(button.style, {
-            position: "absolute", left: "50%", bottom: "22px", transform: "translateX(-50%)",
-            minWidth: "92px", height: "28px", cursor: "pointer",
-            border: "1px solid #666", background: "#d6d6d6", color: "#222", fontSize: "12px",
-        });
-        const close = () => {
-            removeEventListener("keydown", key);
-            overlay.remove();
-        };
-        const key = (event) => {
-            if (event.key === "Enter" || event.key === "Escape") {
-                event.preventDefault();
-                close();
-            }
-        };
-        button.onclick = close;
-        addEventListener("keydown", key);
-        box.append(content, button);
-        overlay.append(box);
-        document.body.append(overlay);
-        button.focus?.({ preventScroll: true });
-        return overlay;
+        const popup = new Screen(this.screen.pack, [{
+            name: "popup", type: "Group", at: [left, top], inside: [
+                { name: "back", type: "Tile", at: [left, top], size: [300, 180],
+                  picture: IMAGES + "dlg/memberinfo/popupalertbg.png" },
+                { name: "text", type: "List", at: [left + 20, top + 33], size: [260, 96], fonts: [POPUP_FONT] },
+                ...question ? [button("ok", "button/btnconfirm.png", 66),
+                               button("cancel", "button/btncancel.png", 160)]
+                    : [button("ok", "button/btnconfirm.png", 113)],
+            ],
+        }]);
+        const { element, window } = popup.items.text;
+        element.classList.add("message");
+        for (const line of parseMarkup(t(text))) window.addLine(line);
+        popup.element.style.zIndex = "10000";
+        document.querySelector("#game").append(popup.element);
+        const answer = this.open("popup", {
+            ok: () => true, ...question && { cancel: () => false },
+        }, popup);
+        answer.then(() => popup.element.remove());
+        return answer;
     }
 
     /** What the player types into a group's field, or null. */
@@ -159,18 +111,6 @@ export class Dialogs {
         const password = screen.get("ch_RoomCreate_Dlg_Password");
         const secret = "ch_RoomCreate_Dlg_PassCheckBut", friends = "ch_RoomCreate_Dlg_InviteFriendBut";
         const titles = options.english ? TITLES : screen.pack.texts[RANDOM_TITLES].split("|").filter(Boolean);
-        let presets = document.getElementById("room-title-presets");
-        if (!presets) {
-            presets = document.createElement("datalist");
-            presets.id = "room-title-presets";
-            document.body.append(presets);
-        }
-        presets.replaceChildren(...titles.map((value) => {
-            const option = document.createElement("option");
-            option.value = value;
-            return option;
-        }));
-        title.setAttribute("list", "room-title-presets");
         const kind = day.super ? 2 : day.plus ? 1 : 0;
         // 0x491f50 / 0x591a60: PC-room day state (3) allows a password even without plus/super.
         const canPassword = !!kind || !!day.passwordItem || !!day.pcRoom;
@@ -182,7 +122,7 @@ export class Dialogs {
         screen.checks([secret, friends], (name, on) => {
             if (name === secret && !canPassword) {      // password item, room item or selected kind
                 screen.checked(secret, false);
-                this.open("ch_password_dlg", { ch_password_btn: () => true });
+                this.open("ch_password_dlg", { ch_password_btn: () => day.buyPassword?.() ?? true });
             } else if (name === friends) {
                 screen.enable(secret, !on);
                 if (on) screen.checked(secret, false);
@@ -199,8 +139,7 @@ export class Dialogs {
         screen.tile("image_roomcreate_textbox", kind && 2);
         screen.show("group_text_freecount", !kind);
         screen.show("group_text_roomitem", !!kind);
-        screen.text("ch_RoomCreate_freecount",
-                    `${Math.max(0, day.rooms_allowed - day.rooms)}개/${day.rooms_allowed}개`);
+        screen.text("ch_RoomCreate_freecount", `${day.rooms}개/${day.rooms_allowed}개`);
         screen.text("text_roomitem_name", ["", "플러스방장", "슈퍼방장"][kind]);
         screen.text("text_roomitem_roomtype", ["", "플러스", "슈퍼"][kind]);
         screen.show("group_RoomItem", false);
@@ -209,7 +148,6 @@ export class Dialogs {
             ch_RoomCreate_Dlg_OkBut: () => true, ch_RoomCreate_Dlg_CancelBut: () => false,
         });
         title.focus();
-        title.select();
         return await made && {
             title: title.value.trim(), password: password.value,
             options: MODES[modes.find((name) => screen.checked(name))] + "000M" + "NPS"[kind]
@@ -236,13 +174,14 @@ export class Dialogs {
         return choice;
     }
 
-    /** Which rooms quick join may choose; the browser keeps them. */
-    async quickJoinOptions() {
+    /** Which rooms quick join may choose; the browser keeps them. One mode has to stay chosen. */
+    async quickJoinOptions(notice) {
         const { screen } = this, chosen = quickJoin();
         const show = () => {
             for (const [mode, { name, all, checks }] of Object.entries(QUICK_JOIN)) {
                 screen.show(`button_${name}_enable`, chosen[mode].on);
                 screen.show(`button_${name}_disable`, !chosen[mode].on);
+                screen.tile(`ch_popoption_btnbox_${all.slice("checkbtn_".length)}`, chosen[mode].on ? 0 : 1);
                 screen.checked(all, chosen[mode].on);
                 for (const [check, what] of Object.entries(checks)) {
                     screen.checked(check, chosen[mode][what]);
@@ -253,7 +192,10 @@ export class Dialogs {
         for (const [mode, { name, all, checks }] of Object.entries(QUICK_JOIN)) {
             const turn = () => {
                 chosen[mode].on = !chosen[mode].on;
-                if (!Object.values(chosen).some(({ on }) => on)) chosen[mode].on = true;
+                if (!Object.values(chosen).some(({ on }) => on)) {
+                    chosen[mode].on = true;
+                    notice("게임모드는 최소 1개 이상 선택되어야 합니다.");
+                }
                 show();
             };
             for (const each of [all, `button_${name}_enable`, `button_${name}_disable`]) {

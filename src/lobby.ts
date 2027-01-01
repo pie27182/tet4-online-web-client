@@ -9,8 +9,9 @@ import { relabel } from "./language.ts";
 import { RANDOM_NAMES, randomPlaces } from "./maps.ts";
 import { choose, options } from "./options.ts";
 import {
-    ensureSessionBaseline, exitSessionView, newSession,
+    ensureSessionBaseline, exitSessionView, newSession, roomRecordLine, sessionBaseline,
 } from "./exit-logic.ts";
+import { Report } from "./report.ts";
 import { Room } from "./room.ts";
 import { Shop } from "./shop.ts";
 import { Single } from "./single.ts";
@@ -18,7 +19,7 @@ import { Screen, loadPack } from "./screen.ts";
 import { openSettings } from "./settings-window.ts";
 import { Social } from "./social.ts";
 import { gooutClick, lobbyClick, playMusic, setVolumes } from "./sound.ts";
-import { formatNumber, nicknameChangeAvailable } from "./shop-logic.ts";
+import { cleanDecorationName, formatNumber, nicknameChangeAvailable } from "./shop-logic.ts";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -27,8 +28,9 @@ const FRIENDS = 6;                          // what a friends' room counts as
 const ROOM_SIZE = 6;
 
 const TABS = ["ch_channel_allTab_but", "ch_channel_guildtab_but", "ch_channel_buddytab_but"];
-const [WARNING, BANISHED, CONNECTION_LOST] = [10197, 10175, 10044];         // texts
+const [WARNING, BANISHED, CONNECTION_LOST, ROOM_RECORD] = [10197, 10175, 10044, 10202];         // texts
 const GAME_SERVER_LOST = 10021;              // the room/game socket ended abnormally
+const MEMBER = "v3e";                       // a role in the lobby
 const SPEECH_PAUSE = 500;                   // milliseconds
 const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니다";
 
@@ -57,9 +59,9 @@ export class Lobby {
         this.hancoin = 0;
         this.shutdown = false;              // GameInfo +0x21c: the shutdown-law countdown is on
         this.banished = new Set();          // rooms that sent the player away
+        this.complaint = new Report(this, "Channel_ComplaintSvcKorToS");
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
-        this.titles = new Map();            // titles by code
         this.roomsReady = Promise.resolve();
         this.missions = [];
         this.missionStates = [];
@@ -75,6 +77,7 @@ export class Lobby {
         this.roomPack = loadPack("room");
         this.shopPack = loadPack("shop").then((pack) => {
             this.shopMeta = pack.goods;
+            if (this.members.has(this.name)) this.drawOwn();         // with the name of the title
             return pack;
         }).catch((error) => {
             console.error(error);
@@ -142,7 +145,6 @@ export class Lobby {
             },
             Channel_OrderTypeGetMemberInfoTetrisToC: (info) => {
                 const { profile: own, titles, emblems, missions, mission_states } = info;
-                this.titles = new Map((titles?.items ?? []).map(({ code, name }) => [code, name]));
                 this.titlesInfo = titles ?? this.titlesInfo;
                 this.emblemsInfo = emblems ?? this.emblemsInfo;
                 this.ownProfile = own ?? this.ownProfile;
@@ -225,6 +227,7 @@ export class Lobby {
             },
             Channel_RoomInfoToC: ({ info }) => {
                 this.rooms.set(info.room, info);
+                if (info.state === EMPTY) this.banished.delete(info.room);      // the next one is another room
                 if (this.room?.number === info.room) this.room.drawHead();
                 for (const member of members.values()) {
                     if (member.room === info.room) member.room = 0;
@@ -235,6 +238,7 @@ export class Lobby {
                 this.redraw();
             },
             Chatting_HanChatStringToC: ({ chat: { member, guild, text } }) => {
+                this.complaint.heard(member, text.message);
                 this.hear(guild ? "guild" : "all", `${member} : ${text.message}`, CHAT_FONT);
             },
             Notice_NoticeToC: ({ text, times }) => this.social?.receiveNotice(text, times),
@@ -250,6 +254,7 @@ export class Lobby {
             },
             Shop_GetInventoryInfoToC: (info) => {
                 this.inventoryData = info;
+                this.inventoryTime = performance.now();
                 // 0x508a00: every _Point entry is applied by its kind.
                 for (const point of info.points ?? []) this.applyPoint(point.kind, point.amount);
                 this.items = new Set((info.items?.items ?? []).map(({ code }) => code));
@@ -263,7 +268,6 @@ export class Lobby {
             Shop_ResponseUseHappyCubeHammerToC: (info) => this.happy?.onHammer(info),
             Shop_ResponseReserveSurrenderToC: (info) => this.shop?.onReserveSurrender(info),
             Shop_ResponseChangeLiqidMethodToC: (info) => this.shop?.onChangeLiquid(info),
-            Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
             Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
             Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
                 const view = levelupPopupView(items, tp,
@@ -573,10 +577,12 @@ export class Lobby {
                 const choice = await this.dialogs.roomItem();
                 if (!choice || choice === "close") return;
                 if (choice === "shop") return this.openShop("shop");
-                return this.openShop("shop", { group: choice });
+                return this.openPurchase(choice);
             }
             const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
-            const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem, pcRoom: this.pcRoom });
+            const wanted = await this.dialogs.newRoom({
+                ...this.day, passwordItem, pcRoom: this.pcRoom, buyPassword: () => this.openPurchase("PF0HT10008"),
+            });
             if (!wanted) return;
             await this.requestRoom(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
                 { ...wanted, ...CHANNEL, member: this.name, room }, "Channel_CreateRoomToC");
@@ -640,6 +646,7 @@ export class Lobby {
     async enterRoom(room, reply) {
         if (this.room && this.room !== room) return;
         this.room = room;
+        room.recordBefore = sessionBaseline(this.members.get(this.name));
         if (!await room.enter(reply) || this.room !== room) return;
         this.screen.element.hidden = true;
         this.screen.element.inert = true;
@@ -669,10 +676,16 @@ export class Lobby {
     /** The player has left the room; a stale room's late close must not reveal the lobby. */
     leftRoom(room = null) {
         if (this.room && room !== this.room) return;
+        const { achieved = [], recordBefore } = this.room ?? {};
         this.room = null;
         this.screen.element.hidden = false;
         this.screen.element.inert = false;
         this.social?.leftRoom();
+        this.social?.showAchieved(achieved);
+        this.windows.all.clear();
+        const played = recordBefore
+            && roomRecordLine(this.pack.texts[ROOM_RECORD].trim(), recordBefore, this.members.get(this.name));
+        if (played) for (const which of ["all", "guild"]) this.hear(which, played, RESULT_FONT);
         this.showPcRoomLobbyNotice();
         this.lobbyMusic();
     }
@@ -763,7 +776,7 @@ export class Lobby {
         ensureSessionBaseline(this.session, own);
         const { grade, rating } = own, last = grade === GRADES.length - 1;
         const [, least] = GRADES[grade], [next, needed] = GRADES[grade + 1] ?? [];
-        screen.text("ch_CMyInfo_alias", this.aliasOf(own));
+        screen.text("ch_CMyInfo_alias", this.titleOf(own));
         screen.text("ch_CMyInfo_Name", own.member);
         screen.text("ch_CMyinfo_Rating", own.grade_name);
         screen.text("ch_CMyInfo_Level", rating);
@@ -813,6 +826,14 @@ export class Lobby {
         return this.shop;
     }
 
+    /** The window where one thing is bought, over the lobby or the room (0x4ee7f0). */
+    async openPurchase(group) {
+        const pack = await this.shopPack;
+        if (!pack) return;
+        this.shop ??= new Shop(pack, this);
+        return this.shop.buyPopup(group);
+    }
+
     async openHappyCube() {
         // 0x4ee860: k23e 01D0A is the practice arena, where Happy Cubes cannot be used.
         if (this.subId === "01D0A") {
@@ -846,10 +867,7 @@ export class Lobby {
         if (!info) return;
         if (info.profile) this.ownProfile = { ...this.ownProfile, ...info.profile };
         if (info.emblems) this.emblemsInfo = info.emblems;
-        if (info.titles) {
-            this.titlesInfo = info.titles;
-            this.titles = new Map((info.titles.items ?? []).map(({ code, name }) => [code, name]));
-        }
+        if (info.titles) this.titlesInfo = info.titles;
         if (info.missions) this.missions = info.missions;
         if (info.mission_states) this.missionStates = info.mission_states;
         ensureSessionBaseline(this.session, this.members.get(this.name));
@@ -887,15 +905,9 @@ export class Lobby {
         screen.show("group_season2help", false);
     }
 
+    /** Only who has no title gets brackets. */
     titleOf(member) {
-        const name = this.titles.get(member?.title)?.replace(/^\(호칭\)\s*/, "").trim();
-        return `[${name || "호칭없음"}]`;
-    }
-
-    /** The lobby and shop alias: a real title is plain; only the fallback has brackets. */
-    aliasOf(member) {
-        const name = (this.titles.get(member?.title) ?? "").replace(/^\(호칭\)\s*/, "").trim();
-        return name || "[호칭없음]";
+        return cleanDecorationName(this.shopMeta?.items?.[member?.title]?.name) || "[호칭없음]";
     }
 
     /** In one of the sizes xl, l, s and xs. */
@@ -955,7 +967,8 @@ export class Lobby {
         const guild = which === "guild" ? this.members.get(this.name)?.guild ?? "" : "";
         if (which === "guild" && !guild) return;
         this.channel.send("Chatting_HanChatStringToS", { chat: {
-            member: this.name, text: { message: cut(message, 60) }, guild,
+            _0: 1, member: this.name, guild, _4: MEMBER,           // 0x6091cad0 drops a line without the role
+            text: { message: cut(message, 60), _1: 9, _2: 1, _4: "굴림" },
         } });
     }
 
@@ -999,7 +1012,10 @@ export class Lobby {
         screen.click("ch_ChannelCreateRoomBut", () => { lobbyClick(); this.create(); });
         screen.click("ch_ChannelSingleMode", () => { lobbyClick(); this.playAlone(); });
         screen.click("ch_ChannelDiretConnetBut", () => { lobbyClick(); this.quickJoin(); });
-        screen.click("ch_ChannelOption", () => { lobbyClick(); dialogs.quickJoinOptions(); });
+        screen.click("ch_ChannelOption", () => {
+            lobbyClick();
+            dialogs.quickJoinOptions((text) => this.hear("all", text, CHAT_FONT));
+        });
         screen.click("ch_RoomInfo_Exit", () => { lobbyClick(); this.select(null); });
         screen.click("ch_Button_Enter", () => { lobbyClick(); this.join(this.selected); });
         screen.click("ch_Channel_Shop", () => this.openShop("shop"));
@@ -1018,9 +1034,8 @@ export class Lobby {
         }
         screen.click("ch_MainFrame_FullBut", () => { lobbyClick(); document.documentElement.requestFullscreen(); });
         screen.click("ch_MainFrame_WindowBut", () => { lobbyClick(); document.exitFullscreen(); });
-        for (const button of ["ch_MainFrame_MiniBut", "ch_MainFrame_AccuseBut"]) {
-            if (button in screen.items) screen.click(button, () => lobbyClick());
-        }
+        screen.click("ch_MainFrame_MiniBut", () => lobbyClick());
+        screen.click("ch_MainFrame_AccuseBut", () => { lobbyClick(); this.complaint.open(this.channel); });
         document.addEventListener("fullscreenchange", () => {
             const full = !!document.fullscreenElement;
             screen.show("ch_MainFrame_FullBut", !full);
@@ -1110,7 +1125,7 @@ const MEMBER_KEYS = {
     btn_memberlist_gender: ({ gender }) => gender, btn_guildlist_gender: ({ gender }) => gender,
     btn_memberlist_rating: ({ rating }) => rating, btn_guildlist_rating: ({ rating }) => rating,
 };
-const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
+const [CHAT_FONT, NOTICE_FONT, RESULT_FONT] = [2, 1, 2];     // of the chat's window (0x4af040)
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 

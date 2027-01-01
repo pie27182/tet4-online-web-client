@@ -8,7 +8,7 @@ import { GRADES } from "./grades.ts";
 import { relabel, t, write } from "./language.ts";
 import { Screen } from "./screen.ts";
 import { ask } from "./net.ts";
-import { cleanDecorationName } from "./shop-logic.ts";
+import { cleanDecorationName, itemName } from "./shop-logic.ts";
 import { gameroomChange, lobbyClick, play as sound, waitingClick } from "./sound.ts";
 import {
     CHAT_HELP, INVITE_TICK, WHISPER_ALL, WHISPER_FRIENDS, WHISPER_NONE,
@@ -23,7 +23,8 @@ import { Watched } from "./watched.ts";
 const MODALS = [
     "ch_group_MemberInfo", "ch_nickname", "ch_group_buddy_dlg", "group_buddy_popup",
     "group_context_menu", "ch_inviateuserlist_dlg_group", "ch_inviatewait_dlg_group",
-    "ch_inviateresponse_dlg_group", "ch_MessageBox_Dlg_group",
+    "ch_inviateresponse_dlg_group", "ch_MessageBox_Dlg_group", "ch_roomexitpopup",
+    "ch_forcebanish_request", "ch_forcebanish_response", "ch_Accuseuser_Dlg_group", "ch_Accuseconfirm_Dlg_group",
 ];
 const INVITE_BANNERS = ["ch_Minichannel_notice_ex", "ch_Minichannel_notice_free",
     "ch_Minichannel_notice_beginner", "ch_Minichannel_notice_ama",
@@ -479,9 +480,9 @@ export class Social {
     drawFriends() {
         const { screen } = this, tab = this.friendsTab();
         const tabShown = tab !== null;
-        screen.show("group_buddy_command", tabShown);
+        screen.show("group_buddy_command", true);
         screen.show("ch_group_buddylist", tabShown);
-        if (tabShown) screen.show("group_show_chat", true);
+        screen.show("group_show_chat", true);
         const online = this.state.counts();
         screen.text("text_buddy_online_cnt", String(online.online));
         screen.text("text_buddy_offline_cnt", String(online.offline));
@@ -578,20 +579,19 @@ export class Social {
             channel: friend?.channel ?? null,
         };
         if (buddy) this.selectedFriend = name;
-        const isFriend = state.isFriend(name), isRequest = state.requests.has(name);
-        const isAsked = state.isAsked(name), blocked = state.isBlocked(name);
-        const show = {
-            [CONTEXT[0]]: !self,                            // whisper
-            [CONTEXT[1]]: !self && !inRoom,                 // play together / follow
-            [CONTEXT[2]]: !self && !isFriend && !isAsked,   // add friend
-            [CONTEXT[3]]: isFriend || isRequest || isAsked, // remove friend / request
-            [CONTEXT[4]]: !self && !blocked,                // block whispers
-            [CONTEXT[5]]: !self && blocked,                 // unblock whispers
-            [CONTEXT[6]]: true,                             // profile
-        };
+        // 0x4dbb80 puts these seven together: whisper, play together, add, remove, block, unblock, profile.
+        // That somebody asks to be a friend is the launcher's: such a one can be added or refused.
+        const friends = state.isFriend(name) || state.isAsked(name) ? [3] : state.requests.has(name) ? [2, 3] : [2];
+        const tab = buddy ? this.friendsTab() : null;
+        const entries = self ? [6]
+            : inRoom ? [0, ...friends, 4, 6]
+            : tab === "black" ? [5]
+            : tab === "offline" ? [...friends, 4]
+            : tab === "online" ? [0, 1, ...friends, 6]
+            : [0, 1, ...friends, ...friends.includes(2) ? [4] : [], 6];
         let offset = 0;
-        for (const button of CONTEXT) {
-            const visible = show[button];
+        for (const [at, button] of CONTEXT.entries()) {
+            const visible = entries.includes(at);
             const item = this.screen.items[button];
             item.element.hidden = !visible;
             if (visible) {
@@ -607,7 +607,7 @@ export class Social {
         element.style.height = `${Math.max(offset, 1) * 16}px`;
         relabel(element);
         const point = gamePoint(event);
-        const x = clamp(point.x, 0, 1024 - 112);
+        const x = clamp(point.x + 5, 0, 1024 - 112);
         const y = clamp(point.y, 0, 768 - offset * 16 - 4);
         element.style.left = `${x}px`;
         element.style.top = `${y}px`;
@@ -1014,13 +1014,18 @@ export class Social {
         screen.click("button_msgpopup_cancel", () => screen.show("group_emblem_msgpopup", false));
         screen.click("button_called_msgpopup_ok", () => this.confirmDeleteDecoration("title"));
         screen.click("button_called_msgpopup_cancel", () => screen.show("group_called_msgpopup", false));
+        for (const [name, then] of Object.entries({
+            button_mission_goshop: () => this.lobby.openShop(),
+            button_mission_golist: () => this.openProfile(this.lobby.name, "mission"),
+            button_mission_close1: () => {},
+        })) screen.click(name, () => { this.closeModal("ch_roomexitpopup"); then(); });
         // The list templates stay in the pack for clones; hide the sample.
         for (const name of ["listitem_mission", "listitem_emblem", "listitem_called"]) {
             screen.get(name).hidden = true;
             screen.get(name).classList.remove("modal");
         }
         this.missionList = makeList(screen, "group_mission", [14, 64], [472, 277]);
-        this.emblemList = makeList(screen, "group_emblem", [19, 123], [459, 225]);
+        this.emblemList = makeList(screen, "group_emblem", [19, 123], [468, 225]);
         this.calledList = makeList(screen, "group_called", [16, 118], [468, 225]);
         for (const name of ["group_emblem_msgpopup", "group_called_msgpopup", "group_mission_panel",
                             "group_emblem_tooltip", "group_called_panel"]) screen.show(name, false);
@@ -1067,11 +1072,6 @@ export class Social {
     receiveProfile(reply) {
         if (!reply?.member) return;
         this.profiles.set(reply.member, reply);
-        // Remember the names of any emblems and titles seen, for titles of players in rooms.
-        for (const item of reply.titles?.items ?? []) {
-            if (item?.code && item?.name && !this.lobby.titles.has(item.code))
-                this.lobby.titles.set(item.code, item.name);
-        }
         if (reply.member === this.lobby.name) this.lobby.ownDisplay = reply;
         if (this.profile?.member === reply.member) this.renderProfile();
     }
@@ -1107,7 +1107,6 @@ export class Social {
             Object.keys(PROFILE_TABS).find((key) => PROFILE_TABS[key] === tab));
         for (const name of ["group_mission_panel", "group_emblem_tooltip", "group_called_panel"])
             screen.show(name, false);
-        this.drawFilters(tab);
         screen.text("text_mainnickname", view.member);
         // basic: list_basicinfo combines title, nickname and age/sex in three desktop fonts
         for (const name of ["text_called", "text_nickname", "text_ageandsex"]) screen.show(name, false);
@@ -1143,50 +1142,33 @@ export class Social {
         screen.text("text_guild", view.guild);
         this.drawEmblem(screen.get("group_main_emblem"), view.emblem, view.grade, "xl");
         const self = view.member === this.lobby.name;
-        screen.show("button_addbuddy",
+        screen.enable("button_addbuddy",
             !self && !this.state.isFriend(view.member) && !this.state.isAsked(view.member));
-        screen.show("button_invitegame", !self);
         const room = this.lobby.room;
+        screen.enable("button_invitegame", !self && !room);     // 0x47ad90, 0x47ae70
         const canBanish = !self && !!room?.isHost
             && room.members?.some((member) => member?.member === view.member);
-        screen.show("button_banish", canBanish);
+        screen.show("button_banish", !!room);
+        screen.enable("button_banish", canBanish);
         screen.show("text_tp1", self && !!view.tp);
         // missions
         const missions = missionView(reply, this.missionFilter);
-        screen.text("text_mission_count_total", String(missions.counts.total));
-        screen.text("text_mission_count_success", String(missions.counts.success));
-        screen.text("text_mission_count_ing", String(missions.counts.ing));
+        screen.text("text_mission_count_total", `(${missions.counts.total})`);
+        screen.text("text_mission_count_success", `(${missions.counts.success})`);
+        screen.text("text_mission_count_ing", `(${missions.counts.ing})`);
         this.renderMissions(reply, missions.missions);
         // emblems
         const emblems = decorationView(reply, "emblem");
-        screen.text("text_count_total", String(emblems.counts.total));
-        screen.text("text_count_mission", String(emblems.counts.mission));
-        screen.text("text_count_deco", String(emblems.counts.deco));
+        screen.text("text_count_total", `(${emblems.counts.total})`);
+        screen.text("text_count_mission", `(${emblems.counts.mission})`);
+        screen.text("text_count_deco", `(${emblems.counts.deco})`);
         this.renderDecorations(reply, emblems, "emblem");
         // titles
         const titles = decorationView(reply, "title");
-        screen.text("text_called_count_total", String(titles.counts.total));
-        screen.text("text_called_count_mission", String(titles.counts.mission));
-        screen.text("text_called_count_deco", String(titles.counts.deco));
+        screen.text("text_called_count_total", `(${titles.counts.total})`);
+        screen.text("text_called_count_mission", `(${titles.counts.mission})`);
+        screen.text("text_called_count_deco", `(${titles.counts.deco})`);
         this.renderDecorations(reply, titles, "title");
-    }
-
-    drawFilters(tab) {
-        const active = {
-            mission: { all: "group_mission_sub_total", success: "group_mission_sub_success",
-                       ing: "group_mission_sub_ing" },
-            emblem: { all: "group_emblem_sub_total", mission: "group_emblem_sub_mission",
-                      deco: "group_emblem_sub_deco" },
-            called: { all: "group_called_sub_total", mission: "group_called_sub_mission",
-                      deco: "group_called_sub_deco" },
-        };
-        const chosen = { mission: this.missionFilter, emblem: this.emblemFilter,
-                         called: this.titleFilter };
-        const current = active[tab]?.[chosen[tab]];
-        for (const groups of Object.values(active)) {
-            for (const name of Object.values(groups))
-                this.screen.get(name).classList.toggle("active", name === current);
-        }
     }
 
     renderMissions(reply, missionList) {
@@ -1200,46 +1182,84 @@ export class Social {
         const first = Math.floor(bar.value);
         for (let index = 0; index < Math.min(visible, missionList.length - first); index++) {
             const mission = missionList[first + index];
-            const template = screen.items.listitem_mission;
-            const row = new Screen(this.pack, [template], ...template.at);
-            row.element.style.left = "0px";
+            const row = this.missionRow("", mission, itemName(mission.benefit?.title, this.lobby.shopMeta));
             row.element.style.top = `${index * rowHeight}px`;
-            row.element.classList.add("social-row");
-            row.text("text_mission_title", mission.text ?? "");
-            const benefitTitle = resolveDecorationName(reply, "title", mission.benefit?.title);
-            row.text("text_mission_called", benefitTitle);
-            drawStars(row, "image_mission_difficulty", Number(mission.stars) || 0);
             row.show("image_mission_over", false);
             row.show("image_mission_success", !!mission.done);
             row.show("text_mission_currentrecord", !!mission.underway);
             if (mission.underway) row.text("text_mission_currentrecord", mission.progress ?? "");
-            row.element.onmouseenter = () => {
+            if (mission.done) {
+                row.tile("listitem_mission", 1);
+                for (const at of [1, 2, 3]) row.tile(`image_mission_difficulty${at}`, 1);
+                for (const name of ["text_mission_title", "text_mission_called"]) row.get(name).style.color = "#808080";
+            }
+            row.element.onmouseenter = (event) => {
                 row.show("image_mission_over", true);
-                this.showMissionTooltip(mission);
+                this.showTooltip("group_mission_panel", event, mission.text ?? "", mission.hint);
             };
             row.element.onmouseleave = () => {
                 row.show("image_mission_over", false);
                 screen.show("group_mission_panel", false);
             };
             row.element.onclick = () => this.showMissionTooltip(mission);
-            const emblemHolder = row.get("group_mission_emblem");
-            if (mission.benefit?.emblem) this.drawEmblem(emblemHolder, mission.benefit.emblem, 0, "s");
-            else emblemHolder.replaceChildren();
             container.content.append(row.element);
             container.rows.push({ row, mission });
         }
         container.content.scrollTop = 0;
     }
 
-    showMissionTooltip(mission) {
-        const { screen } = this;
-        screen.show("group_mission_panel", true);
-        screen.text("mission_tooltip_txt_name", mission.text ?? "");
-        const benefit = [];
-        if (mission.benefit?.title) benefit.push("호칭");
-        if (mission.benefit?.emblem) benefit.push("엠블럼");
-        screen.text("mission_tooltip_txt_info",
-            mission.hint || (benefit.length ? `${benefit.join(" / ")} 획득` : ""));
+    /** A row of a list of missions; the names in the window after a room end in "1". */
+    missionRow(end, mission, title) {
+        const template = this.screen.items[`listitem_mission${end}`];
+        const row = new Screen(this.pack, [template], ...template.at);
+        row.element.hidden = false;
+        row.element.style.left = "0px";
+        row.element.classList.add("social-row");
+        row.text(`text_mission_title${end}`, mission.text ?? "");
+        row.text(`text_mission_called${end}`, title);
+        drawStars(row, end ? "image_rx_mission_difficulty" : "image_mission_difficulty", Number(mission.stars) || 0);
+        if (mission.benefit?.emblem) this.drawEmblem(row.get(`group_mission_emblem${end}`), mission.benefit.emblem, 0, "s");
+        return row;
+    }
+
+    /** What the player has achieved in the room, once back in the lobby (CRoomExitMission, 0x48b6a0). */
+    showAchieved(numbers) {
+        const { screen } = this, { missions, shopMeta } = this.lobby, shown = 2, rowHeight = 56;
+        const achieved = numbers.map((number) => missions.find(({ mission }) => mission === number)).filter(Boolean);
+        if (!achieved.length) return;
+        this.achieved ??= makeList(screen, "popup_group_mission", [48, 111], [472, 112]);
+        const { bar } = screen.items.scroll_mission1;
+        const draw = () => this.achieved.content.replaceChildren(
+            ...achieved.slice(Math.floor(bar.value)).slice(0, shown).map((mission, index) => {
+                const row = this.missionRow("1", mission, itemName(mission.benefit?.title, shopMeta));
+                row.element.style.top = `${index * rowHeight}px`;
+                row.text("text_mission_currentrecord1", "");
+                return row.element;
+            }));
+        setBarRange(bar, Math.max(achieved.length - shown, 0), draw);
+        screen.show("listitem_mission1", false);
+        screen.show("popup_group_mission", true);
+        screen.text("text_mission_count", String(achieved.length));
+        draw();
+        this.openModal("ch_roomexitpopup");
+    }
+
+    /** The note of a row, below the mouse that has just come to it. */
+    showTooltip(group, event, name, info = "") {
+        const { screen } = this, { element } = screen.items[group];
+        const [title, text] = {
+            group_mission_panel: ["mission_tooltip_txt_name", "mission_tooltip_txt_info"],
+            group_emblem_tooltip: ["text_tooltip_called", "text_tooltip_mission"],
+            group_called_panel: ["called_tooltip_txt_name", "called_tooltip_txt_info"],
+        }[group];
+        screen.text(title, name);
+        screen.text(text, info);
+        const on = element.parentElement.getBoundingClientRect();
+        const scale = screen.element.getBoundingClientRect().width / screen.element.offsetWidth;
+        element.style.left = `${Math.round((event.clientX - on.left) / scale)}px`;
+        element.style.top = `${Math.round((event.clientY - on.top) / scale) + 16}px`;
+        element.style.pointerEvents = "none";
+        screen.show(group, true);
     }
 
     renderDecorations(reply, view, kind) {
@@ -1252,100 +1272,99 @@ export class Social {
             ? (reply.titles?.shown || reply.profile?.title || "")
             : (reply.emblems?.shown || reply.profile?.emblem || "T20000");
         const list = filterDecorations(view, filter);
+        const main = view.items.find((item) => item.code === shown) ?? null;
+        // All of them are listed together with the slots that are still free.
+        const places = filter === "all" ? Math.max(list.length, view.slots) : list.length;
         if (!list.some((item) => item.code === this.profile[selectedKey])) {
-            this.profile[selectedKey] = list.some((item) => item.code === shown) ? shown
-                : list[0]?.code ?? null;
+            this.profile[selectedKey] = list.some((item) => item.code === shown) ? shown : null;
         }
         const selected = list.find((item) => item.code === this.profile[selectedKey]) ?? null;
         const grade = Number(reply.basic?.grade ?? reply.profile?.grade) || 0;
-        const tooltip = isTitle ? screen.items.group_called_panel : screen.items.group_emblem_tooltip;
-        const tooltipName = isTitle ? "called_tooltip_txt_name" : "text_tooltip_called";
-        const tooltipInfo = isTitle ? "called_tooltip_txt_info" : "text_tooltip_mission";
-        const showTooltip = (item) => {
-            const mission = decorationMission(reply.missions, item);
-            const words = tooltipForDecoration(item, mission);
-            screen.text(tooltipName, words[0]);
-            screen.text(tooltipInfo, words[1]);
-            screen.show(tooltip.name, true);
+        const tooltip = isTitle ? "group_called_panel" : "group_emblem_tooltip";
+        /** The mouse on a row, and a click that chooses it. */
+        const react = (row, item) => {
+            const list = isTitle ? "listitem_called" : "listitem_emblem", mission = decorationMission(reply.missions, item);
+            const mark = (on) => row.tile(list, on || item === selected ? 4 : 0);
+            mark(false);
+            row.element.onmouseenter = (event) => {
+                mark(true);
+                if (!isTitle) this.showTooltip(tooltip, event, cleanDecorationName(item.name) || item.code, mission?.hint);
+                else if (mission) this.showTooltip(tooltip, event, mission.text, mission.hint);
+            };
+            row.element.onmouseleave = () => {
+                mark(false);
+                screen.show(tooltip, false);
+            };
+            row.element.onclick = () => {
+                this.profile[selectedKey] = item.code;
+                this.renderProfile();
+            };
         };
-        const hideTooltip = () => screen.show(tooltip.name, false);
         container.content.replaceChildren();
         container.rows = [];
         if (isTitle) {
             const visible = 7, rowHeight = 32;
             const bar = screen.items.scroll_called.bar;
-            setBarRange(bar, Math.max(list.length - visible, 0), () => this.renderProfile());
+            setBarRange(bar, Math.max(places - visible, 0), () => this.renderProfile());
             const first = Math.floor(bar.value);
-            for (let index = 0; index < Math.min(visible, list.length - first); index++) {
+            for (let index = 0; index < Math.min(visible, places - first); index++) {
                 const item = list[first + index];
                 const template = screen.items.listitem_called;
                 const row = new Screen(this.pack, [template], ...template.at);
                 row.element.style.left = "0px";
                 row.element.style.top = `${index * rowHeight}px`;
                 row.element.classList.add("social-row");
+                container.content.append(row.element);
+                row.show("image_called_empty", !item);
+                row.show("image_called_select_check", !!item && item === selected);
+                if (!item) {
+                    for (const name of ["text_listitem_called", "text_listitem_mission"]) row.text(name, "");
+                    drawStars(row, "image_listitem_difficulty", 0);
+                    continue;
+                }
                 row.text("text_listitem_called", cleanDecorationName(item.name) || item.code);
                 const mission = decorationMission(reply.missions, item);
                 row.text("text_listitem_mission", mission?.text ?? "");
                 drawStars(row, "image_listitem_difficulty", Number(mission?.stars) || 0);
-                row.show("image_called_empty", false);
-                row.show("image_called_select_check", item.code === this.profile[selectedKey]);
-                row.element.onmouseenter = () => showTooltip(item);
-                row.element.onmouseleave = hideTooltip;
-                row.element.onclick = () => {
-                    this.profile[selectedKey] = item.code;
-                    hideTooltip();
-                    this.renderProfile();
-                };
-                container.content.append(row.element);
+                react(row, item);
                 container.rows.push({ row, item });
             }
             screen.text("text_called_main",
-                selected ? (cleanDecorationName(selected.name) || selected.code) : "[대표호칭없음]");
-            const mission = decorationMission(reply.missions, selected);
-            drawStars(screen, "image_called_difficulty", Number(mission?.stars) || 0);
-            const words = selected ? tooltipForDecoration(selected, mission) : ["", ""];
-            screen.text("called_tooltip_txt_name", words[0]);
-            screen.text("called_tooltip_txt_info", words[1]);
+                main ? (cleanDecorationName(main.name) || main.code) : "[대표호칭없음]");
+            drawStars(screen, "image_called_difficulty", Number(decorationMission(reply.missions, main)?.stars) || 0);
             screen.enable("button_called_register", !!selected && selected.code !== shown);
             screen.enable("button_called_remove", !!selected);
         } else {
             const visibleRows = 2, columns = 4, width = 118, height = 110;
-            const rowsOfGrid = Math.ceil(list.length / columns);
+            const rowsOfGrid = Math.ceil(places / columns);
             const bar = screen.items.scroll_emblemlist.bar;
             setBarRange(bar, Math.max(rowsOfGrid - visibleRows, 0), () => this.renderProfile());
             const first = Math.floor(bar.value) * columns;
-            for (let index = 0; index < Math.min(columns * visibleRows, list.length - first); index++) {
+            for (let index = 0; index < Math.min(columns * visibleRows, places - first); index++) {
                 const item = list[first + index];
                 const template = screen.items.listitem_emblem;
                 const row = new Screen(this.pack, [template], ...template.at);
                 row.element.style.left = `${(index % columns) * width}px`;
                 row.element.style.top = `${Math.floor(index / columns) * height}px`;
                 row.element.classList.add("social-row");
-                row.show("image_empty", false);
-                row.text("text_emblem", cleanDecorationName(item.name) || item.code);
-                row.show("image_select_check", item.code === this.profile[selectedKey]);
-                this.drawEmblem(row.get("group_memberinfo_emblem"), item.code, grade, "s");
-                row.element.onmouseenter = () => showTooltip(item);
-                row.element.onmouseleave = hideTooltip;
-                row.element.onclick = () => {
-                    this.profile[selectedKey] = item.code;
-                    hideTooltip();
-                    this.renderProfile();
-                };
                 container.content.append(row.element);
+                row.show("image_empty", !item);
+                row.show("image_select_check", !!item && item === selected);
+                if (!item) {
+                    row.text("text_emblem", "");
+                    continue;
+                }
+                row.text("text_emblem", cleanDecorationName(item.name) || item.code);
+                this.drawEmblem(row.get("group_memberinfo_emblem"), item.code, grade, "l");
+                react(row, item);
                 container.rows.push({ row, item });
             }
             screen.text("text_emblemtitle",
-                selected ? (cleanDecorationName(selected.name) || selected.code) : "");
-            screen.text("text_emblemtype",
-                selected ? (selected.code === "T20000" ? "게임등급" : "엠블럼") : "");
-            const mission = decorationMission(reply.missions, selected);
-            drawStars(screen, "image_difficultystart", Number(mission?.stars) || 0);
-            if (selected) this.drawEmblem(screen.get("group_mainemblem"), selected.code, grade, "s");
+                main ? (cleanDecorationName(main.name) || main.code) : "");
+            screen.text("text_emblemtype", main ? (main.code === "T20000" ? "게임등급" : "엠블럼") : "");
+            drawStars(screen, "image_difficultystart", Number(decorationMission(reply.missions, main)?.stars) || 0);
+            if (main) this.drawEmblem(screen.get("group_mainemblem"), main.code, grade, "s");
             else screen.get("group_mainemblem").replaceChildren();
-            const words = selected ? tooltipForDecoration(selected, mission) : ["", ""];
-            screen.text("text_tooltip_called", words[0]);
-            screen.text("text_tooltip_mission", words[1]);
             screen.enable("button_register", !!selected && selected.code !== shown);
             screen.enable("button_remove", !!selected && selected.code !== "T20000");
         }
@@ -1391,12 +1410,14 @@ export class Social {
         const representative = selected === decorated;
         const prompt = isTitle
             ? representative
-                ? "대표로 등록된 호칭입니다.       삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
-                : "선택하신 호칭을 삭제합니다.     삭제 후에는 복구할 수 없습니다. 삭제하시겠습니까?"
+                ? "대표로 등록된 호칭입니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
+                : "선택하신 호칭을 삭제합니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
             : representative
-                ? "대표로 등록된 엠블럼입니다.   삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?"
-                : "선택하신 엠블럼을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?";
-        this.screen.text(isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg", prompt);
+                ? "대표로 등록된 엠블럼입니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?"
+                : "선택하신 엠블럼을 삭제합니다.\n삭제 후에는 복구할 수 없습니다.\n삭제하시겠습니까?";
+        const message = isTitle ? "text_called_msgpopup_msg" : "text_msgpopup_msg";
+        this.screen.text(message, prompt);
+        this.screen.get(message).style.lineHeight = "17px";
         popup.hidden = false;
         popup.style.zIndex = ++this.depth;
         relabel(popup);
@@ -1444,12 +1465,11 @@ export class Social {
         this.sendInviteTo(member);
     }
 
-    async banishFromProfile() {
+    banishFromProfile() {
         const member = this.profile?.member, room = this.lobby.room;
         if (!member || !room?.isHost) return;
-        if (!await this.ask(`${member}님을 추방하시겠습니까?`, true)) return;
-        room.channel.send("Room_ReqBanishMemberToS", { member });
         this.closeProfile();
+        room.vote.start(member);
     }
 
     closeProfile() {
@@ -1923,7 +1943,7 @@ export class Social {
         for (const name of ["ch_Minichannel_But", "ch_MiniChannel1_CtrlText", "ch_MiniChannel1_CtrlNum",
                             "ch_MiniChannel_Progressivebar", ...INVITE_BANNERS]) screen.show(name, false);
         const bar = screen.items.ch_MiniChannel_stadium_scrollbar.bar;
-        setBarRange(bar, 0, () => { this.arenaScroll = Math.floor(bar.value); this.drawStadiumRows(); });
+        bar.changed = () => { this.arenaScroll = Math.floor(bar.value); this.drawStadiumRows(); };
         bar.wheel(back);
         const channelBar = screen.items.ch_MiniChannel_Ctrlscrollbar.bar;
         channelBar.changed = () => { this.channelScroll = Math.floor(channelBar.value); this.drawChannelRows(); };
@@ -2190,13 +2210,13 @@ function setBarRange(bar, most, handler) {
     bar.changed = () => {};
     bar.range(most);
     bar.changed = handler;
+    for (const button of bar.element.querySelectorAll("button")) button.disabled = most <= 0;
 }
 
-/** Three stars, lit for the difficulty in orange and grey for the rest. */
+/** As many stars as the mission is difficult. */
 function drawStars(screen, prefix, stars) {
     for (const at of [1, 2, 3]) {
-        screen.show(`${prefix}${at}`, true);
-        screen.tile(`${prefix}${at}`, at <= stars ? 0 : 1);
+        screen.show(`${prefix}${at}`, at <= stars);
     }
 }
 
@@ -2223,20 +2243,6 @@ function makeList(screen, groupName, [left, top], [width, height]) {
     });
     group.element.append(content);
     return { content, rows: [] };
-}
-
-function resolveDecorationName(reply, kind, code) {
-    if (!code) return "";
-    const items = kind === "title" ? reply.titles?.items : reply.emblems?.items;
-    const found = items?.find?.((item) => item?.code === code)?.name;
-    return found || code;
-}
-
-function tooltipForDecoration(item, mission) {
-    return [
-        cleanDecorationName(item?.name) || item?.code || "",
-        mission?.text || (item?.kind === "mission" ? "미션을 달성하면 얻을 수 있습니다." : ""),
-    ];
 }
 
 // Ask the lobby's message box with the social window in front of it.

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-    newSession, sessionBaseline, ensureSessionBaseline, exitLevelView, exitSessionView,
-} from "../src/exit-logic.ts";
+
+globalThis.localStorage = { getItem() { return null; }, setItem() {} };
+globalThis.document = { createElement: () => ({ getContext() {} }) };
+const {
+    newSession, sessionBaseline, ensureSessionBaseline, exitLevelView, exitSessionView, roomRecordLine,
+} = await import("../src/exit-logic.ts");
 
 const own = {
     member: "alice", rating: 800, grade: 0, plays: 12, wins: 9, losses: 3,
@@ -65,4 +68,11 @@ test("the exit gauge uses the same 169 px grade scale as the lobby record", () =
     assert.equal(fourth.medal, 4);
     const top = exitLevelView({ grade: 25, rating: 90000 });
     assert.deepEqual(top, { last: true, medal: 25, next: "", remaining: 0, gauge: 169 });
+});
+
+test("the line about the games played in the room names what they changed (0x60a06080)", () => {
+    const before = { ...own }, after = { ...own, rating: 830, wins: 11, losses: 4, plays: 15 };
+    const line = roomRecordLine("%d played, %d won, %d drawn, %d lost, %s", before, after);
+    assert.equal(line, "3 played, 2 won, 0 drawn, 1 lost, +30");
+    assert.equal(roomRecordLine("%d", before, own), "");
 });

@@ -101,3 +101,6 @@ export function layOut(name, words, width) {
 }
 
 const SIZE_OF = { big: 16, strong: 12, plain: 12, small: 10 };
+
+/** Fills in the %d and %s of one of the client's texts. */
+export const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());

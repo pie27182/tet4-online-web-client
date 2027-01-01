@@ -2,6 +2,7 @@
 // the counts since entering the channel, and the grade gauge the same as the lobby's own record.
 
 import { GRADES } from "./grades.ts";
+import { format } from "./language.ts";
 import { formatNumber } from "./shop-logic.ts";
 
 const number = (value) => Number(value) || 0;
@@ -14,6 +15,13 @@ export function sessionBaseline(own: any = {}) {
         wins: number(own?.wins),
         losses: number(own?.losses),
     };
+}
+
+/** What the lobby's chat says of the games played in a room (HGF5V's OnUserExitGameRoom, 0x60a06080). */
+export function roomRecordLine(text, before, own: any = {}) {
+    const now = sessionBaseline(own), since = (key) => now[key] - before[key];
+    const [plays, wins, losses, rating] = ["plays", "wins", "losses", "rating"].map(since);
+    return plays ? format(text, plays, wins, plays - wins - losses, losses, `${rating < 0 ? "" : "+"}${rating}`) : "";
 }
 
 /** The session's counters and the snapshot they started from. */

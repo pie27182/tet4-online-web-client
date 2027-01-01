@@ -32,7 +32,7 @@ const { Room } = await import("../src/room.ts");
 const { Single } = await import("../src/single.ts");
 const { Field, NOTHING, TON10 } = await import("../src/rules.ts");
 const { tenTons, setFieldParts } = await import("../src/items.ts");
-const { snapshot } = await import("../src/watch.ts");
+const { snapshot, Watch } = await import("../src/watch.ts");
 
 const own = (object, values) => {
     for (const [key, value] of Object.entries(values)) {
@@ -317,7 +317,7 @@ test("BasicData reads destination from _5 and combo from the last byte (0x431350
         setTeam(seat, team) { this.teamSet = [seat, team]; },
         itemLimit: () => 6,
         updateItemVisuals() {},
-        rank() {},
+        rank() {}, drawButtons() {},
     });
     const visible = new Uint8Array(200), hidden = new Uint8Array(200);
     visible[10] = 7;
@@ -591,7 +591,8 @@ test("team Race GageInfo reconciles only the reporter and local Me (0x58be1e)", 
 });
 
 test("starting practice hides the loser's rank tile and stopping restores it", () => {
-    const shown = [];
+    const shown = [], signs = {};
+    const screen = { items: {}, show(name, visible) { signs[name] = visible; } };
     const field = new Field();
     const me = {
         seat: 0, state: 2, rank: 2, items: [], turns: 0, team: 0, field,
@@ -603,19 +604,22 @@ test("starting practice hides the loser's rank tile and stopping restores it", (
         modeLetter: "N", bombClock: 0,
         pickMap() { return "map"; }, cellsOf() { return new Uint8Array(200); },
         resetMemberItems() {}, begin() { this.began = true; }, drawButtons() {},
-        hideResult() {}, say() {},
+        hideResult() {}, say() {}, screen,
     });
     Room.prototype.practise.call(room);
     assert.equal(room.practising, true);
+    assert.deepEqual(signs, { game_mode: false, selfexe_ani: true, _overlay: false });  // 0x41db10
     assert.deepEqual(shown, [false]);                 // 0x41ffd0(0) hides rank_main
 
     const endRoom = own(Object.create(Room.prototype), {
+        screen,
         play: { tally: { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 } },
         modeLetter: "N", practising: true, inGame: true, frozen: false, time: 1000, me,
-        stopPlay() {}, report() {}, say() {}, clear() {}, wait() {},
+        stopPlay() {}, report() {}, say() {}, clear() {}, wait() {}, screen,
     });
     Room.prototype.finish.call(endRoom);
     assert.equal(endRoom.practising, false);
+    assert.equal(signs.game_mode, true);
     assert.deepEqual(shown, [false, true]);           // 0x4e0f40 shows it again
 
     // Without an in-game death/rank, stopping practice leaves the rank hidden.
@@ -624,8 +628,39 @@ test("starting practice hides the loser's rank tile and stopping restores it", (
     const waiting = own(Object.create(Room.prototype), {
         play: { tally: { lines: 0, sent: 0, tetrises: 0, spins: 0, combo: 0 } },
         modeLetter: "N", practising: true, inGame: true, frozen: false, time: 1, me,
-        stopPlay() {}, report() {}, say() {}, clear() {}, wait() {},
+        screen, stopPlay() {}, report() {}, say() {}, clear() {}, wait() {},
     });
     Room.prototype.finish.call(waiting);
     assert.deepEqual(shown, []);
+});
+
+test("under the field: what the first item does, the item keys, or nothing (0x41d320)", () => {
+    const shown = {}, tiles = {}, key = { element: { hidden: false } };
+    const me = { state: 1, items: [4], landedOnce: false, _itemUI: {} };
+    const room = own(Object.create(Room.prototype), {
+        me, members: [me], boards: [], rules: "YNNNNNN", modeLetter: "Y", inGame: true, practising: false,
+        itemUI: [{ at: 0, key, overlay: {}, icons: {}, gauges: {}, slots: [], fieldAnims: {} }],
+        screen: { items: { my_item_decr: {} }, show(name, on) { shown[name] = on; },
+                  tile(name, tile) { tiles[name] = tile; } },
+    });
+    me.board = {}; room.boards = [me.board];
+    Room.prototype.updateItemVisuals.call(room, me);
+    assert.deepEqual([shown.my_item_decr, tiles.my_item_decr, key.element.hidden], [true, 4, false]);
+    me.items = []; me.landedOnce = true;
+    Room.prototype.updateItemVisuals.call(room, me);
+    assert.deepEqual([shown.my_item_decr, tiles.my_item_decr, key.element.hidden], [true, 23, true]);
+    me.state = 0;
+    Room.prototype.updateItemVisuals.call(room, me);
+    assert.equal(shown.my_item_decr, false);
+});
+
+test("who came during the game waits, and the space bar is for practice (0x576c40)", () => {
+    const shown = {}, members = [{ state: 1 }, { state: 0 }, { state: 0 }];
+    const room = { members, seat: 1, inGame: true, screen: { show(name, on) { shown[name] = on; } } };
+    const watch = Object.assign(Object.create(Watch.prototype), { room, own: false, waiting: 2, watching: 0 });
+    watch.draw();
+    assert.deepEqual([shown.standby, shown.standby1, shown.waiting_self], [false, true, true]);
+    room.inGame = false;
+    watch.draw();
+    assert.equal(shown.standby1, false);
 });

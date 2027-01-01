@@ -7,9 +7,9 @@ import {
     boardGroups, listPage, pageCount, pageSlice, findGroup, missionProducts, buyInfoLayout,
     parseDateMs, formatDate, formatDateTime, formatRemaining, parseMarkup, descriptionText, inventoryNow,
     itemStatus, activeItems, exceptionGifts, hammerCount, ownsItem, nicknameChangeAvailable,
-    inventoryPoints, giftView, giftsView, giftUseFields, membershipState, membershipView,
+    inventoryPoints, giftView, giftsView, giftUseFields, giftQuestion, membershipState, membershipView,
     paymentPage, clampQuantity, refundTotal, purchaseSummary, isExceptionProduct, buyRequestFields,
-    localRefusal, receiverCheck, buyResultView, cubeView, prizeName,
+    localRefusal, buyResultView, cubeView, prizeName,
     decorationItems, canWearDecoration, wearFields, canDeleteDecoration, deleteMessageName,
     missionRows, missionCounts, missionPage, decorationsPage, ownSummary, itemName,
     cleanDecorationName, formatNumber,
@@ -143,13 +143,13 @@ test("tabs follow the ProductGroupData order of ShopDataList.xml, unknown groups
 
 test("buy window hides the coupon panel and centers a solo buy button", () => {
     assert.deepEqual(buyInfoLayout({ gift: false, coupons: [] }), {
-        showCoupon: false, offsetY: 51, showSend: false, buyX: 130,
+        showCoupon: false, offsetY: 51, showSend: false, buyX: 129,
     });
     assert.deepEqual(buyInfoLayout({ gift: true }), {
         showCoupon: false, offsetY: 51, showSend: true, buyX: 88,
     });
     assert.deepEqual(buyInfoLayout({ gift: false, coupons: ["coupon1"] }), {
-        showCoupon: true, offsetY: 0, showSend: false, buyX: 130,
+        showCoupon: true, offsetY: 0, showSend: false, buyX: 129,
     });
 });
 
@@ -355,19 +355,11 @@ test("refusals checked by the client before it asks the server", () => {
     assert.match(localRefusal(fakeGod, { grade: 22, points: 999, inventory: empty }), /신 등급 이하/);
     assert.match(localRefusal(ticketForTest(), { points: 100 }), /TP/);
     assert.equal(localRefusal(ticketForTest(), { points: 1000 }), "");
-    assert.match(localRefusal(ticketForTest(), { points: 1000, gift: true, receiver: "bob" }), /선물/);
-    const giftable = { ...ticketForTest(), gift: true };
-    assert.match(localRefusal(giftable, { points: 1000, gift: true, receiver: "" }), /닉네임/);
-    assert.equal(localRefusal(giftable, { points: 1000, gift: true, receiver: "bob", selfName: "me" }), "");
-    assert.match(localRefusal({ ...time, gift: true }, { grade: 0, points: 999,
-        gift: true, receiver: "bob", selfName: "me" }), /선물이 불가능/);
     const metaSex = { ...metaTyped, groups: { ...metaTyped.groups,
         PD0TT20017: { type: "EMBLEM", sex: "M" } } };
     assert.equal(localRefusal(emblem, { points: 999, metadata: metaSex, missionDone: new Set([1]),
         gender: "M", inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }],
             slots: 1 }, titles: { items: [] } } }), "");
-    assert.equal(receiverCheck({ result: 0 }).ok, true);
-    assert.equal(receiverCheck({ result: 1 }).ok, false);
 });
 
 function ticketForTest() {
@@ -466,4 +458,12 @@ test("the player's summary and the payout pages have their places", () => {
     assert.equal(summary.emblems.shown, "T20000");
     assert.equal(PAYMENT_ROWS, 4);
     assert.equal(HAMMER_GROUP, "PF0TT10015");
+});
+
+test("a question comes before a gift is used, and a refusal in its place (0x5236e0)", () => {
+    const gift = { name: "Hold", period: "1일" };
+    assert.match(giftQuestion(gift), /Hold.*사용하시겠습니까/);
+    assert.match(giftQuestion(gift, { used: true }), /이미 사용 중/);
+    const rating = { ...gift, code: "PF0HT10021", message: "ExceptionItem" };
+    assert.match(giftQuestion(rating, { refused: true }), /불가능/);
 });

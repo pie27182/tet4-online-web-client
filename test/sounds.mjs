@@ -339,6 +339,7 @@ test("the multiplayer result board stops music instead of starting waiting music
     playMusic("te_bg_daegi");
     observeMusic((name) => calls.push(name));
     try { Room.prototype.end.call(room, []); } finally {
+        clearTimeout(room.resultTimer);
         observeMusic(null);
         playMusic(null);
     }
@@ -454,7 +455,7 @@ test("StartBT plays when the host's start button becomes ready (0x4c06a2)", () =
         mapsOpen: false, leaving: false,
         watch: { pending: false, own: false, draw() {}, watches: () => false },
         screen: {
-            items: {}, show() {}, enable() {}, get: () => ({ hidden: true }),
+            items: {}, show() {}, enable() {}, tile() {}, get: () => ({ hidden: true }),
         },
     });
     let seen = capture(() => Room.prototype.drawButtons.call(room));

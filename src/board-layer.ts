@@ -105,7 +105,7 @@ class WebGLBoardLayer implements BoardLayer {
         Object.assign(this.canvas.style, { width: `${width}px`, height: `${height}px` });
         const gl = this.canvas.getContext("webgl2", {
             alpha: true, antialias: false, premultipliedAlpha: true,
-            preserveDrawingBuffer: false, powerPreference: "high-performance",
+            preserveDrawingBuffer: true, powerPreference: "high-performance",
         });
         if (!gl) throw new Error("WebGL2 unavailable");
         this.gl = gl;

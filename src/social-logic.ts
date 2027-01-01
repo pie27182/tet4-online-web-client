@@ -400,7 +400,7 @@ export function profileView(reply, { points = null } = {}) {
         title: titleText(profile, reply?.titles),
         ageSex: `(${Number(basic.age) || 0}세/${
             basic.gender === "F" ? "여" : basic.gender === "M" ? "남" : "--"})`,
-        tp: points === null || points === undefined ? "" : `${Number(points).toLocaleString("en")}`,
+        tp: points === null || points === undefined ? "" : `${Number(points).toLocaleString("en")} TP`,
         grade: Number(basic.grade) || 0,
         gradeName: basic.grade_name ?? GRADES[Number(basic.grade) || 0]?.[0] ?? "",
         bestGrade: Number(profile.best_grade ?? basic.best_grade) || 0,
@@ -416,7 +416,7 @@ export function profileView(reply, { points = null } = {}) {
         rankings,
         schoolName: school.name || "등록학교가 없습니다",
         schoolRanking: school.rank > 0 ? `${school.rank}위` : "--위",
-        guild: basic.guild || "가입한 길드가 없습니다.",
+        guild: basic.guild || "길드가입하기",
         guildName: basic.guild || "",
         emblem: profile.emblem || reply?.emblems?.shown || "T20000",
         titles: reply?.titles ?? { items: [], shown: profile.title ?? "", slots: 0 },
@@ -455,6 +455,10 @@ export function missionView(reply, filter = "all") {
 }
 
 /** Emblems or titles of a profile: their items, filters and counts. */
+// 0x485640 and 0x4ed9d0 know these emblems by their codes.
+const GRADE_EMBLEMS = new Set(["T20000", "T20001"]);
+const MISSION_EMBLEMS = new Set(["T20042", "T20043", "T20044", "T20045"]);
+
 export function decorationView(reply, kind) {
     const key = kind === "title" ? "titles" : "emblems";
     const source = reply?.[key] ?? { items: [], shown: "", slots: 0 };
@@ -467,10 +471,11 @@ export function decorationView(reply, kind) {
         seen.add(code);
         const mission = Number(item.mission) === NO_MISSION || item.mission === undefined
             ? -1 : Number(item.mission);
-        items.push({ code, name: item.name ?? "", mission, kind: mission >= 0 ? "mission" : "deco" });
+        items.push({ code, name: item.name ?? "", mission, kind: GRADE_EMBLEMS.has(code) ? "grade"
+            : mission >= 0 || MISSION_EMBLEMS.has(code) ? "mission" : "deco" });
     }
     if (kind === "emblem" && !seen.has("T20000")) {
-        items.unshift({ code: "T20000", name: "등급 엠블럼", mission: -1, kind: "deco" });
+        items.unshift({ code: "T20000", name: "등급 엠블럼", mission: -1, kind: "grade" });
     }
     const shown = source.shown || (kind === "emblem"
         ? (reply?.profile?.emblem || "T20000") : (reply?.profile?.title || ""));

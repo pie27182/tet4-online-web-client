@@ -1,6 +1,7 @@
 import { t } from "./language.ts";
+import { options } from "./options.ts";
 
-// The tips beside the field. The original has them as pictures; here they are text.
+// The tips beside the field. In Korean they are the original's picture; the text is for English.
 // *blue*, _pink_, ^white and larger^.
 
 const TIPS = [
@@ -16,7 +17,6 @@ const TIPS = [
     "*아이템*은 ~ 키를 누를때마다\n_공격형_과 *수비형*에 따라\n자동으로 적절하게 사용됩니다.",
     "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
 ];
-// The second part of the original's tip picture (tip_text.hsv): its pages for Single Mode.
 const SINGLE_TIPS = [
     "*테트리미노*는\n시계방향 (↑키), 또는\n반시계 방향 (ctrl키) 으로\n회전할 수 있습니다.",
     "*홀드키*(Shift키) 를 눌러\n테트리미노를 저장했다가\n필요한 순간에 사용할 수 있습니다.",
@@ -30,45 +30,67 @@ const SINGLE_TIPS = [
     "*테트리스 또는 T-스핀*을\n연속으로 하면 50%의\n추가 점수를 획득할 수 있습니다.",
     "옵션에서 테트리미노의\n*회전방향*을\n설정할 수 있습니다.",
 ];
-// The third part of tip_text.hsv: pages shown in Painting (쉐도우모드용팁).
 const PAINTING_TIPS = [
     "회색으로 가려진 맵을 *완벽하게*\n보다 *빨리* 채우는 사람이\n승리합니다.",
     "원하지 않는 테트리미노가\n나왔을 경우 *Shift키*를 눌러\n스킵 할 수 있습니다.",
     "페인팅 모드의 게임 한판당\n제한 시간은 *3분* 입니다.",
     "지금의 달성률을 유지하고,\n게임 결과를 기다리려면\n*그만하기* 버튼(또는 F1)을 누르세요.",
 ];
-const NEXT = 3300, AFTER_CLICK = 5000;      // milliseconds, from the client (0x40e5f0)
+/** The pages of each part of tip_text.hsv: for a room, for Single Mode and for Painting. */
+const PARTS = [TIPS, SINGLE_TIPS, PAINTING_TIPS];
+export const ROOM = 0, SINGLE = 1, PAINTING = 2;
+const PAGE = 3000, AFTER_CLICK = 5000;      // milliseconds
 const MARKS = { "*": "blue", "_": "pink", "^": "large" };
 
 export class Tips {
     [key: string]: any;
-    /** `alone`: the pages of Single Mode (tip_text.hsv, part 1); `"painting"`: part 3. */
-    constructor(screen, alone) {
+    constructor(screen, part) {
         this.screen = screen;
-        this.tips = alone === "painting" ? PAINTING_TIPS : alone ? SINGLE_TIPS : TIPS;
-        this.element = screen.get("hsv_tip");
-        this.element.classList.add("tips");
-        this.element.hidden = false;
-        screen.click("tip_arrow_left", () => this.show(this.shown - 1, AFTER_CLICK));
-        screen.click("tip_arrow_right", () => this.show(this.shown + 1, AFTER_CLICK));
-        this.show(Math.floor(Math.random() * this.tips.length));
+        this.part = part;
+        this.tips = PARTS[part];
+        const { element, animation } = screen.items.hsv_tip;
+        this.picture = animation;
+        element.hidden = false;
+        element.append(this.text = document.createElement("div"));
+        this.text.className = "tips";
+        screen.click("tip_arrow_left", () => this.turn(-1));
+        screen.click("tip_arrow_right", () => this.turn(1));
+        this.show(0);
     }
 
-    show(number, time = NEXT) {
+    /** The arrows count 3300 ms for a page (0x40e5f0), so that the eleventh becomes the first. */
+    turn(by) {
+        const { length } = this.tips;
+        this.show(Math.floor((this.shown + by + length) % length * 3300 / PAGE), AFTER_CLICK);
+    }
+
+    show(number, time = PAGE) {
         const { length } = this.tips;
         this.shown = (number + length) % length;
-        this.element.replaceChildren(...t(this.tips[this.shown]).split(/([*_^][^*_^]+[*_^])/).map((text) => {
-            const span = document.createElement("span");
-            span.className = MARKS[text[0]] ?? "";
-            span.textContent = MARKS[text[0]] ? text.slice(1, -1) : text;
-            return span;
-        }));
+        if (this.picture && !options.english) this.drawPicture();
+        else this.write();
         this.screen.text("tippage", `${this.shown + 1}/${length}`);
         this.stop();
         this.timer = setTimeout(() => {
             if (getSelection().isCollapsed) this.show(this.shown + 1);
             else this.show(this.shown);     // someone is copying it
         }, time);
+    }
+
+    drawPicture() {
+        this.text.replaceChildren();
+        this.picture.frame(this.part, this.shown);
+        if (this.picture.canvas) this.picture.canvas.hidden = false;
+    }
+
+    write() {
+        if (this.picture?.canvas) this.picture.canvas.hidden = true;
+        this.text.replaceChildren(...t(this.tips[this.shown]).split(/([*_^][^*_^]+[*_^])/).map((text) => {
+            const span = document.createElement("span");
+            span.className = MARKS[text[0]] ?? "";
+            span.textContent = MARKS[text[0]] ? text.slice(1, -1) : text;
+            return span;
+        }));
     }
 
     stop() {

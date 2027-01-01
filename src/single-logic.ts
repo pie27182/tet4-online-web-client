@@ -181,7 +181,7 @@ export function modeHud(mode) {
         playtime: mode !== ULTRA,       // group_playtime / my_number_time
         remaining: mode === FORTY,      // group_line
         countdown: mode === ULTRA,      // group_time_normal / group_time_critical
-        scoretime: mode,              // Marathon 0, 40 lines 1, Ultra 2 (0x4631e0/240/2a0)
+        scoretime: Number(mode === FORTY),      // the word over the number: SCORE or TIME
         gamespeed: mode === FORTY,
     };
 }

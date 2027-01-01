@@ -5,9 +5,10 @@ import { Animation } from "./animation.ts";
 import { todayTpView } from "./day-logic.ts";
 import { canvasOf, drawBlock } from "./blocks.ts";
 import { Board, GREY } from "./board.ts";
+import { capture } from "./capture.ts";
 import { Keys } from "./keys.ts";
 import { openKeys } from "./keys-window.ts";
-import { write } from "./language.ts";
+import { format, write } from "./language.ts";
 import { MapList, RANDOM_NAMES, randomPlaces } from "./maps.ts";
 import {
     SHADOW_DELAY, SHADOW_PRACTICE_LIMIT, SHADOW_TIME_LIMIT, SurvivalPatterns, SurvivalTimer,
@@ -29,21 +30,30 @@ import {
     bonusView, levelGaugeView, levelupRewardView, resultColumnGroups, resultColumns,
 } from "./result-logic.ts";
 import { COLUMNS, HAPPY_CELL, HAPPY_FACE, HIDDEN as HIDDEN_ROWS, ROWS, Field, NOTHING, Piece, TON10, cellsOf, holdLimit, levelOf, sent, sentByCombo } from "./rules.ts";
+import { Report } from "./report.ts";
 import { Screen } from "./screen.ts";
 import { play as sound, playMusic, setVolumes, warn } from "./sound.ts";
-import { Tips } from "./tips.ts";
+import { sidesPlaying, teamForNewcomer, teamsCanPlay } from "./teams.ts";
+import { PAINTING, ROOM, Tips } from "./tips.ts";
 import { TouchControls, touchCapable } from "./touch.ts";
+import { Vote } from "./vote.ts";
 import { Watch, snapshot } from "./watch.ts";
 import { seenCells } from "./watched.ts";
 
 const ticks = new Worker(new URL("./ticks.ts", import.meta.url), { type: "module" });       // one for all games: none has to wait for it
 const SEATS = [0, 1, 2, 3, 4, 5];
 const [NO_LIMIT, HOLD_LIMITS] = [0, [0, 5, 6, 7]];          // tiles of the number of holds
+const MAP_TITLES = {
+    Y: "map_wnd_title_item", N: "map_wnd_title_noitem", R: "map_wnd_title_race",
+    S: "map_wnd_title_survival", H: "map_wnd_title_shadow",
+};
 const RANDOM_MAPS = [[], [0, 1, 2, 3], [1, 3], [2, 3]];     // the kinds in a random choice
 const TEAMS = [0, 1, 2, 3];                 // none, A, B and C
 const [WAITING, PLAYING, OUT] = [0, 1, 2];
 const COUNTDOWN = 3255;                     // milliseconds from the start until pieces fall
-const RESULT_TIME = 5000;                   // Gamer +0x8f0 after a game with reports (0x5796c0)
+// Gamer +0x8f0 after a game with reports, and after one without (0x5796c0)
+const RESULT_TIME = 5000, NO_RESULT_TIME = 2000;
+const START_DELAY = 1500;                   // the start button after that (0x4c0330)
 // 0x41dd50: the four lower next boxes close one by one after the countdown starts.
 const NEXT_CLOSE = [
     [5299, "hsv_close3"], [5600, "hsv_close2"], [5900, "hsv_close1"], [6200, "hsv_close0"],
@@ -56,8 +66,10 @@ const NEXT_CLOSE_SPRITES = [
 const NEVER = 0xFFFFFFFF;
 
 // The numbers of the texts that the room says by itself
-const [ENTERED, LEFT, HOST, STARTED, ENDED, WRONG_TEAMS] = [5400, 5401, 5103, 5111, 5102, 5112];
+const [ENTERED, LEFT, HOST, STARTED, ENDED] = [5400, 5401, 5103, 5111, 5102];
 const RANK_OF = 5106;
+const [CAPTURED, CAPTURED_FONT] = [10082, 13];
+const [ABNORMAL_END, NOT_COUNTED, VOID_FONT] = [5708, 5716, 7];
 const [PRACTICE, PRACTICE_OVER, GHOST_ON, GHOST_OFF] = [5601, 5600, 5502, 5503];
 const [WILL_LEAVE, WILL_STAY] = [5703, 5225];
 const CLEARED = {                           // and those of cleared lines, with their sounds
@@ -89,6 +101,7 @@ export class Room {
     [key: string]: any;
     /** `seats`: how many players' fields the layout has. */
     constructor(pack, lobby, layout = pack.screens.room, seats = SEATS, roomOptions = "") {
+        this.achieved = [];                 // the missions achieved in this room
         this.lobby = lobby;
         this.modeLetter = roomOptions?.[0] ?? "N";
         this.screen = new Screen(pack, layout);
@@ -101,18 +114,22 @@ export class Room {
                 if (remode) board.items.random = remode;
             });
         }
-        if (this.modeLetter === "H") {
-            // tet4ui_shadow.xml hides the players' side and shows the mission; the client turns both.
-            this.screen.show("group_player", true);
-            for (const name of ["group_mission", "group_playtime_color", "my_number_time_ef"]) {
-                if (name in this.screen.items) this.screen.show(name, false);
-            }
+        // The layouts of the later modes hide some of the players' plates and show the mission
+        // and the coloured clock; the client turns all of them.
+        for (const name of ["group_player", ...seats.map((at) => at ? `group_player_sub${at}` : "group_player_main")]) {
+            this.screen.show(name, true);
         }
+        for (const name of ["group_mission", "group_playtime_color", "my_number_time_ef"]) {
+            if (name in this.screen.items) this.screen.show(name, false);
+        }
+        if (this.modeLetter === "R") this.screen.show("R_gaugeback", true);     // "my place now"
         this.plates = seats.map((at) => plate(
             this.screen, at ? `group_player_sub${at}` : "group_player_main"));
         this.keys = new Keys((action) => this.act(action), options);
         this.keys.onSoftDrop = () => this.softDropSound();
         this.watch = new Watch(this);
+        this.vote = new Vote(this);
+        this.complaint = new Report(lobby, "Room_ComplaintSvcKorToS");
         this.musicOverride = true;          // set by CTetGameWnd::DoExActive
         this.previews = this.makePreviews();
         this.todayNotiArmed = true;
@@ -167,8 +184,10 @@ export class Room {
         return true;
     }
 
+    /** Race and Survival have a picture of their rules in the place of the tips. */
     makeTips() {
-        return new Tips(this.screen, this.modeLetter === "H" ? "painting" : false);
+        if ("RS".includes(this.modeLetter)) return null;
+        return new Tips(this.screen, this.modeLetter === "H" ? PAINTING : ROOM);
     }
 
     close() {
@@ -177,7 +196,9 @@ export class Room {
         this.watch?.reset();
         this.tips?.stop();
         clearTimeout(this.resultTimer);
+        clearTimeout(this.startTimer);
         clearTimeout(this.checkTimer);
+        this.vote.close();
         clearTimeout(this.itemMoveTimer);
         for (const item of Object.values(this.screen.items) as any[]) item.animation?.stop();
         ticks.postMessage(false);
@@ -204,7 +225,10 @@ export class Room {
                 this.lobby.banished.add(this.number);
                 this.leave();
             },
+            Room_OrderTypeRequestBanishMemberTetris: (message) => this.vote.asked(message),
+            Room_OrderTypeResponseBanishMemberTetris: (message) => this.vote.answered(message),
             Chatting_ChatStringToC: ({ member: name, k41e: text }) => {
+                this.complaint.heard(name, text);
                 this.window("chat_textwnd").add(`${name} : ${text}`, Number(name === this.lobby.name));
             },
             Room_OrderTypeMapSetTetrisToC: ({ name, random }) => this.showMap(name, random),
@@ -218,9 +242,9 @@ export class Room {
             },
             Room_OrderTypeChangeTeamTetris: ({ seat, team }) => this.setTeam(seat, team),
             Room_OrderTypeLetsGameStartOkTetris: (game) => this.start(game),
-            Room_OrderTypeMissionCompleteTetrisToC: ({ text }: any = {}) => {
+            Room_OrderTypeMissionCompleteTetrisToC: ({ mission }: any = {}) => {
+                this.achieved.push(mission);
                 if (this.lobby.session) this.lobby.session.missions += 1;
-                if (text) this.window("system_textwnd").add(text, 1);
             },
             Room_OrderTypeStartNewGameTetrisToC: ({ items }) => {
                 const own = items.find(({ member: name }) => name === this.lobby.name);
@@ -260,7 +284,6 @@ export class Room {
                 if (!who || !this.isPlayingMember(who)) return;
                 tenTons(who.field, left | 0, top | 0);
                 who.board.draw(who.field);
-                this.markLanded(seat);
             },
             Room_OrderTypeCheckBombTetris: ({ seat }) => {
                 if (seat === this.seat) return;
@@ -274,13 +297,11 @@ export class Room {
                 field.put(piece);
                 board.draw(field);
                 board.showLanded(piece, 0);
-                this.markLanded(message.seat);
             }),
             Room_OrderTypePolyMinoPutPieceTetris: others(({ field, board }, message) => {
                 // 0x5800a0 -> 0x57f2b0 places only visible rows 0..19.
                 field.putVisible(pieceOf(message));
                 board.draw(field);
-                this.markLanded(message.seat);
             }),
             Room_OrderTypeCheckCollapseTetris: others((who, { _2: kind }) => {
                 const rows = who.field.fullRows();
@@ -392,8 +413,20 @@ export class Room {
                 }
             },
             Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
+            Room_OrderTypeRoomInfoTetris: ({ seat, _1: state }) => {
+                // The others play: one may practise, and the space bar does it (0x576c40).
+                if (seat !== this.seat || state !== 2 || this.me?.state !== WAITING || this.play) return;
+                this.screen.tile("_overlay", 0);
+                this.screen.show("_overlay", true);
+            },
             Room_ShutdownTimeToC: () => { this.lobby.shutdown = true; },
-            Room_OrderTypeAbnormalEndTetris: () => { if (this.inGame) this.void = true; },
+            Room_OrderTypeAbnormalEndTetris: () => {
+                if (this.inGame) this.void = true;
+                // Not in a game of everybody for themselves (0x577da0).
+                const teams = this.members.filter(Boolean).map(({ team }) => Number(team) || 0);
+                if (teams.length < 2 || teams.some(Boolean))
+                    this.tell(this.lobby.pack.texts[ABNORMAL_END], VOID_FONT);
+            },
             Room_OrderTypeLetsGameEndTetrisToC: ({ reports }) => this.end(reports),
         };
     }
@@ -434,6 +467,7 @@ export class Room {
             who.state = OUT;
             this.rank(who, rank);
         }
+        this.drawButtons();
     }
 
     // ---- The players in their seats. The own one has the large field, the others the small
@@ -459,6 +493,8 @@ export class Room {
                 // Tet4 sends the current map even to someone joining an active round (0x574050).
                 this.sendMap();
                 this.send("Room_OrderTypeRoomInfoTetris", { seat, _1: this.inGame ? 2 : 0 });
+                const team = this.idle && teamForNewcomer(this.members, this.me.team);
+                if (team) this.send("Room_OrderTypeTeamSetAutoTetris", { seat, team });
             }
         }
         this.say(ENTERED, member.member);
@@ -471,7 +507,9 @@ export class Room {
         const at = member.seat === this.seat ? 0 : member.seat + (member.seat < this.seat);
         member.board = this.boards[at];
         member.plate = this.plates[at];
-        member.board.draw(member.field);
+        // Only Painting says that the map is random before anything has been played or chosen.
+        if (this.modeLetter === "H" && !this.inGame) this.clear(member);
+        else member.board.draw(member.field);
     }
 
     remove(name, host) {
@@ -520,7 +558,7 @@ export class Room {
             plate.tile("teampad", team);
             plate.tile("number", seat);
             plate.text("grade", grade_name);
-            plate.text("rating", at ? `*${rating}` : `*${rating} ( ${member.change ?? 0} )`);
+            plate.text("rating", at ? `*${rating}` : `*${rating} ( ${signed(member.gained ?? 0)} )`);
             plate.text("title", this.lobby.titleOf(known));
             plate.text("name", name);
             for (const key of ["name", "title"]) {
@@ -544,6 +582,10 @@ export class Room {
         if (!this.members[seat]) return;
         this.members[seat].team = team;
         this.drawPlates();
+        if (this.idle) {        // 0x577fc0: the lobby shows a room in which everybody has a team
+            const teams = this.members.filter(Boolean).map((member) => member.team);
+            this.alterOption(2, teams.length > 1 && teams.every(Boolean) ? "1" : "0");
+        }
     }
 
     // ---- What is written and pressed
@@ -574,10 +616,13 @@ export class Room {
     }
 
     syncRoomOption() {
-        if (!this.isHost || this.modeLetter === "Z" || !this.rules) return;
-        const type = this.hostRoomType();
-        if (this.rules[5] === type) return;
-        const options = this.rules.slice(0, 5) + type + this.rules.slice(6);
+        this.alterOption(5, this.hostRoomType());
+    }
+
+    /** One letter of the room's options, which the lobby shows; only the host sends it. */
+    alterOption(at, letter) {
+        if (!this.isHost || this.modeLetter === "Z" || !this.rules || this.rules[at] === letter) return;
+        const options = this.rules.slice(0, at) + letter + this.rules.slice(at + 1);
         const entry = this.lobby.rooms?.get?.(this.number);
         if (entry) {
             entry.options = options;
@@ -638,6 +683,13 @@ export class Room {
         this.syncOptions();
     }
 
+    /** Turns to a tab without the sound of a click. */
+    openTab(name) {
+        this.suppressTabSound = true;
+        this.screen.get(name).click();
+        this.suppressTabSound = false;
+    }
+
     makeButtons() {
         const { screen } = this;
         if ("button_caption_option" in screen.items) {
@@ -651,7 +703,7 @@ export class Room {
         screen.show("tab_myrecord", false);
         this.makeOptions(TABS, (tab) => {
             if (tab === "tab_map") {
-                this.mapsOpen = this.isHost && !this.inGame && !this.practising;
+                this.mapsOpen = this.isHost && this.idle && !this.practising;
                 this.drawButtons();
             }
         });
@@ -664,8 +716,12 @@ export class Room {
             });
         }
         // The remaining title-bar buttons of 0x4b6ae0 also use button_click_01.
-        for (const name of ["button_caption_capture", "button_caption_accuse", "button_caption_fold"]) {
-            if (name in screen.items) screen.click(name, () => sound("button_click_01"));
+        for (const [name, action] of Object.entries({
+            button_caption_capture: () => this.capture(),
+            button_caption_accuse: () => this.complaint.open(this.channel),
+            button_caption_fold: () => {},
+        })) {
+            if (name in screen.items) screen.click(name, () => { sound("button_click_01"); action(); });
         }
         screen.click("button_exit", () => { sound("button_click_02"); this.leave(); });
         screen.click("button_invite", () => {
@@ -686,9 +742,7 @@ export class Room {
         screen.click("map_wnd_arrow_right", () => this.chooseMap(this.mapPlace + 1));
         screen.click("button_mapselect", () => {
             sound("button_click_02");
-            this.suppressTabSound = true;
-            screen.get("tab_map").click();
-            this.suppressTabSound = false;
+            this.openTab("tab_map");
         });
         screen.click("button_map_x", () => {
             this.mapsOpen = false;
@@ -716,6 +770,10 @@ export class Room {
         };
     }
 
+    async capture() {
+        this.tell(format(this.lobby.pack.texts[CAPTURED], await capture(this.lobby.account)), CAPTURED_FONT);
+    }
+
     syncOptions() {
         for (const [name, option] of Object.entries(BOXES)) this.screen.checked(name, options[option]);
         for (const [name, option] of Object.entries(SLIDERS)) this.screen.items[name].bar.move(options[option]);
@@ -732,24 +790,43 @@ export class Room {
         if ("ghost" in changes) this.say(options.ghost ? GHOST_ON : GHOST_OFF);
     }
 
-    drawButtons() {
+    /** Between games. The board with the results still belongs to the game (room +0x28). */
+    get idle() {
+        return !this.inGame && !this.resultTimer;
+    }
+
+    /** The host may start: enough players, and teams that can play each other (0x4c0330). */
+    get canStart() {
+        return this.isHost && this.idle && teamsCanPlay(this.players.map(({ team }) => team));
+    }
+
+    /** `later`: a game was played just now, and the start button takes a moment to come back. */
+    drawButtons(later = false) {
+        clearTimeout(this.startTimer);
+        if (this.resultTimer) return;       // the board with the results closes first (0x4c0330)
+        // 0x4fe8b0 ends the host's practice as soon as the game can start.
+        if (this.practising && this.canStart && !this.watch.pending) return this.finish();
         const { screen, me, practising, watch } = this;
-        const waiting = !practising && !this.inGame, host = waiting && this.isHost;
-        const ready = host && this.players.length >= 2, plays = me?.state === PLAYING;
-        // 0x4c0330: the practice button is shown only while exactly one gamer
-        // is in the room (and waiting, not already practising).
-        const alone = waiting && this.members.filter(Boolean).length === 1 && me?.state === WAITING;
+        const waiting = !practising && this.idle, host = waiting && this.isHost;
+        const ready = waiting && this.canStart && !later, plays = me?.state === PLAYING;
+        // 0x4c0330: one may practise alone in the room, or while others play on.
+        const alone = me?.state === WAITING && !practising && (this.inGame
+            ? sidesPlaying(this.playing) >= 2
+            : waiting && this.members.filter(Boolean).length === 1);
         const reserve = this.inGame && !practising && plays
             && (!!me.team || this.modeLetter === "H");
         // 0x4c0330 plays StartBT (0x51) when the local start button becomes ready.
         const startReady = waiting && ready && !watch.pending && !this.starting;
-        if (startReady && !this.startReady) sound("StartBT");
+        if (startReady && !this.startReady) {
+            sound("StartBT");
+            if (!this.hadLines) { this.hadLines = true; this.drawNumbers(); }
+        }
         this.startReady = startReady;
+        if (later) this.startTimer = setTimeout(() => this.drawButtons(), START_DELAY);
         watch.draw();
-        screen.enable("button_speed", !!me && !watch.pending && !plays && !this.starting);
         screen.show("button_start", ready);
         screen.enable("button_start", !this.starting && !watch.pending);
-        screen.show("button_practice", alone && !watch.own);
+        screen.show("button_practice", alone);          // a watcher sees it, but it does nothing
         screen.show("group_my_result", this.inGame && me?.state === OUT && !practising);
         screen.enable("my_result_button_practice", !watch.own);
         screen.show("button_practice_stop", practising);
@@ -766,7 +843,13 @@ export class Room {
             if (this.mapList) this.mapList.element.hidden = !host;
             if (host) this.mapList.select();
         }
-        for (const team of TEAMS) screen.enable(`button_team${team}`, waiting);
+        const teams = this.idle && !"SH".includes(this.modeLetter);       // 0x4b6410
+        for (const team of TEAMS) screen.enable(`button_team${team}`, teams);
+        // 0x40e5d0: no choice of maps during a game; the tips take the place of the list.
+        // Who came during the game can look at the map.
+        const choosing = waiting || this.inGame && !practising && me?.state === WAITING;
+        if (!choosing && screen.checked("tab_map")) this.openTab("tab_tip");
+        screen.enable("tab_map", choosing);
     }
 
     setLeaving(leaving) {
@@ -789,7 +872,10 @@ export class Room {
         }
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
-        if (code === "Space" && !this.play) this.askToStart();
+        if (code === "Space" && !this.play) {
+            if (this.screen.get("button_practice").hidden) this.askToStart();
+            else this.practise();
+        }
         if (this.modeLetter === "H" && this.play && this.countdown <= 0) {
             if (code === "F1" && !event.repeat) {
                 this.paintingEnd(false);
@@ -806,7 +892,7 @@ export class Room {
 
     // ---- Before a game
 
-    wait() {
+    wait(later = false) {
         if (this.modeLetter === "H") {
             this.setGameEnd(false);
             this.screen.items.hsv_skip?.animation?.stop();
@@ -815,7 +901,7 @@ export class Room {
             this.updatePaintingUI();
         } else if (this.modeLetter === "S") {
             this.timer = null;
-            this.showSurvivalTimer(false);
+            this.hideSurvivalTimer();
         } else if (this.modeLetter === "R") {
             this.race = null;
             const bar = this.screen.items.progressive_R_guage;
@@ -823,7 +909,8 @@ export class Room {
             this.hideRaceMarkers();
         }
         this.hideNextClose();
-        this.drawButtons();
+        this.mainLevel = 0;
+        this.drawButtons(later);
         this.drawNumbers();
         this.drawNext(0);
         this.drawLimit(holdLimit(this.rules, this.lobby.day?.hold));
@@ -835,14 +922,30 @@ export class Room {
         return this.lobby.pack.maps[this.rules[0]] ?? [];
     }
 
+    get mapCount() {
+        return randomPlaces(this.modeLetter) + this.maps.length;
+    }
+
     /** Only the host does. A map's number is its place after the kinds of random maps. */
     chooseMap(place) {
         if (!this.isHost || this.inGame || this.starting) return;
         sound("mapset");                   // the map arrows and picker use the same cue
-        const count = randomPlaces(this.modeLetter) + this.maps.length;
-        this.mapPlace = (place + count) % count;
-        this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        if (place < 0 || place >= this.mapCount) return;
+        this.mapPlace = place;
+        this.drawMapTitle();
+        this.alterOption(1, place ? "1" : "0");
         this.sendMap();
+    }
+
+    /** The name in the small window is a picture: each mode has its own (0x404480). */
+    drawMapTitle() {
+        for (const [mode, name] of Object.entries(MAP_TITLES)) {
+            if (!(name in this.screen.items)) continue;
+            this.screen.show(name, mode === this.modeLetter);
+            if (mode === this.modeLetter) this.screen.tile(name, this.mapPlace);
+        }
+        this.screen.enable("map_wnd_arrow_left", this.mapPlace > 0);
+        this.screen.enable("map_wnd_arrow_right", this.mapPlace < this.mapCount - 1);
     }
 
     /** The random kinds of a map place: N/Y 0..3, Race/Shadow 1..4, Survival 1 (all). */
@@ -866,11 +969,7 @@ export class Room {
         if (this.modeLetter === "R" || this.modeLetter === "H" || this.modeLetter === "S") {
             this.mapPlace = index >= 0 ? places + index : random > 0 ? random - 1 : 0;
         } else this.mapPlace = random || (index < 0 ? 0 : places + index);
-        const title = {
-            R: "map_wnd_title_race", S: "map_wnd_title_survival", H: "map_wnd_title_shadow",
-        }[this.modeLetter] ?? "map_wnd_title_noitem";
-        this.screen.tile(title, this.mapPlace);
-        this.screen.tile("map_wnd_title_noitem", this.mapPlace);
+        this.drawMapTitle();
         this.mapList?.select();
         if (this.modeLetter === "S" && !random && index >= 0) {
             const cells = this.patterns.generate(index + 1, 0);
@@ -962,13 +1061,8 @@ export class Room {
     }
 
     askToStart() {
-        if (!this.isHost || this.inGame || this.play || this.starting || this.watch.pending) return;
-        if (this.players.length < 2) return;
+        if (!this.canStart || this.play || this.starting || this.watch.pending) return;
         this.syncRoomOption();
-        const teams = new Set(this.players.map(({ team }) => team));
-        if (teams.size > 1 && teams.has(0) || teams.size === 1 && !teams.has(0)) {
-            return this.say(WRONG_TEAMS);
-        }
         this.starting = true;
         this.drawButtons();
         let map = this.pickMap(), place = this.mapPlace, random = this.random, cells = [];
@@ -1019,6 +1113,7 @@ export class Room {
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
                               mapPlace: place, random, map });
         this.watch.waiting = 0;
+        this.screen.show("_overlay", false);
         this.hideNextClose();
         const mode = this.modeLetter;
         if (mode === "S") {
@@ -1054,10 +1149,7 @@ export class Room {
                     member.field.fill(this.mapCells);
                     member.board.setTarget(null);
                 }
-            } else if (mode !== "H") {          // Painting's picture stays with who sits out
-                member.field.fill([]);
-                member.board.setTarget(null);
-            }
+            }                                   // the map stays with who sits out
             member.board.draw(member.field);
             member.board.items.random.element.hidden = true;
             member.plate.show("rank", false);
@@ -1089,6 +1181,8 @@ export class Room {
         releaseFocus();
         this.hideResult();
         this.practising = true;
+        this.showPractice(true);
+        this.screen.show("_overlay", false);
         // 0x574890 -> 0x4e33a0 -> 0x581310 -> 0x41ffd0(0): starting practice hides
         // the player's own rank tile (while other players keep theirs).
         me.plate?.show?.("rank", false);
@@ -1119,6 +1213,15 @@ export class Room {
         this.drawButtons();
     }
 
+    /** A moving sign in place of the mode's (0x41db10). */
+    showPractice(shown) {
+        const sign = this.screen.items.selfexe_ani;
+        this.screen.show("game_mode", !shown);
+        this.screen.show("selfexe_ani", shown);
+        if (shown) sign?.animation?.play(0, 0);
+        else sign?.animation?.stop();
+    }
+
     /** The countdown and the player's own game. */
     begin(field = this.me.field, practice = null, pieceSeed = null) {
         releaseFocus();
@@ -1144,7 +1247,7 @@ export class Room {
         ticks.postMessage(true);
         this.open = NEXT;
         if (practice) this.initPracticeMode(practice);
-        if (mode === "S") this.showSurvivalTimer(true);
+        if (mode === "S") this.hideSurvivalTimer();
         if (mode === "H") this.updatePaintingUI();
         if (mode === "R" && practice) this.drawRace();
         this.drawHold();
@@ -1643,7 +1746,7 @@ export class Room {
             sentClear: false, seat: 0, f0: 0, f2: 0, somebody: false, alerted: false,
         };
         const { screen } = this;
-        for (const name of ["R_gaugeback", "progressive_R_guage", "group_R_team_your_number",
+        for (const name of ["progressive_R_guage", "group_R_team_your_number",
                             "group_R_team_my_number", "group_R_your_number", "group_R_my_number"]) {
             if (name in screen.items) screen.show(name, true);
         }
@@ -1754,7 +1857,7 @@ export class Room {
         const item = this.screen.items.R_mylistani;
         const which = ["ani_01", "ani_02", "ani_03", "ani_04", "ani_05", "ani_last"]
             [Math.min(Math.max(rank || 1, 1), 6) - 1];
-        item?.animation?.play(which, 1);
+        item?.animation?.play(which, 1, { stay: true });
     }
 
     hideRaceMarkers() {
@@ -1805,7 +1908,7 @@ export class Room {
         participant whose place changes makes its rank sound. */
     updateRaceRanks(initial = false) {
         const { race, me } = this;
-        if (!race || !me) return;
+        if (!race || !me || this.practising) return;
         const players = (this.participants ?? [me]).filter(Boolean);
         const entries = players.map((member) => ({
             member,
@@ -1909,6 +2012,7 @@ export class Room {
     drawRace() {
         if (this.modeLetter !== "R" || !this.race) return;
         const { screen, race, me } = this;
+        this.drawNumbers();
         const total = race.total ?? me?.raceGoal ?? 0, left = me?.remaining ?? total;
         const bar = screen.items.progressive_R_guage;
         if (bar) {
@@ -1916,7 +2020,7 @@ export class Room {
             bar.element.style.overflow = "hidden";
             bar.element.style.height = `${Math.round(fraction * bar.size[1])}px`;
         }
-        if (!total) return;
+        if (!total || this.practising) return;
         for (const name of Object.keys(screen.items)) {
             if (/^R_(my|your|team_my|team_your)_number/.test(name)) screen.show(name, false);
         }
@@ -2031,12 +2135,12 @@ export class Room {
         this.patterns.current = index;
         this.timer = new SurvivalTimer();
         this.timer.reset();
-        this.showSurvivalTimer(true);
+        this.hideSurvivalTimer();
     }
 
-    showSurvivalTimer(shown) {
+    /** The mark and its animations; what is behind them stays (S_timerback). */
+    hideSurvivalTimer() {
         const { screen } = this;
-        if (screen.items.S_timerback) screen.show("S_timerback", shown);
         if (screen.items.S_timerimg) screen.show("S_timerimg", false);
         // m_591100 keeps S_timerani hidden; S_timeroutani pulses once per threshold.
         if (screen.items.S_timerani) {
@@ -2179,7 +2283,7 @@ export class Room {
             this.patterns.current = this.survival.slot;
             this.timer = new SurvivalTimer();
             this.timer.reset();
-            this.showSurvivalTimer(true);
+            this.hideSurvivalTimer();
         } else if (mode === "H") {
             this.mapCells = cells ?? [];
             const mask = new Uint8Array(200);
@@ -2462,6 +2566,7 @@ export class Room {
         playMusic(MUSIC.waiting);           // local top-out switches to waiting music (0x4e3b00)
         if (!this.practising) return;
         this.practising = false;
+        this.showPractice(false);
         this.say(PRACTICE_OVER);
         if (this.inGame) this.me.board.draw(this.me.field);
         else this.clear(this.me);
@@ -2471,9 +2576,12 @@ export class Room {
             this.me.plate?.show?.("rank", true);
         }
         if (this.modeLetter === "H") { this.setGameEnd(false); this.painting = null; }
-        if (this.modeLetter === "S") { this.timer = null; this.showSurvivalTimer(false); }
+        if (this.modeLetter === "S") { this.timer = null; this.hideSurvivalTimer(); }
         if (this.modeLetter === "R") this.race = null;
+        this.hadLines = true;
         this.wait();
+        // Race goes on showing the stars that were left.
+        if (this.modeLetter === "R") this.drawDigits("my_number_line", 3, this.me.remaining ?? 0);
     }
 
     stopPlay() {
@@ -2489,7 +2597,7 @@ export class Room {
         this.drawPiece();
         this.me?.board.warn(false);
         warn(false);
-        if (this.modeLetter === "S") this.showSurvivalTimer(false);
+        if (this.modeLetter === "S") this.hideSurvivalTimer();
         if (this.modeLetter === "H") this.setGameEnd(false);
         if (this.itemUI) this.updateAllItemUI();
     }
@@ -2500,13 +2608,13 @@ export class Room {
         if (this.inGame) sound("retire");
         Object.assign(member, { state: OUT, figures });
         const { playing } = this;
-        if (figures.out && playing.length) {
+        if (figures.out && (playing.length || this.modeLetter !== "H")) {
             member.field.cells.forEach((cell, at, cells) => cells[at] = cell && GREY);
             member.board.draw(member.field);
         }
         if (this.itemUI) this.updateItemVisuals(member);
         if (member === this.me) this.drawPersonal();
-        this.drawButtons();
+        if (playing.length) this.drawButtons();         // the last one's stay as they are (0x4e2f70)
         this.judge();
     }
 
@@ -2565,8 +2673,10 @@ export class Room {
         for (const member of this.members) if (member) {
             const report = reports.find(({ member: name }) => name === member.member);
             member.state = WAITING;
+            if (reports.length) member.plate?.show("rank", false);      // 0x581440
             if (!report) continue;
             member.change = signed(report.rating_after - report.rating);
+            member.gained = (member.gained ?? 0) + report.rating_after - report.rating;     // in this room
             Object.assign(member, { rating: report.rating_after, grade: report.grade_after,
                                     grade_name: report.grade_name,
                                     ratingBefore: report.rating_after });
@@ -2578,18 +2688,16 @@ export class Room {
         // only returns when the next game/room state starts it.
         playMusic();
         if (this.leaving) return this.leave();
-        this.wait();
         // CTetGamer +0x8f0 (0x405796c0): the result board stays for five seconds,
         // then returns to the waiting room and uncovers the host's Start button.
         clearTimeout(this.resultTimer);
-        if (reports?.length) {
-            this.resultTimer = setTimeout(() => {
-                this.resultTimer = null;
-                if (this.inGame) return;
-                this.hideResult();
-                this.wait();
-            }, RESULT_TIME);
-        }
+        this.resultTimer = setTimeout(() => {
+            this.resultTimer = null;
+            if (this.inGame) return;
+            this.hideResult();
+            this.wait(true);
+        }, reports.length ? RESULT_TIME : NO_RESULT_TIME);
+        this.wait();
     }
 
     // ---- The board at the end of a game, the winner first
@@ -2871,7 +2979,7 @@ export class Room {
             const abnormal = (!!own.void || !!this.void) && !this.lobby.gameCounts;
             if (abnormal) {
                 screen.show("abnormalend_txt", true);
-                this.say(5716);
+                this.tell(this.lobby.pack.texts[NOT_COUNTED], VOID_FONT);
                 sound("TE_BG_lose1");
                 if ("ef_perfect" in screen.items) {
                     screen.show("ef_perfect", false);
@@ -3164,26 +3272,21 @@ export class Room {
         this.updateAllItemUI();
     }
 
-    markLanded(seat) {
-        const member = this.members[seat];
-        if (!member || member.landedOnce) return;
-        member.landedOnce = true;
-        this.updateItemVisuals(member);
-    }
-
     /** All visible items and effects of one member (called after any change). */
     updateItemVisuals(member) {
         if (!member || !this.itemUI || !this.members) return;
         const at = this.boards.indexOf(member.board);
         const ui = this.itemUI[at];
         if (!ui) return;
-        const active = this.withItems && (this.inGame || this.practising);
-        if ("my_item_decr" in this.screen.items) {
-            this.screen.show("my_item_decr", active);  // the item keys under the field
-        }
         const playing = this.isPlayingMember(member);
-        const show = active && playing;
-        if (ui.key) ui.key.element.hidden = !(show && !member.landedOnce);
+        const show = this.withItems && playing && (this.inGame || this.practising);
+        if (member === this.me && "my_item_decr" in this.screen.items) {
+            // Under the field: what the first item does, or the item keys (0x41d320).
+            this.screen.show("my_item_decr", show);
+            this.screen.tile("my_item_decr", member.items?.[0] ?? NO_ITEM);
+        }
+        // The own key goes with the first landing (0x580190), the others' stay (0x5822a0).
+        if (ui.key) ui.key.element.hidden = !(show && !this.practising && !member.landedOnce);
         if (ui.shield) ui.shield.element.hidden = !(show && member.shield > 0);
         if (ui.mirror) ui.mirror.element.hidden = !(show && member.mirror > 0);
         ui.overlay.hidden = !(show && member.dark > 0);
@@ -3223,7 +3326,7 @@ export class Room {
             if (item) item.element.hidden = !(show && states[key]);
         }
         if (ui.parentGroup && at > 0) {
-            if (active && member && member.state === PLAYING) {
+            if (show && member && member.state === PLAYING) {
                 ui.parentGroup.hidden = false;
                 ui.parentTouched = true;
             } else if (ui.parentTouched) {
@@ -3241,7 +3344,7 @@ export class Room {
             if (key === "dark3600") on = states.dark && !member.darkAmp;
             else if (key === "dark5400") on = states.dark && !!member.darkAmp;
             else on = states[key];
-            on = active && playing && on;
+            on = show && playing && on;
             if (on && !member._itemUI[key]) {
                 member._itemUI[key] = true;
                 item.animation.play(0, 1);
@@ -4072,7 +4175,12 @@ export class Room {
     }
 
     drawNumbers() {
-        this.drawDigits("my_number_line", 3, this.play?.tally.lines ?? 0);
+        // Race counts down the stars that are left.
+        const lines = this.modeLetter === "R" ? this.race && this.me?.remaining || 0
+            : this.play?.tally.lines ?? 0;
+        // Race and Survival say nothing before the first game or number.
+        this.hadLines ||= lines > 0 || this.inGame || !"RS".includes(this.modeLetter);
+        this.drawDigits("my_number_line", 3, this.hadLines ? lines : "");
         this.drawDigits("my_number_speed_level", 2, (this.mainLevel ?? 0) + 1);
         if (!this.play) this.drawDigits("hold_num", 4, 0);
         this.drawTime();
@@ -4161,7 +4269,6 @@ const PREVIEWS = [[319, 279, 67, 47, 12], [667, 105, 83, 111, 16], [676, 226, 67
                   [676, 470, 67, 46, 12]];
 
 const signed = (number) => number > 0 ? `+${number}` : number;
-const format = (text, ...values) => text.replace(/%[ds]/g, () => values.shift());
 /** A piece in a message; its place can be less than nothing. */
 const wire = ({ type, box, left, top }) => ({ _1: type, _2: plainCells(box),
                                                _3: left >>> 0, _4: top >>> 0 });

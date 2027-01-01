@@ -159,8 +159,10 @@ const strip = (count) => function (item, element) {
 
 function text(item, element) {
     setFont(element, item.font);
-    if (item.font.format & 4) element.style.lineHeight = `${item.size[1]}px`;
-    element.classList.toggle("line", !!(item.font.format & 32));
+    const middle = item.font.format & 4, line = item.font.format & 32;
+    if (middle && line) element.style.lineHeight = `${item.size[1]}px`;
+    else if (middle) element.style.alignContent = "center";
+    element.classList.toggle("line", !!line);
     element.classList.toggle("dots", !!item.dots);
     write(element, item.text ?? "");
 }
@@ -168,7 +170,12 @@ function text(item, element) {
 const KINDS = {
     BackGround: picture,
     Tile: picture,
-    Sprite: picture,
+    /** Drawn as large as its picture is, whatever size the layout gives. */
+    Sprite(item, element) {
+        const [, , width, height] = this.pack.files[item.picture] ?? [];
+        picture.call(this, { ...item, size: [width, height] }, element);
+        if (width) Object.assign(element.style, { width: `${width}px`, height: `${height}px` });
+    },
     ListItem: picture,
     ProgressiveBar: picture,
     Button: strip(4),

@@ -1,4 +1,4 @@
-// The shop and My Items: goods, buying, gifts, emblems and titles, clubs and the coupon page.
+// The shop and My Items: goods, buying, gifts, emblems, titles and clubs.
 
 import { Screen } from "./screen.ts";
 import { lobbyClick } from "./sound.ts";
@@ -7,16 +7,24 @@ import { t } from "./language.ts";
 import { options } from "./options.ts";
 import {
     ITEMS_PER_PAGE, SHOP_TABS, MYITEM_TABS, PRODUCT_RADIOS, NO_MISSION, GRADE_EMBLEM,
-    HAMMER, EXCEPTION_ITEM_MESSAGE, CLUB_GROUPS, USING_ROWS, GIFT_ROWS, HAMMER_GROUP,
+    FAILED, MARKED, PLAIN, SMALL, HAMMER, EXCEPTION_ITEM_MESSAGE, CLUB_GROUPS, USING_ROWS, GIFT_ROWS, HAMMER_GROUP,
     parseProductCode, periodText, productPeriodName, formatPrice, formatNumber,
     boardGroups, listPage, findGroup, parseMarkup, itemStatus, activeItems, exceptionGifts,
-    giftsView, giftView, giftUseFields, itemName, itemIcon, cleanDecorationName,
+    giftsView, giftView, giftUseFields, giftQuestion, isExceptionGift, itemName, itemIcon, cleanDecorationName,
     missionProducts, missionRows, missionCounts,
     clampQuantity, purchaseSummary, buyRequestFields, localRefusal, buyResultView,
-    buyInfoLayout, receiverCheck, membershipView, paymentPage, decorationItems, wearFields,
+    buyInfoLayout, membershipView, paymentPage, decorationItems, wearFields,
     canWearDecoration, canDeleteDecoration, deleteMessageName,
     inventoryPoints, inventoryNow, nicknameChangeAvailable, hammerCount, prizeName, formatDateMs,
 } from "./shop-logic.ts";
+import { GRADES } from "./grades.ts";
+import { gradeForRating } from "./social-logic.ts";
+
+/** What a product is called, such as "넥스트(3일)" (0x52a1c0). */
+export function productName(group, product, metadata) {
+    return group.products.length > 1
+        ? `${t(group.name)}(${t(productPeriodName(product, metadata))})` : t(group.name);
+}
 
 const PURCHASE_PANELS = [
     "ts_buyinfo_panel", "ts_payprice_panel", "ts_payresult_panel", "ts_sendgift_panel",
@@ -27,8 +35,17 @@ const CLUB_PANELS = [
     "withdraw_reserve_panel", "withdraw_reserveresult_panel", "withdraw_cancel_panel",
     "withdraw_cancelresult_panel",
 ];
+/** A window in the middle of the screen. */
+const WINDOW = { left: "345px", top: "178px", width: "335px", height: "411px" };
 const SHOP_ROW_COLS = 5;
-const SHOP_ROW_SIZE = [115, 154];
+const OVER_PURCHASE: [number, number] = [673, 367];     // the middle of the purchase window
+const NOT_IN_ITEMS = /^PF0HT1001[6-9]/;
+const NO_RECEIVER = `${MARKED}테트리스 닉네임${PLAIN}을 입력해 주세요.`;
+const WRONG_RECEIVER = `${MARKED}잘못된 닉네임${PLAIN}입니다.\n다시 확인하고 입력해 주세요.`;
+const UNCHECKED_RECEIVER = `${MARKED}[닉네임 확인]${PLAIN} 버튼을 클릭하시어\n입력하신 닉네임을 확인해 주세요.`;
+const GIFT_FRIENDS = 6;                 // rows of the friends to give something to
+const SUPERMAN = 16;                    // the grade that a rating item is of no use to
+const SHOP_ROW_SIZE = [118, 157];
 const MY_ROW_HEIGHT = 50;
 const [TOOLTIP_WAIT, TOOLTIP_TIME, TOOLTIP_OFFSET] = [700, 7000, 15];  // CTooltipTimer::Logic
 
@@ -40,12 +57,11 @@ export class Shop {
         this.channel = lobby.channel;
         this.meta = pack.goods ?? { groups: {}, products: {}, items: {} };
         this.lobby.shopMeta = this.meta;
-        this.coupons = [];
         this.state = {
             open: false, mode: "shop", tab: 0, page: 0, selected: null,
-            myTab: 0, payPage: 0, scroll: { using: 0, gift: 0, coupon: 0 },
+            myTab: 0, payPage: 0, scroll: { using: 0, gift: 0 },
             group: null, product: null, productIndex: 0, quantity: 1, gift: false,
-            canResponse: null, receiver: "", message: "", receiverCheck: null, checkMember: "",
+            canResponse: null, receiver: null, checkMember: "",
             purchasePanel: null, waiting: false, usingGift: null, clubAction: null,
             resultKind: "item",
         };
@@ -58,12 +74,25 @@ export class Shop {
             const poster = this.screen.get(name);
             poster.style.setProperty("--pack-poster", poster.style.backgroundImage || "none");
             poster.style.removeProperty("background-image");
+            poster.style.pointerEvents = "auto";
+            poster.onclick = () => this.buyPopup("PM0HT10001");
         }
 
         this.purchase = new Screen(pack, pack.screens.purchase);
         this.purchase.element.classList.add("shop-purchase");
         this.purchase.element.hidden = true;
         this.screen.items.ts_shop_itembuy_panel.element.append(this.purchase.element);
+
+        // The same window can open over any other screen, with a frame (CItemBuyDlg, 0x559b20).
+        this.popup = new Screen(pack, [
+            { name: "back", type: "Tile", at: [0, 0], size: [345, 421], picture: "tet4/shop/dialog/popup_itembuy_bg.png" },
+            { name: "close", type: "Button", at: [312, 13], size: [19, 19],
+              picture: "tet4/shop/dialog/popup_btn_close.png" },
+        ]);
+        this.popup.element.classList.add("modal");
+        Object.assign(this.popup.element.style, { left: "339px", top: "173px", zIndex: "4600" });
+        this.popup.element.hidden = true;
+        this.popup.click("close", () => this.hidePurchase());
 
         this.club = new Screen(pack, pack.screens.club);
         this.club.element.classList.add("club-panel");
@@ -110,7 +139,7 @@ export class Shop {
     }
 
     get now() {
-        return inventoryNow(this.inventory);
+        return inventoryNow(this.inventory) + performance.now() - (this.lobby.inventoryTime ?? 0);
     }
 
     get ownMember() {
@@ -153,12 +182,12 @@ export class Shop {
         ]) if (name in purchase.items) purchase.show(name, false);
         if ("ts_shop_tabbtn_sponsor" in screen.items) screen.show("ts_shop_tabbtn_sponsor", false);
         screen.show("ts_shop_tooltip_panel", false);
+        for (const name of ["ts_myitem_tabbtn_coupon", "ts_myitem_coupon_board", "ts_myitem_coupon"]) {
+            screen.show(name, false);           // as in the desktop client, there are no coupons
+        }
         this.club.get("back_ground").hidden = true;
         for (const name of CLUB_PANELS) this.club.show(name, false);
-        Object.assign(this.club.element.style, {
-            left: `${(1024 - 335) / 2}px`, top: `${(768 - 411) / 2}px`,
-            width: "335px", height: "411px", zIndex: "900",
-        });
+        Object.assign(this.club.element.style, { ...WINDOW, zIndex: "900" });
         Object.assign(this.screen.element.style, {
             left: "0px", top: "0px", width: "1024px", height: "768px", zIndex: "500",
         });
@@ -171,7 +200,7 @@ export class Shop {
         const { screen } = this;
         for (const name of [
             "ts_shop_itemelem_panel", "usingitem_itemelem_panel",
-            "gift_itemelem_panel", "coupon_itemelem_panel",
+            "gift_itemelem_panel",
         ]) if (name in screen.items) screen.get(name).hidden = true;
         this.shopRows = [];
         for (let index = 0; index < ITEMS_PER_PAGE; index++) {
@@ -220,32 +249,73 @@ export class Shop {
         this.myViews = {
             using: view("usingitem_list_panel", USING_ROWS * MY_ROW_HEIGHT),
             gift: view("gift_list_panel", GIFT_ROWS * MY_ROW_HEIGHT),
-            coupon: view("coupon_list_panel", GIFT_ROWS * MY_ROW_HEIGHT),
         };
         const bar = screen.items.ts_myitem_list_scroll.bar;
         bar.wheel(this.myViews.using.outer);
         bar.wheel(this.myViews.gift.outer);
-        bar.wheel(this.myViews.coupon.outer);
+    }
+
+    setupGiftFriends() {
+        const { purchase } = this, item = "ts_sendgift_friendelem_panel";
+        purchase.show(item, false);
+        const host = purchase.get("ts_sendgift_friendslist_panel");
+        const bar = purchase.items.ts_sendgift_friendslist_scroll.bar;
+        this.giftFriends = Array.from({ length: GIFT_FRIENDS }, (_, index) => {
+            const row = purchase.copy([item]);
+            row.element.style.top = `${index * purchase.items.ts_sendgift_friendelem_bg.size[1]}px`;
+            row.element.onclick = () => {
+                if (!row.friend) return;
+                this.nickEdit.value = row.friend;
+                purchase.show("ts_sendgift_selectfriend_panel", false);
+                this.checkReceiver();
+            };
+            host.append(row.element);
+            return row;
+        });
+        bar.wheel(host);
+        bar.changed = () => this.drawGiftFriends();
+        purchase.click("ts_sendgift_btn_friendslist", () => {
+            const panel = purchase.get("ts_sendgift_selectfriend_panel");
+            panel.hidden = !panel.hidden;
+            this.drawGiftFriends();
+        });
+        purchase.click("ts_sendgift_btn_close_selectfriend",
+                       () => purchase.show("ts_sendgift_selectfriend_panel", false));
+    }
+
+    drawGiftFriends() {
+        const friends = [...this.lobby.social?.state.friends.values() ?? []];
+        const bar = this.purchase.items.ts_sendgift_friendslist_scroll.bar;
+        bar.range(friends.length - GIFT_FRIENDS);
+        bar.element.hidden = bar.most === 0;
+        for (const [index, row] of this.giftFriends.entries()) {
+            const friend = friends[Math.floor(bar.value) + index];
+            row.friend = friend?.name;
+            row.text("ts_sendgift_friendelem_txt_nickname", friend?.name ?? "");
+            row.text("ts_sendgift_friendelem_txt_sex", !friend ? "" : friend.gender === "F" ? "여" : "남");
+            row.text("ts_sendgift_friendelem_txt_level",
+                     friend ? GRADES[gradeForRating(friend.rating)][0] : "");
+        }
     }
 
     setupPurchase() {
         const { purchase } = this;
         for (const name of ["ts_buyinfo_panel_coupon", "ts_buyinfo_btn_selectcoupon",
-                            "ts_sendgift_btn_friendslist", "ts_payprice_btn_rulecancel",
-                            "ts_autopayinfo_panel_coupon"]) {
+                            "ts_autopayinfo_panel_coupon", "ts_payprice_discount_panel",
+                            "ts_sendgift_discount_panel"]) {
             if (name in purchase.items) purchase.show(name, false);
         }
         this.nickEdit = purchase.get("ts_sendgift_edit_nicknameinput");
         this.msgEdit = purchase.get("ts_sendgift_edit_messageinput");
-        this.msgEdit.placeholder = "Message";
-        this.nickEdit.oninput = () => {
-            this.state.receiverCheck = null;
-            this.state.receiver = this.nickEdit.value.trim();
-            this.updateSendGiftState();
-        };
-        this.msgEdit.oninput = () => {
-            this.state.message = this.msgEdit.value;
-        };
+        this.nickEdit.placeholder = t("닉네임을 입력하세요.");
+        this.msgEdit.placeholder = t("메시지를 입력하세요. (한글 30자 이내)");
+        this.nickEdit.oninput = () => this.showChecked();
+        // There are no coupons, so what is below their row moves up (0x54f310, 0x550980).
+        for (const kind of ["payprice", "sendgift"]) {
+            const { [`ts_${kind}_discount_panel`]: discount, [`ts_${kind}_bottom_panel`]: bottom } = purchase.items;
+            bottom.element.style.top = `${bottom.at[1] - discount.size[1]}px`;
+        }
+        this.setupGiftFriends();
         purchase.radio(PRODUCT_RADIOS, (name) => {
             const index = PRODUCT_RADIOS.indexOf(name);
             const products = this.state.group?.products ?? [];
@@ -278,13 +348,8 @@ export class Shop {
             this.lobby.openProfile("titles");
         });
         purchase.click("ts_sendgift_btn_ok", () => this.hidePurchase());
-        const autoPrice = () => {
-            const summary = this.currentSummary();
-            if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
-            this.renderAutoPayPrice();
-        };
-        purchase.click("ts_autopayinfo_btn_join", autoPrice);
-        purchase.click("ts_autopayinfo_btn_upgrade", autoPrice);
+        purchase.click("ts_autopayinfo_btn_join", () => this.joinClub());
+        purchase.click("ts_autopayinfo_btn_upgrade", () => this.joinClub());
         purchase.click("ts_autopayinfo_btn_ok", () => this.hidePurchase());
         purchase.click("ts_autopayprice_btn_agreecheck", () => {
             purchase.checked("ts_autopayprice_btn_agreecheck",
@@ -292,7 +357,9 @@ export class Shop {
             this.updateAutoPayPriceState();
         });
         purchase.click("ts_autopayprice_btn_pay", () => {
-            if (!purchase.checked("ts_autopayprice_btn_agreecheck")) return;
+            if (!purchase.checked("ts_autopayprice_btn_agreecheck")) {
+                return this.say("자동결제에 동의해주세요.", false, OVER_PURCHASE);
+            }
             this.submitBuy();
         });
         purchase.click("ts_autopayprice_btn_cancel", () => this.renderAutoPayInfo());
@@ -391,9 +458,9 @@ export class Shop {
         screen.click("autopayitem_btn_reservewithdraw", () => this.openReserve());
         screen.click("autopayitem_btn_cancelwithdraw", () => this.openCancel());
         screen.click("autopayitem_btn_changepaymethod", () => this.changeLiquid());
-        screen.click("autopayitem_btn_upgraderoyalclub", () => this.openBuyGroup("PM0HT10001"));
-        screen.click("autopayiteminfo_btn_freeclubjoin", () => this.openBuyGroup("PM0HT10002"));
-        screen.click("autopayiteminfo_btn_royalclubjoin", () => this.openBuyGroup("PM0HT10001"));
+        screen.click("autopayitem_btn_upgraderoyalclub", () => this.buyPopup("PM0HT10001"));
+        screen.click("autopayiteminfo_btn_freeclubjoin", () => this.buyPopup("PM0HT10002"));
+        screen.click("autopayiteminfo_btn_royalclubjoin", () => this.buyPopup("PM0HT10001"));
         screen.click("autopayitem_btn_prev_paylist", () => {
             this.state.payPage = Math.max(0, this.state.payPage - 1);
             this.drawAutopay();
@@ -402,10 +469,6 @@ export class Shop {
             this.state.payPage = this.state.payPage + 1;
             this.drawAutopay();
         });
-        screen.click("ts_myitem_coupon_use_btn", () =>
-            window.open("http://coupons.hangame.com/service/index.nhn", "_blank", "noopener"));
-        screen.click("ts_myitem_coupon_regist_btn", () =>
-            window.open("http://coupons.hangame.com/service/register.nhn", "_blank", "noopener"));
         this.refreshSound();
     }
 
@@ -430,7 +493,6 @@ export class Shop {
         this.channel.send("Shop_GetPointInfoToS", { kind: "TP" });
         if (!this.lobby.shopData) this.channel.send("Shop_GetShopInfoToS", {});
         this.switchMode(mode === "items" ? "items" : "shop");
-        if (target.group) this.openBuyGroup(target.group);
         this.startTimer();
     }
 
@@ -480,13 +542,17 @@ export class Shop {
 
     refreshAll() {
         this.refreshHeader();
-        if (this.state.mode === "shop") this.drawShopList();
-        else this.drawMyItems();
-        if (this.state.purchasePanel === "ts_buyinfo_panel") this.renderBuyInfo();
-        else if (this.state.purchasePanel === "ts_autopayresult_panel" && this.state.autoResultView) {
-            if (this.state.product?.monthly) this.renderAutoPayResult(this.state.autoResultView);
-        } else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
-                 this.state.purchasePanel === "ts_sendgift_panel")) this.renderSummary();
+        if (this.state.open && this.state.mode === "shop") this.drawShopList();
+        else if (this.state.open) this.drawMyItems();
+        this.refreshPurchase();
+    }
+
+    /** The purchase window may also be open over another screen. */
+    refreshPurchase() {
+        const { purchasePanel: panel, autoResultView } = this.state;
+        if (panel === "ts_buyinfo_panel") this.renderBuyInfo();
+        else if (panel === "ts_payprice_panel") this.renderSummary();
+        else if (panel === "ts_autopayresult_panel" && autoResultView) this.renderAutoPayResult(autoResultView);
     }
 
     // ---- Messages from the lobby
@@ -497,53 +563,25 @@ export class Shop {
     }
 
     onInventory() {
-        this.refreshHeader();
-        if (!this.state.open) return;
-        if (this.state.mode === "shop") this.drawShopList();
-        else this.drawMyItems();
-        if (this.state.purchasePanel === "ts_buyinfo_panel") this.renderBuyInfo();
-        else if (this.state.purchasePanel === "ts_autopayresult_panel" && this.state.autoResultView) {
-            if (this.state.product?.monthly) this.renderAutoPayResult(this.state.autoResultView);
-        } else if (this.state.canResponse && (this.state.purchasePanel === "ts_payprice_panel" ||
-                 this.state.purchasePanel === "ts_sendgift_panel")) this.renderSummary();
+        this.refreshAll();
     }
 
     onPoints() {
         this.refreshHeader();
-        if (!this.state.open) return;
-        if (this.state.purchasePanel === "ts_payprice_panel" ||
-            this.state.purchasePanel === "ts_sendgift_panel") {
-            if (this.state.canResponse) this.renderSummary();
-        } else if (this.state.purchasePanel === "ts_buyinfo_panel") {
-            this.renderBuyInfo();
-        }
-    }
-
-    onCoupons(coupons) {
-        this.coupons = coupons ?? [];
-        if (this.state.open && this.state.mode === "items" && this.state.myTab === 3) this.drawCoupons();
+        this.refreshPurchase();
     }
 
     onCanPurchase(info) {
-        if (!this.state.open || !this.state.product) return;
-        if (info.code && info.code !== this.state.product.code) return;
-        this.state.waiting = false;
+        if (info.code !== this.state.product?.code) return;
         this.state.canResponse = {
             result: Number(info.result) || 0, refunds: info.refunds ?? [],
             credit: Number(info.credit) || 0, causes: info.causes ?? [],
         };
-        if (this.state.canResponse.result !== 0) {
-            this.state.canResponse = null;
-            this.say("구매할 수 없습니다.");
-            this.renderBuyInfo();
-            return;
-        }
-        this.renderSummary();
+        if (this.state.purchasePanel === "ts_autopayinfo_panel") this.renderAutoPayInfo();
     }
 
     onBuyResult(info) {
         this.state.waiting = false;
-        this.state.canResponse = null;
         const product = this.state.product;
         const view = buyResultView({ ...info, code: info.code || product?.code || "" }, this.catalog);
         if (!view.ok) {
@@ -555,13 +593,12 @@ export class Shop {
                 return;
             }
             if (info.status === "R") this.say(info.notice || "웹 페이지에서 처리해 주세요.");
-            else this.say(info.error || "구매할 수 없습니다.");
-            if (this.state.gift) {
-                this.state.canResponse = { result: 0, refunds: [], credit: 0, causes: [] };
-                this.renderSummary();
-            } else this.renderBuyInfo();
+            else this.say(info.error || FAILED);
+            if (product?.monthly) this.updateAutoPayPriceState();
+            else this.renderSummary();          // the window stays as it is
             return;
         }
+        this.state.canResponse = null;
         if (this.state.gift) this.renderSendResult(view, info);
         else this.renderPayResult(view, info);
     }
@@ -569,14 +606,6 @@ export class Shop {
     onUseGift(info) {
         this.state.usingGift = null;
         if (Number(info.result) !== 0) this.say(info.error || "사용할 수 없습니다.");
-    }
-
-    onCheckReceiver(info) {
-        if (!this.state.open || info.member !== this.state.checkMember) return;
-        const checked = receiverCheck(info);
-        this.state.receiverCheck = checked;
-        if (checked.ok) this.state.receiver = info.member;
-        this.updateSendGiftState();
     }
 
     onReserveSurrender(info) {
@@ -699,24 +728,41 @@ export class Shop {
             const index = groups.findIndex((group) => group.code === groupCode);
             this.state.page = Math.floor(Math.max(0, index) / ITEMS_PER_PAGE);
         }
-        const group = findGroup(goods, this.catalog, groupCode);
+        if (this.choose(groupCode)) this.drawShopList();
+    }
+
+    /** What the purchase window is for. */
+    choose(groupCode) {
+        const group = findGroup(this.goods, this.catalog, groupCode);
         if (!group || !group.products.length) {
             this.say("존재하지 않는 상품입니다.");
-            return;
+            return false;
         }
         Object.assign(this.state, {
             selected: group.code, group, product: group.products[0], productIndex: 0,
-            quantity: 1, gift: false, canResponse: null, receiverCheck: null, checkMember: "",
-            receiver: "", message: "", waiting: false,
+            quantity: 1, gift: false, canResponse: null, receiver: null, checkMember: "", waiting: false,
         });
-        this.drawShopList();
-        this.showPurchase("ts_buyinfo_panel");
-        this.renderBuyInfo();
+        this.renderProduct();
+        return true;
     }
 
-    openBuyGroup(groupCode) {
-        this.switchMode("shop");
-        this.pickGroup(groupCode);
+    /** The purchase window over the screen that the player is on. */
+    async buyPopup(groupCode) {
+        this.hidePurchase();
+        if (!this.lobby.shopData) await this.channel.ask("Shop_GetShopInfoToS", {}, "Shop_GetShopInfoToC");
+        if (!this.lobby.inventoryData) await this.channel.ask("Shop_GetInventoryInfoToS", {}, "Shop_GetInventoryInfoToC");
+        document.querySelector("#game").append(this.popup.element);
+        this.popup.get("back").after(this.purchase.element);
+        Object.assign(this.purchase.element.style, { left: "5px", top: "5px" });
+        this.popup.element.hidden = false;
+        if (!this.choose(groupCode)) this.hidePurchase();
+    }
+
+    /** A club has a page of its own in the place of the prices (0x54de30). */
+    renderProduct() {
+        if (!this.state.product?.monthly) return this.renderBuyInfo();
+        this.renderAutoPayInfo();
+        this.askCanPurchase();
     }
 
     // ---- The buy window
@@ -725,7 +771,7 @@ export class Shop {
         this.state.purchasePanel = panel;
         this.purchase.element.hidden = !panel;
         for (const name of PURCHASE_PANELS) this.purchase.show(name, name === panel);
-        this.screen.show("ts_shop_banner_panel", !panel);
+        this.screen.show("ts_shop_banner_panel", !panel || !this.popup.element.hidden);
     }
 
     hidePurchase() {
@@ -735,18 +781,20 @@ export class Shop {
         this.state.waiting = false;
         this.state.gift = false;
         this.purchase.element.hidden = true;
+        this.popup.element.hidden = true;
+        this.screen.items.ts_shop_itembuy_panel.element.append(this.purchase.element);
+        Object.assign(this.purchase.element.style, { left: "0px", top: "0px" });
         for (const name of PURCHASE_PANELS) this.purchase.show(name, false);
         this.screen.show("ts_shop_banner_panel", true);
     }
 
-    localRefusal(product, gift = false) {
+    localRefusal(product) {
         const own = this.lobby.members?.get?.(this.lobby.name) ?? this.ownMember;
         return localRefusal(product, {
             grade: Number(this.ownMember.grade ?? this.lobby.ownProfile?.grade) || 0,
             losses: Number(this.ownMember.losses) || 0,
             inventory: this.inventory, points: this.points, metadata: this.catalog,
-            missionDone: this.missionDone, quantity: this.state.quantity, gift,
-            selfName: this.lobby.name, receiver: this.state.receiver,
+            missionDone: this.missionDone, quantity: this.state.quantity,
             gender: own?.gender || this.ownMember.gender || "",
         });
     }
@@ -783,15 +831,21 @@ export class Shop {
             if (!one) continue;
             purchase.text(`ts_buyinfo_txt_productname_${i}`, productPeriodName(one, this.meta));
             purchase.text(`ts_buyinfo_txt_productprice_${i}`, formatPrice(one.price, one.currency));
+            for (const text of ["name", "price"]) {
+                purchase.get(`ts_buyinfo_txt_product${text}_${i}`).style.fontWeight = i === index ? "bold" : "";
+            }
         }
         const summary = this.currentSummary();
         purchase.show("ts_buyinfo_quantity_panel", !!product.per_piece);
+        const quantity = purchase.items.ts_buyinfo_quantity_panel;      // beside the middle one of the prices
+        quantity.element.style.top = `${176 + 10 * (products.length - 1) - purchase.items.ts_buyinfo_panel_item.at[1]}px`;
         purchase.text("ts_buyinfo_txt_quantity", String(this.state.quantity));
         purchase.text("ts_buyinfo_txt_totalprice", formatPrice(summary.subtotal, summary.currency));
-        this.showLack(purchase, "ts_buyinfo_txt_lackprice", summary.lack, summary.currency, null);
-        const refusal = this.localRefusal(product, false);
+        purchase.text("ts_buyinfo_txt_lackprice",
+                      summary.lack ? `부족한 TP : ${formatPrice(summary.lack, summary.currency)}` : "");
+        const refusal = this.localRefusal(product);
         purchase.text("ts_buyinfo_txt_message",
-            refusal || group.buyInfoMsg || group.buyInfoCheckMsg || "");
+            refusal || this.extension(group, product));
         const layout = buyInfoLayout(product);
         purchase.show("ts_buyinfo_panel_coupon", layout.showCoupon);
         for (const name of ["ts_buyinfo_panel_total", "ts_buyinfo_panel_bottom"]) {
@@ -806,6 +860,13 @@ export class Shop {
         purchase.enable("ts_buyinfo_btn_buy", !this.state.waiting && !refusal && summary.canAfford);
     }
 
+    /** What the window asks if the player has such an item already (0x54c560). */
+    extension(group, product) {
+        const { item: code } = parseProductCode(product.code);
+        const own = group.buyInfoCheckMsg && activeItems(this.inventory, this.now).find((item) => item.code === code);
+        return own ? `유효기간이 "${itemStatus(own, this.now).durationText}"\n${group.expiration}일 연장하시겠습니까?` : "";
+    }
+
     setQuantity(quantity) {
         this.state.quantity = clampQuantity(quantity);
         if (this.state.purchasePanel === "ts_buyinfo_panel") this.renderBuyInfo();
@@ -814,16 +875,22 @@ export class Shop {
     beginBuy(gift) {
         const product = this.state.product;
         if (!product || this.state.waiting) return;
-        const refusal = this.localRefusal(product, false);
-        if (refusal) return void this.say(refusal);
-        if (gift && !product.gift) return void this.say("선물할 수 없는 상품입니다.");
+        if (gift && !product.gift) return;
         this.state.gift = !!gift;
-        this.state.canResponse = null;
-        this.state.receiverCheck = null;
-        this.state.receiver = "";
-        this.state.message = "";
-        this.state.waiting = true;
-        this.channel.send("Shop_RequestCanPurchaseToS", { code: product.code });
+        this.nickEdit.value = this.msgEdit.value = "";
+        this.state.receiver = null;
+        this.showChecked();
+        this.renderSummary();
+    }
+
+    /** A club's page asks the server what it pays back for the items that the club has as well. */
+    askCanPurchase() {
+        this.channel.send("Shop_RequestCanPurchaseToS", { code: this.state.product.code });
+    }
+
+    joinClub() {
+        if (this.state.canResponse?.result === 0) this.renderAutoPayPrice();
+        else if (this.state.canResponse) this.say("구매할 수 없습니다.");
     }
 
     currentSummary() {
@@ -835,7 +902,6 @@ export class Shop {
         });
     }
 
-    /** Monthly products show the club's auto-payment summary first (0x54de30). */
     renderAutoPayInfo() {
         const product = this.state.product, group = this.state.group;
         if (!product || !group) return;
@@ -849,13 +915,13 @@ export class Shop {
         purchase.show("ts_autopayinfo_btn_upgrade", upgrade);
         purchase.show("ts_autopayinfo_btn_ok", false);
         const discount = summary.discount > 0;
-        purchase.show("ts_autopayinfo_panel_reward", discount);
-        purchase.show("ts_autopayinfo_panel_coupon", false);
+        purchase.show("ts_autopayinfo_panel_discount", discount);
+        purchase.show("ts_autopayinfo_panel_coupon", false);        // no server gives coupons
         purchase.show("ts_autopayinfo_rewardhelp_panel", false);
         purchase.show("ts_autopayinfo_rewarddetail_panel", false);
         purchase.show("ts_autopayinfo_selectcoupon_panel", false);
         purchase.text("ts_autopayinfo_txt_reward_discount",
-            discount ? `-${formatPrice(summary.discount, summary.currency)}` : formatPrice(0, summary.currency));
+            formatPrice(summary.discount, "WON"));
         purchase.text("ts_autopayinfo_txt_itemname", group.name);
         purchase.text("ts_autopayinfo_txt_itemprice", formatNumber(summary.subtotal));
         purchase.text("ts_autopayinfo_txt_static_monthly", "(30일마다 자동결제)");
@@ -865,42 +931,37 @@ export class Shop {
         for (const line of parseMarkup(this.descriptionFor(group))) info.addLine(line);
         if (!info.lines.childElementCount && group.tooltip) info.add(group.tooltip);
         purchase.text("ts_autopayinfo_txt_message",
-            summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
-                : upgrade ? `[${group.name}]으로 변경 가입하시겠습니까?`
-                : `[${group.name}]에 가입하시겠습니까?`);
-        purchase.enable("ts_autopayinfo_btn_join", !this.state.waiting && summary.canAfford && !upgrade);
-        purchase.enable("ts_autopayinfo_btn_upgrade", !this.state.waiting && summary.canAfford && upgrade);
+            upgrade ? `<${group.name}>으로 변경 가입하시겠습니까?` : `<${group.name}>에 가입하시겠습니까?`);
     }
 
+    /** What the server pays back for, item by item. The window is as long as its list, up to five rows. */
     renderAutoPayRewards() {
-        const { purchase } = this;
-        const summary = this.currentSummary(), refunds = this.state.canResponse?.refunds ?? [];
+        const { purchase } = this, { items } = purchase, shown = 5;
+        const summary = this.currentSummary(), { refunds } = summary;
         purchase.show("ts_autopayinfo_rewarddetail_panel", true);
-        purchase.text("ts_autopayinfo_rewarddetail_itemreward",
-            formatPrice(summary.discount, summary.currency));
-        purchase.text("ts_autopayinfo_rewarddetail_prereward",
-            formatPrice(summary.subtotal, summary.currency));
-        const list = purchase.items.ts_autopayinfo_rewardlist_panel;
-        let inner = list.element.querySelector(".autopay-rewards");
-        if (!inner) {
-            inner = document.createElement("div");
-            inner.className = "autopay-rewards";
-            Object.assign(inner.style, { position: "absolute", inset: "0", overflow: "hidden" });
-            list.element.append(inner);
-        }
-        inner.replaceChildren();
-        refunds.forEach((refund, index) => {
-            const row = document.createElement("div");
-            Object.assign(row.style, {
-                position: "absolute", left: "0", top: `${index * 21}px`, width: "242px",
-                height: "21px", lineHeight: "21px", paddingLeft: "4px", fontSize: "11px",
-            });
-            const parsed = parseProductCode(refund.code || "");
-            const name = this.meta.groups?.[parsed.group]?.name ||
-                this.meta.items?.[parsed.item]?.name || refund.name || refund.code || "";
-            row.textContent = `${name}  -${formatPrice(Number(refund.amount) || 0, summary.currency)}`;
-            inner.append(row);
-        });
+        purchase.text("ts_autopayinfo_rewarddetail_itemreward", formatPrice(summary.discount, "WON"));
+        purchase.text("ts_autopayinfo_rewarddetail_prereward", formatPrice(summary.credit, "WON"));
+        purchase.show("ts_autopayinfo_rewarditem_panel", false);
+        const list = items.ts_autopayinfo_rewardlist_panel.element, { bar } = items.ts_autopayinfo_rewarddetail_scroll;
+        const height = items.ts_autopayinfo_rewarditem_bg.size[1];
+        bar.range(refunds.length - shown);
+        bar.element.hidden = bar.most === 0;
+        const draw = bar.changed = () => {
+            list.querySelectorAll(".refund").forEach((row) => row.remove());
+            for (const [index, { code, name, amount }] of refunds.slice(Math.floor(bar.value)).slice(0, shown).entries()) {
+                const row = purchase.copy(["ts_autopayinfo_rewarditem_panel"]), { group, item } = parseProductCode(code);
+                row.element.hidden = false;
+                row.element.classList.add("refund");
+                row.element.style.top = `${index * height}px`;
+                const own = this.meta.groups?.[group]?.name || this.meta.items?.[item]?.name || name;
+                row.text("ts_autopayinfo_rewarditem_txt_name", `${t(own)} : ${formatPrice(amount, "WON")}`);
+                list.append(row.element);
+            }
+        };
+        draw();
+        const rows = Math.min(refunds.length, shown), from = items.ts_autopayinfo_rewarddetail_panel.at[1];
+        for (const [name, top] of [["line_bottom", 218 + rows * height], ["detail_bottom_panel", 329 - (shown - rows) * height]])
+            purchase.get(`ts_autopayinfo_reward${name === "line_bottom" ? "list_" : ""}${name}`).style.top = `${Number(top) - from}px`;
     }
 
     renderAutoPayPrice() {
@@ -911,13 +972,16 @@ export class Shop {
         const summary = this.currentSummary();
         purchase.show("ts_autopayprice_rewardhelp_panel", false);
         purchase.text("ts_autopayprice_txt_itemname", group.name);
-        purchase.text("ts_autopayprice_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
-        purchase.text("ts_autopayprice_txt_coupon_discount", formatPrice(0, summary.currency));
+        purchase.text("ts_autopayprice_txt_itemprice", formatPrice(summary.subtotal, "WON"));
+        // Without a coupon its row is not there, and what is below moves up.
+        const { ts_autopayprice_coupon_panel: coupon, ts_autopayprice_bottom_panel: bottom } = purchase.items;
+        coupon.element.hidden = true;
+        bottom.element.style.top = `${bottom.at[1] - coupon.size[1]}px`;
         purchase.text("ts_autopayprice_txt_reward_discount",
-            summary.discount > 0 ? `-${formatPrice(summary.discount, summary.currency)}`
-                : formatPrice(0, summary.currency));
-        purchase.text("ts_autopayprice_txt_totalprice", formatPrice(summary.total, summary.currency));
-        purchase.text("ts_autopayprice_txt_nextprice", formatPrice(product.price, product.currency));
+            summary.discount > 0 ? `-${formatPrice(summary.discount, "WON")}`
+                : formatPrice(0, "WON"));
+        purchase.text("ts_autopayprice_txt_totalprice", formatNumber(summary.total));
+        purchase.text("ts_autopayprice_txt_nextprice", formatNumber(product.price));
         purchase.checked("ts_autopayprice_btn_agreecheck", false);
         this.updateAutoPayPriceState();
     }
@@ -925,10 +989,7 @@ export class Shop {
     updateAutoPayPriceState() {
         if (this.state.purchasePanel !== "ts_autopayprice_panel") return;
         const { purchase } = this;
-        const summary = this.currentSummary();
-        const agreed = purchase.checked("ts_autopayprice_btn_agreecheck");
-        purchase.enable("ts_autopayprice_btn_pay",
-            !this.state.waiting && summary.canAfford && agreed);
+        purchase.enable("ts_autopayprice_btn_pay", !this.state.waiting);
     }
 
     renderAutoPayResult(view: any, info: any = {}) {
@@ -950,124 +1011,85 @@ export class Shop {
     renderSummary() {
         if (!this.state.product) return;
         const summary = this.currentSummary();
+        if (this.state.product.monthly) return this.renderAutoPayPrice();
+        const { purchase } = this;
         if (this.state.gift) {
+            // 0x550980: the sums of a gift are in won, and it counts the coins, even for what costs TP.
             this.showPurchase("ts_sendgift_panel");
-            const { purchase } = this;
-            const group = this.state.group;
-            const currency = summary.currency === "HANCOIN" ? "WON" : summary.currency;
-            purchase.text("ts_sendgift_txt_itemname", group.name);
-            purchase.text("ts_sendgift_txt_itemprice", formatPrice(summary.subtotal, currency));
-            purchase.text("ts_sendgift_txt_discount",
-                          summary.discount > 0 ? `-${formatPrice(summary.discount, currency)}`
-                              : formatPrice(0, currency));
-            purchase.text("ts_sendgift_txt_totalprice", formatPrice(summary.total, currency));
-            purchase.text("ts_sendgift_txt_static_lackprice",
-                summary.currency === "HANCOIN" ? "부족한 한코인" : "부족한 TP");
-            this.showLack(purchase, "ts_sendgift_txt_lackprice", summary.lack, currency,
-                          purchase.items.ts_sendgift_txt_static_lackprice);
-            if (this.nickEdit.value !== this.state.receiver) {
-                this.nickEdit.value = this.state.receiver;
-            }
-            if (this.msgEdit.value !== this.state.message) {
-                this.msgEdit.value = this.state.message;
-            }
-            this.updateSendGiftState();
+            purchase.show("ts_sendgift_selectfriend_panel", false);
+            purchase.text("ts_sendgift_txt_itemname", this.productLabel());
+            purchase.text("ts_sendgift_txt_totalprice", formatPrice(summary.total, "WON"));
+            purchase.show("ts_sendgift_txt_static_lackprice", summary.lack > 0);
+            purchase.text("ts_sendgift_txt_static_lackprice", "부족한 한코인");
+            purchase.text("ts_sendgift_txt_lackprice", summary.lack ? formatPrice(summary.lack, "WON") : "");
+            purchase.text("ts_sendgift_txt_message", this.hancoin < summary.total
+                ? "한코인이 부족하여 충전 후 선물합니다.\n선물하시겠습니까?" : "선물하시겠습니까?");
             return;
         }
-        if (this.state.product.monthly) return this.renderAutoPayInfo();
+        const { group } = this.state;
         this.showPurchase("ts_payprice_panel");
-        const { purchase } = this;
-        purchase.text("ts_payprice_txt_itemname", this.state.group.name);
-        purchase.text("ts_payprice_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
-        purchase.text("ts_payprice_txt_discount",
-                      summary.discount > 0 ? `-${formatPrice(summary.discount, summary.currency)}`
-                          : formatPrice(0, summary.currency));
+        purchase.text("ts_payprice_txt_itemname", this.productLabel());
         purchase.text("ts_payprice_txt_totalprice", formatPrice(summary.total, summary.currency));
-        purchase.text("ts_payprice_txt_static_lackprice", "부족한 TP");
-        this.showLack(purchase, "ts_payprice_txt_lackprice", summary.lack, summary.currency,
-                      purchase.items.ts_payprice_txt_static_lackprice);
-        purchase.text("ts_payprice_txt_buyinfomsg",
-                      summary.isClub ? "30일마다 자동결제" : (this.state.group.buyInfoMsg || ""));
-        purchase.text("ts_payprice_txt_infomsg",
-                      summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
-                          : summary.discount > 0 ? "이전 이용권 잔액이 차감됩니다." : "");
-        purchase.text("ts_payprice_txt_message",
-                      summary.isClub ? `[${this.state.group.name}]에 가입하시겠습니까?` : "구매하시겠습니까?");
-        purchase.enable("ts_payprice_btn_pay", !this.state.waiting && summary.canAfford);
+        purchase.show("ts_payprice_txt_static_lackprice", false);
+        purchase.text("ts_payprice_txt_lackprice", "");
+        purchase.text("ts_payprice_txt_buyinfomsg", group.buyInfoCheckMsg);
+        purchase.text("ts_payprice_txt_infomsg", group.buyInfoMsg);
+        purchase.text("ts_payprice_txt_message", "결제하시겠습니까?");
     }
 
-    showLack(screen, lackName, lack, currency, staticElement) {
-        const element = screen.get(lackName);
-        element.hidden = lack <= 0;
-        screen.text(lackName, lack > 0 ? formatPrice(lack, currency) : "");
-        if (staticElement) staticElement.hidden = lack <= 0;
+    /** The name of what is bought, such as "닉네임 바꾸기 * 1개" (0x52a070). */
+    productLabel() {
+        const { group, product, quantity } = this.state;
+        const name = productName(group, product, this.meta);
+        return product.per_piece ? `${name} * ${quantity}${t("개")}` : name;
     }
 
-    updateSendGiftState() {
-        if (this.state.purchasePanel !== "ts_sendgift_panel") return;
-        const { purchase } = this;
-        const summary = this.currentSummary();
-        const checked = this.state.receiverCheck;
-        // 0x550980: the panel message depends only on the balance.
-        const text = summary.lack > 0
-            ? (summary.currency === "HANCOIN"
-                ? "한코인이 부족하여 충전 후 선물합니다.\n선물하시겠습니까?"
-                : "TP가 부족하여 구매할 수 없습니다.")
-            : "선물하시겠습니까?";
-        purchase.text("ts_sendgift_txt_message", text);
-        const canSend = !!checked?.ok && checked.member === this.nickEdit.value.trim()
-            && summary.canAfford && !this.state.waiting;
-        purchase.enable("ts_sendgift_btn_send", canSend);
+    /** A name that the server knows is bold until it is changed. */
+    showChecked() {
+        const { receiver } = this.state, { value, style } = this.nickEdit;
+        style.fontWeight = receiver && receiver === value ? "bold" : "";
     }
 
-    async checkReceiver() {
+    /** A message over the purchase window, and then back to a field. */
+    async refuse(text, field?) {
+        await this.say(text, false, OVER_PURCHASE);
+        field?.focus();
+    }
+
+    checkReceiver() {
         const member = this.nickEdit.value.trim();
-        if (!member || this.state.waiting) return;
-        if (member === this.lobby.name) {
-            this.state.checkMember = member;
-            this.state.receiverCheck = null;
-            this.say("잘못된 닉네임입니다.\n다시 확인하고 입력해 주세요.");
-            this.updateSendGiftState();
-            return;
-        }
+        if (!member) return this.refuse(NO_RECEIVER, this.nickEdit);
         this.state.checkMember = member;
-        this.state.receiverCheck = null;
-        try {
-            await this.channel.ask("Channel_CheckCharacterIdExistToS", { member },
-                                   "Channel_CheckCharacterIdExistToC");
-        } catch (error) {
-            console.error(error);
-        }
-        this.updateSendGiftState();
+        this.channel.send("Channel_CheckCharacterIdExistToS", { member });
+    }
+
+    onCheckReceiver(info) {
+        if (this.state.purchasePanel !== "ts_sendgift_panel" || info.member !== this.state.checkMember) return;
+        if (Number(info.result) !== 0 || info.member === this.lobby.name) return this.refuse(WRONG_RECEIVER, this.nickEdit);
+        this.state.receiver = this.nickEdit.value = info.member;
+        this.showChecked();
+        this.msgEdit.focus();
+        // 0x552530: an item for a player's rating has a word of the receiver's grade.
+        if (!["T10021", "T10022"].includes(parseProductCode(this.state.product?.code).item)) return;
+        const allowed = Number(info.grade) < SUPERMAN;
+        if (!allowed) this.state.receiver = null;
+        this.refuse(`※${PLAIN}${info.member}${SMALL}님께서는${PLAIN}${info.grade_name}${SMALL}${allowed
+            ? "등급으로 선물하기가 가능하지만 초인이 되기전에 사용을 하셔야 합니다." : "등급으로 선물이 불가능합니다."}`, this.nickEdit);
     }
 
     submitBuy() {
         const product = this.state.product;
         if (!product || this.state.waiting) return;
-        const summary = this.currentSummary();
-        if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
+        const receiver = this.nickEdit.value.trim(), message = this.msgEdit.value.trim();
         if (this.state.gift) {
-            const receiver = this.nickEdit.value.trim();
-            if (!receiver || receiver === this.lobby.name) {
-                return void this.say("잘못된 닉네임입니다.\n다시 확인하고 입력해 주세요.");
-            }
-            if (!this.state.receiverCheck?.ok || receiver !== this.state.receiverCheck.member) {
-                return void this.say("닉네임을 확인해 주세요.");
-            }
-            const parsedItem = parseProductCode(product.code).item;
-            if (parsedItem === "T10021" || parsedItem === "T10022") {
-                return void this.say("등급으로 선물이 불가능합니다.");
-            }
-            const refusal = this.localRefusal(product, true);
-            if (refusal) return void this.say(refusal);
-            this.state.receiver = receiver;
-            this.state.message = this.msgEdit.value.trim();
+            if (!receiver) return this.refuse(NO_RECEIVER, this.nickEdit);
+            if (receiver !== this.state.receiver) return this.refuse(UNCHECKED_RECEIVER);
+            if (!message) return this.refuse("메시지를 입력해주세요.", this.msgEdit);
         }
         this.state.waiting = true;
         const fields = buyRequestFields({
             code: product.code, quantity: this.state.quantity, gift: this.state.gift,
-            receiver: this.state.gift ? this.state.receiver : "",
-            message: this.state.gift ? this.state.message : "",
+            receiver: this.state.gift ? receiver : "", message: this.state.gift ? message : "",
             selfName: this.lobby.name,
         });
         this.channel.send("Shop_ReqBuyProductToS", fields);
@@ -1079,12 +1101,15 @@ export class Shop {
         const { purchase } = this;
         const group = this.state.group;
         this.state.resultKind = view.kind;
-        purchase.text("ts_payresult_txt_item", group?.name || view.name || "");
+        purchase.text("ts_payresult_txt_item", group ? this.productLabel() : view.name);
         purchase.text("ts_payresult_txt_message", view.complete);
         const icon = group ? this.iconForGroup(group)
             : view.icon || itemIcon(parseProductCode(info.code).item, this.meta);
         this.drawIcon(purchase.get("ts_payresult_panel_icon"), icon, false);
-        purchase.show("ts_payresult_btn_myitem", view.kind === "item");
+        // 0x54fae0: over another screen, and after some goods, OK is alone and in the middle.
+        const alone = view.kind === "item" && (!this.popup.element.hidden || NOT_IN_ITEMS.test(info.code));
+        purchase.get("ts_payresult_btn_ok").style.translate = alone ? "41px" : "";
+        purchase.show("ts_payresult_btn_myitem", view.kind === "item" && !alone);
         purchase.show("ts_payresult_btn_embleminventory", view.kind === "emblem");
         purchase.show("ts_payresult_btn_titleinventory", view.kind === "title");
         purchase.show("ts_payresult_btn_ok", true);
@@ -1094,7 +1119,7 @@ export class Shop {
         this.showPurchase("ts_sendresult_panel");
         const { purchase } = this;
         purchase.text("ts_sendgift_txt_receivernickname", info.receiver || this.state.receiver);
-        purchase.text("ts_sendgift_txt_item", this.state.group?.name || view.name || "");
+        purchase.text("ts_sendgift_txt_item", this.state.product ? this.productLabel() : view.name);
         this.drawIcon(purchase.get("ts_sendgift_panel_icon"), this.state.group?.icon || view.icon, false);
     }
 
@@ -1108,13 +1133,10 @@ export class Shop {
         screen.show("ts_myitem_usingitem_board", tab === 0);
         screen.show("ts_myitem_autopayitem_board", tab === 1);
         screen.show("ts_myitem_gift_board", tab === 2);
-        screen.show("ts_myitem_coupon_board", tab === 3);
-        screen.show("ts_myitem_coupon", tab === 3);
         screen.show("ts_myitem_list_scroll", tab !== 1);
         if (tab === 0) this.drawUsing();
         else if (tab === 1) this.drawAutopay();
-        else if (tab === 2) this.drawGifts();
-        else this.drawCoupons();
+        else this.drawGifts();
     }
 
     scrollList(which, container, count, visible) {
@@ -1129,6 +1151,7 @@ export class Shop {
             container.inner.style.top = `${-this.state.scroll[which] * MY_ROW_HEIGHT}px`;
         };
         bar.range(most, 1, Math.max(visible - 1, 1));
+        bar.element.hidden = most === 0;
         bar.move(value);
         this.scrolling = false;
         container.inner.style.top = `${-value * MY_ROW_HEIGHT}px`;
@@ -1208,29 +1231,14 @@ export class Shop {
         this.scrollList("gift", myViews.gift, gifts.length, GIFT_ROWS);
     }
 
-    drawCoupons() {
-        const { screen, myViews } = this;
-        const coupons = this.coupons ?? [];
-        const inner = myViews.coupon.inner;
-        inner.replaceChildren();
-        for (const [index, coupon] of coupons.entries()) {
-            const row = screen.copy(["coupon_itemelem_panel"]);
-            row.element.hidden = false;
-            Object.assign(row.element.style, { left: "0px", top: `${index * MY_ROW_HEIGHT}px`,
-                                               width: "561px", height: "50px" });
-            const fields = coupon._0 !== undefined ? [coupon._0, coupon._1, coupon._2] :
-                [coupon.name, coupon.duration, coupon.expDate];
-            row.text("coupon_itemelem_couponname", fields[0] || "");
-            row.text("coupon_itemelem_couponduration", fields[1] || "");
-            row.text("coupon_itemelem_couponexpdate", fields[2] || "");
-            row.show("coupon_itemelem_btn_usecoupon", false);
-            inner.append(row.element);
-        }
-        this.scrollList("coupon", myViews.coupon, coupons.length, GIFT_ROWS);
-    }
-
-    useGift(gift) {
+    async useGift(gift) {
         if (this.state.usingGift != null) return;
+        const { item } = parseProductCode(gift.code);
+        const used = activeItems(this.inventory, this.now).some(({ code }) => code === item);
+        const refused = Number(this.ownMember.grade) >= SUPERMAN;
+        const question = giftQuestion(gift, { used, refused });
+        if (refused && isExceptionGift(gift)) return void this.say(question);
+        if (!await this.say(question, true)) return;
         this.state.usingGift = gift.id;
         this.channel.send("Shop_RequestUseGiftToS", giftUseFields(gift));
     }
@@ -1353,13 +1361,12 @@ export class Shop {
         const { lobby } = this;
         const own = this.ownMember;
         const inv = this.inventory;
-        const title = lobby.aliasOf(own);
+        const title = lobby.titleOf(own);
         const now = this.now;
         const counts = missionCounts(missionRows(lobby.missions, lobby.missionStates));
         const active = activeItems(inv, now).length + exceptionGifts(inv, now).length;
         const myTab = this.state.myTab;
-        const itemCount = myTab === 2 ? giftsView(inv, this.meta, now).length
-            : myTab === 3 ? (this.coupons ?? []).length : active;
+        const itemCount = myTab === 2 ? giftsView(inv, this.meta, now).length : active;
         this.screen.text("shop_myinfo_txt_playertitle", title);
         this.screen.text("shop_myinfo_txt_nickname", lobby.name || own.member || "");
         this.screen.text("shop_myinfo_txt_tetrispoint", formatPrice(this.points, "TP"));
@@ -1375,14 +1382,13 @@ export class Shop {
         this.screen.text("myitem_myinfo_txt_happycube", String(lobby.cubes ?? 0));
         if ("ts_myitem_txt_itemcount" in this.screen.items) {
             const info = this.screen.items.ts_myitem_txt_itemcount.window;
-            const noun = myTab === 3 ? "쿠폰" : "아이템";
             info.clear();
             info.addLine({
-                text: `총 ${itemCount} 개의 ${noun}을 갖고 있습니다.`,
+                text: `총 ${itemCount} 개의 아이템을 갖고 있습니다.`,
                 parts: [
                     { text: "총 ", color: "#0c3a64", bold: false },
                     { text: String(itemCount), color: "#fff200", bold: true },
-                    { text: ` 개의 ${noun}을 갖고 있습니다.`, color: "#0c3a64", bold: false },
+                    { text: ` 개의 아이템을 갖고 있습니다.`, color: "#0c3a64", bold: false },
                 ],
             }, 0);
         }
@@ -1408,12 +1414,8 @@ export class Shop {
         holder.append(icon);
     }
 
-    say(text, question = false) {
-        if (!text) return Promise.resolve(true);
-        const box = this.lobby.screen.get("ch_MessageBox_Dlg_group");
-        const answer = this.lobby.dialogs.say(text, question);
-        box.style.zIndex = 3000;
-        if (box.parentElement) box.parentElement.style.zIndex = "2900";
-        return answer;
+    /** `place`: the corner of the window, if it is not in the middle of the screen. */
+    say(text, question = false, place = undefined) {
+        return text ? this.lobby.dialogs.messagePopup(text, question, place) : Promise.resolve(true);
     }
 }

@@ -3,7 +3,7 @@
 import { HAPPY_CELL, HAPPY_FACE } from "./rules.ts";
 import { rotateItems } from "./items.ts";
 
-const RETRY = 3000;
+const RETRY = 3000, WAITS = 0;    // WAITS: the state of a member who is not in the game
 const [OWN, SEND_BOARD, WAITING, START_AGAIN, WATCHING, NEW_ROOM, BUTTON, ACK] =
     [2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -70,7 +70,10 @@ export class Watch {
         screen.show("waiting_self", !this.own && !!(this.waiting & (1 << room.seat)));
         for (let at = 0; at < 5; at++) {
             const seat = at < room.seat ? at : at + 1;
-            screen.show(`spectating${at}`, !!room.members[seat] && this.watches(seat));
+            const member = room.members[seat], watches = !!member && this.watches(seat);
+            screen.show(`spectating${at}`, watches);
+            // Somebody who came during the game waits for the next one (0x574050, 0x4e3120).
+            screen.show(`standby${at || ""}`, room.inGame && !watches && member?.state === WAITS);
         }
     }
 }

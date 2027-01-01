@@ -84,7 +84,7 @@ export function resultColumns(mode, report, reports = [], ownMember = null) {
     base.speed = (Number(r.speed) || 0).toFixed(1);
     base.attackline = String(int(r.attack_lines));
     base.attackspeed = (Number(r.attack_speed) || 0).toFixed(1);
-    base.combo = String(int(r.max_combo));
+    base.combo = String(int(r.max_combo)).padStart(3, "\u00a0");     // "%3d"
     return base;
 }
 

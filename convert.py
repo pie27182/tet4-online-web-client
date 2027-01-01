@@ -45,9 +45,7 @@ EMBLEMS = "tet4/tet4channel/images/icon/emblem/"
 BLOCKS = {22: "main", 16: "next_16", 12: "next_10", 10: "sub"}               # by the size of a cell
 SKIPPED = {
     *(f"tet4/images/mino_{name}.png" for name in BLOCKS.values()),      # files of their own
-    "tet4/images/tip_text.hsv",                                         # text in src/tips.ts
-    "tet4/images/t-stamp/t-stamp2.hsv",                                 # an event long over
-    "tet4/tet4channel/images/dlg/accuse/_popup_accuse_okbg.bmp"}         # and support notice
+    "tet4/images/t-stamp/t-stamp2.hsv"}                                 # an event long over
 MAPS = {"Y": "query2", "N": "query1", "R": "rmquery1", "S": "smquery1", "H": "shadow"}   # by mode
 MUSIC = 900_000                             # bytes: a longer sound is a file of its own
 SEE_THROUGH = 255, 0, 255                   # in pictures without transparency
@@ -85,6 +83,8 @@ def main() -> None:
                 files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
             if name == "shop":             # The shop's names, descriptions and item icons.
                 files.update(path for path in game if path.startswith("tet4/shop/icons/"))
+                files.update(("tet4/shop/dialog/popup_btn_close.png",   # the code adds them to a window
+                              "tet4/shop/dialog/popup_itembuy_bg.png"))
             for path in sorted(files - SKIPPED):
                 if "/0205_goothergame/" in path:             # adverts for other games
                     continue
@@ -239,8 +239,9 @@ def color(node: ET.Element | None) -> str | None:
 
 
 def korean(text: str) -> str:
-    """The files lack a character where a byte is left over at the end."""
-    decoded = base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    """The client reads the bits that are left over at the end as one more character."""
+    bits = text.rstrip("=")
+    decoded = base64.b64decode(bits + "A" * (-len(bits) % 4)).rstrip(b"\0").decode("cp949", "replace")
     return decoded.replace("한게임 ID", "ID")
 
 

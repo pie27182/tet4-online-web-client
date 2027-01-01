@@ -9,7 +9,9 @@ export const RANDOM_NAMES = {
 };
 /** How many places before the maps of a mode are random choices. */
 export const randomPlaces = (mode) => (RANDOM_NAMES[mode] ?? COMMON).length;
-const KINDS = [0, 5239, 5238, 5237];            // new, recommended, popular
+// What a map is called in brackets and its colour (0x40ca20): by its kind, and by its level in Race and Painting.
+const KINDS = [[5239, "#ffcccc"], [5239, "#ffcccc"], [5238, "#66ffff"], [5237, "#99cc00"]];
+const LEVELS = [[178, "#b3ff6b"], [179, "#5fc1ff"], [180, "#ff9fb6"]];
 const ROWS = 8;
 
 export class MapList extends Screen {
@@ -51,15 +53,23 @@ export class MapList extends Screen {
     }
 
     draw() {
-        const { maps, lobby, mapPlace, rules } = this.room, { texts } = lobby.pack;
-        const names = RANDOM_NAMES[rules?.[0]] ?? COMMON;
+        const { maps, mapPlace } = this.room;
         this.rows.forEach((button, at) => {
-            const place = this.first + at, map = maps[place - this.places];
-            const label = map?.kind ? `[${t(texts[KINDS[map.kind]])}]` : "   *   ";
-            button.firstChild.textContent = label + "   "
-                + t(map?.name ?? texts[names[place] ?? names[0]]);
+            const place = this.first + at, [text, colour] = this.row(place, maps[place - this.places]);
+            button.firstChild.textContent = text;
+            button.style.color = colour;
             button.classList.toggle("checked", place === mapPlace);
             button.setAttribute("aria-pressed", String(place === mapPlace));
         });
+    }
+
+    /** The text of a row, with the spaces of the original, and its colour. */
+    row(place, map) {
+        const { lobby, modeLetter: mode } = this.room, { texts } = lobby.pack;
+        const random = RANDOM_NAMES[mode] ?? COMMON;
+        if (!map) return ["    *      " + t(texts[random[place]] ?? ""), "white"];
+        if (mode === "S") return [" ".repeat(11) + t(map.name), "#e6ecb7"];
+        const [kind, colour] = "RH".includes(mode) ? LEVELS[map.level] : KINDS[map.kind];
+        return [`[${t(texts[kind])}]   ${t(map.name)}`, colour];
     }
 }

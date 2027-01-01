@@ -19,7 +19,9 @@ body { margin: 0; height: 100vh; height: 100dvh; display: grid; place-content: c
 #game:lang(en) :is(.Text, .lines div) { word-break: normal; overflow-wrap: anywhere; }
 #game .dots { text-overflow: ellipsis; }
 #game .lines { position: relative; height: 100%; overflow: hidden; }
-#game .lines div { position: static; white-space: pre-wrap; word-break: break-all; }
+#game .message { display: grid; place-content: center; }
+#game .message .lines { height: auto; max-height: 96px; max-width: 260px; }
+#game .lines div { position: static; min-height: 1lh; white-space: pre-wrap; word-break: break-all; }
 
 /* What the page draws itself (draw.js, look/): the element, ::before and ::after are its layers, from
    below; then come the words, then what is inside. --state is for pieces of the original picture. */
@@ -52,11 +54,12 @@ div.drawn { --width: 0px; }
         calc(var(--width) * -1 * (var(--checked, 0) + var(--state, 0)))
         calc(var(--height) * -1 * var(--row, 0));
 }
+#game :is(.Radio, .CheckBox)::before { top: round(down, (100% - var(--height)) / 2, 1px); }
 .press:hover { --state: 2; }
 .press:hover:active { --state: 3; }
 .press:disabled { --state: 1; }
 .press.checked, .drawn.checked { --checked: 4; }
-#game .map-choice { text-align: left; font: 12px/15px Mona; color: white; }
+#game .map-choice { text-align: left; font: 12px/15px Mona; }
 .map-choice span { position: relative; margin-left: 12px; white-space: pre; }
 /* The game takes the mouse only where it does something. */
 #game .Tile, #game .Sprite, #game .BackGround, #game canvas { pointer-events: none; }
@@ -68,6 +71,11 @@ div.drawn { --width: 0px; }
     content: ""; position: absolute; left: -1024px; top: -768px; width: 3072px; height: 2304px;
 }
 #game .modal .Tile, #game .Tile button { pointer-events: auto; }
+
+/* The report of a player (report.ts) */
+#game .btnradio:has(.report-kind) { clip-path: none; }
+#game .report-kind { position: absolute; left: 19px; top: 1px; font: 12px/14px Mona; color: #636363; white-space: nowrap; }
+#game [data-name="ch_accuseuser_Dlg_accuseedit"] { padding-bottom: 36px; box-sizing: border-box; }
 
 /* The tips in the room */
 #game .tips {
@@ -101,3 +109,6 @@ div.drawn { --width: 0px; }
     #entry .window input:not([type=radio], [type=checkbox]) { height: 34px; font-size: 16px; }
     #entry .window-button { min-height: 34px; }
 }
+
+/* The hint of a field goes when the player comes to write. */
+#game input:focus::placeholder { color: transparent; }
