@@ -5,8 +5,9 @@ import { createBoardLayer, type BoardLayer } from "./board-layer.ts";
 import { COLUMNS, HAPPY_CELL, HAPPY_FACE, NOTHING, ROWS, cellsOf } from "./rules.ts";
 
 const GHOST = 0x37 / 0xFF;                  // how much one sees of it
-const TARGET_ALPHA = 0.34;                  // Painting's picture behind the field
-const OUTSIDE = 0x44;                       // a falling block outside the picture
+const UNPAINTED = 0x43;                     // a cell of Painting's picture still to fill
+const MISPLACED = 0x42;                     // a block that has landed outside the picture
+const OUTSIDE = 0x44;                       // the ghost outside the picture
 export const GREY = 0x2F;                   // the blocks of one who is out
 const MARGIN = 40;                          // the effects go a little over the field's edge
 const MESSAGES = {                          // which part of an animation belongs to which kind
@@ -18,7 +19,7 @@ export class Board {
     group: string;
     large: boolean;
     target: number[] | null;
-    mask: Uint8Array | null;
+    painting: boolean;
     items: Record<string, any>;
     tens: any;
     size: number;
@@ -33,7 +34,8 @@ export class Board {
         this.screen = screen;
         this.group = group;
         this.large = large;
-        this.target = this.mask = null;
+        this.target = null;
+        this.painting = false;
         this.items = Object.fromEntries(Object.entries({
             back: "field_back", field: "group_field_matrix", blocks: "group_matrix_mino",
             effects: "group_matrix_effect", block: "mino_field", landed: "hsv_fix",
@@ -79,10 +81,26 @@ export class Board {
         }
     }
 
-    /** Painting's target picture: a mask behind the blocks, not blocks of the field. */
-    setTarget(cells) {
+    /** Painting's picture: seen whole before a game, and a place to fill in one. */
+    setTarget(cells, painting = false) {
         this.target = cells?.length ? Array.from(cells) : null;
-        this.mask = this.target ? Uint8Array.from(this.target) : null;
+        this.painting = painting;
+    }
+
+    /** CTetMatrix_Shadow::m_570870: a landed block takes the colour of the picture under it. */
+    shown(cell: number, column: number, row: number): number {
+        if (!this.target) return cell;
+        const picture = this.target[row * COLUMNS + column];
+        if (!this.painting) return picture;
+        if (cell) return picture || MISPLACED;
+        return picture && UNPAINTED;
+    }
+
+    /** CTetSceneManager_Shadow::vf14: the ghost is crossed out where the picture has nothing. */
+    ghost(cell: number, column: number, row: number): number {
+        const inField = row >= 0 && row < ROWS && column >= 0 && column < COLUMNS;
+        const astray = this.target && inField && !this.target[row * COLUMNS + column];
+        return astray ? OUTSIDE : cell;
     }
 
     /** The four blocks of a Happy Cube are drawn from the original's pictures. */
@@ -109,19 +127,11 @@ export class Board {
 
     draw(field) {
         this.lastField = field;
-        const layer = this.settled, { size } = this;
+        const layer = this.settled;
         layer.clear();
-        if (this.target) {
-            layer.alpha = TARGET_ALPHA;
-            for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) {
-                const cell = this.target[row * COLUMNS + column];
-                if (cell) this.paint(layer, cell, column, row);
-            }
-            layer.alpha = 1;
-        }
         for (let row = 0; row < ROWS; row++) {
             for (let column = 0; column < COLUMNS; column++) {
-                const cell = field.at(column, row);
+                const cell = this.shown(field.at(column, row), column, row);
                 if (cell) this.paint(layer, cell, column, row);
             }
         }
@@ -141,25 +151,24 @@ export class Board {
 
     /** The piece, and its ghost in the row where it would land. */
     drawPiece(piece, landing) {
-        const layer = this.falling, { size } = this;
+        const layer = this.falling;
         if (!layer) return;
         layer.clear();
         if (!piece) return;
         const cells = [...cellsOf(piece.box)];
         layer.alpha = GHOST;
         if (landing !== undefined && landing !== piece.top) for (const [x, y, cell] of cells) {
-            this.paint(layer, cell, piece.left + x, landing + y);
+            const column = piece.left + x, row = landing + y;
+            this.paint(layer, this.ghost(cell, column, row), column, row);
         }
         layer.alpha = 1;
         let face = null;
         for (const [x, y, cell] of cells) {
             const column = piece.left + x, row = piece.top + y;
-            const outside = this.mask && row >= 0 && row < ROWS && column >= 0 && column < COLUMNS
-                && !this.mask[row * COLUMNS + column];
-            this.paint(layer, outside ? OUTSIDE : cell, column, row);
+            this.paint(layer, cell, column, row);
             if (piece.happy && !face || piece.happy && (column > face.column ||
                     (column === face.column && row < face.row))) {
-                if (!outside) face = { column, row };
+                face = { column, row };
             }
         }
         if (piece.happy && face) this.face(layer, face.column, face.row);

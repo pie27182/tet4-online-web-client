@@ -57,6 +57,7 @@ const NEVER = 0xFFFFFFFF;
 
 // The numbers of the texts that the room says by itself
 const [ENTERED, LEFT, HOST, STARTED, ENDED, WRONG_TEAMS] = [5400, 5401, 5103, 5111, 5102, 5112];
+const RANK_OF = 5106;
 const [PRACTICE, PRACTICE_OVER, GHOST_ON, GHOST_OFF] = [5601, 5600, 5502, 5503];
 const [WILL_LEAVE, WILL_STAY] = [5703, 5225];
 const CLEARED = {                           // and those of cleared lines, with their sounds
@@ -101,7 +102,9 @@ export class Room {
             });
         }
         if (this.modeLetter === "H") {
-            for (const name of ["group_playtime_color", "my_number_time_ef"]) {
+            // tet4ui_shadow.xml hides the players' side and shows the mission; the client turns both.
+            this.screen.show("group_player", true);
+            for (const name of ["group_mission", "group_playtime_color", "my_number_time_ef"]) {
                 if (name in this.screen.items) this.screen.show(name, false);
             }
         }
@@ -736,7 +739,8 @@ export class Room {
         // 0x4c0330: the practice button is shown only while exactly one gamer
         // is in the room (and waiting, not already practising).
         const alone = waiting && this.members.filter(Boolean).length === 1 && me?.state === WAITING;
-        const reserve = this.inGame && !practising && plays && !!me.team;
+        const reserve = this.inGame && !practising && plays
+            && (!!me.team || this.modeLetter === "H");
         // 0x4c0330 plays StartBT (0x51) when the local start button becomes ready.
         const startReady = waiting && ready && !watch.pending && !this.starting;
         if (startReady && !this.startReady) sound("StartBT");
@@ -787,10 +791,6 @@ export class Room {
         if (code === "Enter") return this.screen.get("chat_edit").focus();
         if (code === "Space" && !this.play) this.askToStart();
         if (this.modeLetter === "H" && this.play && this.countdown <= 0) {
-            if (code === "Digit6" && !event.repeat) {
-                this.skipPiece();
-                return event.preventDefault();
-            }
             if (code === "F1" && !event.repeat) {
                 this.paintingEnd(false);
                 return event.preventDefault();
@@ -1049,12 +1049,12 @@ export class Room {
             if (plays) {
                 if (mode === "H") {
                     member.field.fill([]);
-                    member.board.setTarget(this.mapCells);
+                    member.board.setTarget(this.mapCells, true);
                 } else {
                     member.field.fill(this.mapCells);
                     member.board.setTarget(null);
                 }
-            } else {
+            } else if (mode !== "H") {          // Painting's picture stays with who sits out
                 member.field.fill([]);
                 member.board.setTarget(null);
             }
@@ -1106,7 +1106,7 @@ export class Room {
         this.resetMemberItems(me, true);
         this.bombClock = 0;
         if (mode === "H") {
-            me.board.setTarget(cells);
+            me.board.setTarget(cells, true);
             field.fill([]);
         } else {
             me.board.setTarget(null);
@@ -1251,6 +1251,8 @@ export class Room {
             if (action === "left") action = "right";
             else if (action === "right") action = "left";
         }
+        // CTetMatrix_Shadow::vf24: Painting skips the piece where the other modes hold it.
+        if (this.modeLetter === "H" && action === "hold") return this.skipPiece();
         const piece = this.play.piece;
         // 0x4e7314 compares the matrix anchor x (piece+4), which is left + OFFSET_X.
         const anchorX = piece.left + (piece.offsetX ?? 0);
@@ -2148,7 +2150,7 @@ export class Room {
         for (const member of this.participants ?? []) {
             Object.assign(member, { skips: 0, shadowDone: false, shadowTimeover: false,
                                     finishAt: 0, endPressedAt: 0 });
-            member.board.setTarget(this.mapCells);
+            member.board.setTarget(this.mapCells, true);
             member.board.draw(member.field);
         }
         const now = performance.now();
@@ -2158,6 +2160,7 @@ export class Room {
             startedAt: now, deadline: now + SHADOW_DELAY, finishAt: 0, practiceDeadline: 0,
             elapsed: 0, warnState: 0,
         };
+        this.percent = 0;
         this.setGameEnd(false);
         this.updatePaintingUI();
     }
@@ -2194,86 +2197,28 @@ export class Room {
                 startedAt: now, deadline: Infinity, finishAt: 0,
                 practiceDeadline: now + SHADOW_PRACTICE_LIMIT, elapsed: 0, warnState: 0,
             };
+            this.percent = 0;
             this.setGameEnd(false);
             this.updatePaintingUI();
         } else this.mapCells = cells ?? [];
     }
 
-    /** CTetSceneManager_Shadow::m_56f9e0: TICK warnings at the exact elapsed thresholds. */
+    /** CTetSceneManager_Shadow::m_56f9e0: what is said of the time left, and its tick. */
     tickPaintingWarning(elapsed = this.painting?.elapsed ?? this.time ?? 0) {
         const painting = this.painting;
         if (!painting) return;
         const minutes = Math.floor(elapsed / 60000);
         const seconds = Math.floor((elapsed % 60000) / 1000);
-        let state = painting.warnState ?? 0;
-        let ticks = 0;
-        for (;;) {
-            if (state === 0) {
-                if (seconds < 1) break;
-                painting.warnState = 1;         // displays "(제한시간:3분)", no sound
-                break;
-            }
-            if (state === 1) {
-                if (minutes < 1) break;
-                painting.warnState = 2; ticks++; break;
-            }
-            if (state === 2) {
-                if (minutes < 2) break;
-                painting.warnState = 3; ticks++; break;
-            }
-            if (state === 3) {
-                if (minutes < 2 || seconds < 30) break;
-                painting.warnState = 4; ticks++; break;
-            }
-            if (state === 4) {
-                if (minutes < 2 || seconds < 50) break;
-                painting.warnState = 5; ticks++; break;
-            }
-            if (state === 5) {
-                if (minutes < 2 || seconds < 51) break;
-                painting.warnState = 6; ticks++; break;
-            }
-            if (state === 6) {
-                if (minutes < 2) break;
-                if (seconds >= 52) { painting.warnState = 7; ticks++; }
-                state = 7;
-                continue;                       // fallthrough in 0x56fb2b
-            }
-            if (state === 7) {
-                if (minutes < 2 || seconds < 53) break;
-                painting.warnState = 8; ticks++; break;
-            }
-            if (state === 8) {
-                if (minutes < 2 || seconds < 54) break;
-                painting.warnState = 9; ticks++; break;
-            }
-            if (state === 9) {
-                if (minutes < 2) break;
-                if (seconds >= 55) { painting.warnState = 10; ticks++; }
-                state = 10;
-                continue;                       // fallthrough in 0x56fbb6
-            }
-            if (state === 10) {
-                if (minutes < 2 || seconds < 56) break;
-                painting.warnState = 11; ticks++; break;
-            }
-            if (state === 11) {
-                if (minutes < 2 || seconds < 57) break;
-                painting.warnState = 12; ticks++; break;
-            }
-            if (state === 12) {
-                if (minutes < 2) break;
-                if (seconds >= 58) { painting.warnState = 13; ticks++; }
-                state = 13;
-                continue;                       // fallthrough in 0x56fc3e
-            }
-            if (state === 13) {
-                if (minutes < 2 || seconds < 59) break;
-                painting.warnState = 14; ticks++; break;
-            }
-            break;
+        for (let again = true; again;) {
+            const state = painting.warnState ?? 0, warning = PAINTING_WARNINGS[state];
+            if (!warning) return;
+            const [minute, second, text, font] = warning;
+            if (minutes < minute || seconds < second) return;
+            painting.warnState = state + 1;
+            this.tell(text, font);
+            if (state) sound("Tetris_TICK");
+            again = state === 6 || state === 9 || state === 12;     // no break in the original
         }
-        for (let at = 0; at < ticks; at++) sound("Tetris_TICK");
     }
 
     updatePainting() {
@@ -2284,6 +2229,7 @@ export class Room {
             percent: paintingPercent(stats.ratio),
         });
         this.me.ratio = stats.ratio;
+        this.percent = this.painting.percent;
         this.updatePaintingUI();
         if (this.painting.finished) {
             this.setGameEnd(false);
@@ -2305,7 +2251,8 @@ export class Room {
 
     updatePaintingUI() {
         const { screen } = this;
-        const count = this.painting?.skips ?? 0;
+        // Both numbers are seen until the next game.
+        const count = this.me?.skips ?? 0;
         const skipDigits = [Math.floor(count / 100) % 10, Math.floor(count / 10) % 10, count % 10];
         const showSkip = [count >= 100, count >= 10, true];
         skipDigits.forEach((digit, at) => {
@@ -2314,7 +2261,7 @@ export class Room {
             screen.show(name, showSkip[at]);
             screen.tile(name, digit);
         });
-        const percent = Math.max(0, Math.min(this.painting?.percent ?? 0, 100));
+        const percent = Math.max(0, Math.min(this.percent ?? 0, 100));
         const percentDigits = [Math.floor(percent / 100) % 10, Math.floor(percent / 10) % 10, percent % 10];
         const showPercent = [percent >= 100, percent >= 10, true];
         percentDigits.forEach((digit, at) => {
@@ -2332,7 +2279,6 @@ export class Room {
 
     setGameEnd(on) {
         const { screen } = this;
-        if (screen.items.group_btn_gameend) screen.show("group_btn_gameend", !!on);
         if (screen.items.button_gameend) screen.enable("button_gameend", !!on);
         if (screen.items.gameend_noti) screen.tile("gameend_noti", on ? 1 : 0);
         const animation = screen.items.gameend_hsv_1?.animation;
@@ -2369,11 +2315,11 @@ export class Room {
     }
 
     skipPiece() {
-        if (this.modeLetter !== "H" || this.painting?.finished || this.frozen) return;
+        if (this.modeLetter !== "H" || this.painting?.finished || this.frozen) return false;
         const play = this.play, me = this.me;
-        if (!play?.piece || !me) return;
+        if (!play?.piece || !me) return false;
         const count = me.skips ?? 0;
-        if (count >= 999) return;
+        if (count >= 999) return false;
         me.skips = count + 1;
         if (this.painting) this.painting.skips = me.skips;
         sound("Tetris_hold_waste_03");
@@ -2391,24 +2337,14 @@ export class Room {
         }
         this.drawPiece();
         this.drawNext();
+        return true;
     }
 
     /** CTetMatrix_Shadow::m_570ef0: a skip animation on each occupied cell of the piece. */
-    playSkipEffects(piece) {
-        const { screen } = this;
-        const key = "tet4/images/shadowmode/shadow_skip_.hsv";
-        const parent = screen.items.group_matrix_effect_main;
-        if (!piece || !parent || !(key in (screen.pack?.animations ?? {}))) return;
-        for (const [x, y] of cellsOf(piece.box)) {
-            const element = document.createElement("div");
-            Object.assign(element.style, {
-                position: "absolute", width: "25px", height: "25px",
-                left: `${(piece.left + x) * 22}px`, top: `${(piece.top + y) * 22}px`,
-            });
-            parent.append(element);
-            const animation = new Animation(screen.pack, key, element);
-            animation.play(0, 1);
-            setTimeout(() => { animation.stop(); element.remove(); }, 700);
+    playSkipEffects({ box, left, top }) {
+        const { effects, size } = this.me.board;
+        for (const [x, y] of cellsOf(box)) {
+            effects.add(this.screen.items.hsv_skip.animation, 0, (left + x) * size, (top + y) * size);
         }
     }
 
@@ -2604,13 +2540,23 @@ export class Room {
         this.finish({ out: 0 });
     }
 
+    /** CTetMainBody::vf3c: nothing after a game without reports, or one that does not count. */
+    tellRanks(reports) {
+        const own = reports.find(({ member }) => member === this.lobby.name);
+        if (!reports.length || (own?.void || this.void) && !this.lobby.gameCounts) return;
+        this.say(ENDED);
+        for (const { member, rank } of reports) {
+            this.tell(format(this.lobby.pack.texts[RANK_OF], member, rank), 8);
+        }
+    }
+
     end(reports) {
         clearTimeout(this.checkTimer);
         if (this.practising) this.finish();
         this.inGame = false;
         this.participants = null;
         this.watch.waiting = 0;
-        this.say(ENDED);
+        this.tellRanks(reports);
         // A server result can arrive before the local player finishes.
         // Tet4 also stops the board alarm in the result handler (0x579ecf).
         this.stopPlay();
@@ -4192,6 +4138,15 @@ const BOXES = { checkbox_ghost: "ghost", checkbox_effect: "effects", checkbox_bg
 const SLIDERS = { slide_bgm: "musicVolume", slide_effect: "effectsVolume" };
 const TABS = { tab_tip: "group_tip", tab_option: "group_option", tab_map: "group_map",
                tab_keysetting: "group_keysetting" };
+// CTetSceneManager_Shadow::m_56f9e0: [minutes, seconds, text, font]
+const PAINTING_WARNINGS: [number, number, string, number][] = [
+    [0, 1, "(제한시간:3분)", 0],
+    [1, 0, "1분 지났습니다.(120초 남았습니다)", 0],
+    [2, 0, "2분 지났습니다.(60초 남았습니다)", 0],
+    [2, 30, "30초 남았습니다.", 0],
+    ...Array.from({ length: 10 }, (_, at): [number, number, string, number] =>
+        [2, 50 + at, `${10 - at}초 남았습니다.`, 7]),
+];
 const HIDDEN = [
     "button_start", "button_practice", "button_practice_stop", "button_exit_reserve",
     "button_exit_cancel", "group_result", "group_my_result", "group_nextclose_ani",

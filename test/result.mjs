@@ -344,15 +344,24 @@ test("the result board returns to the waiting room after five seconds (0x5796c0)
     const { room } = fakeRoom("N");
     const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
     let task = null, delay = 0, hidden = false, waited = 0;
+    const said = [];
     globalThis.setTimeout = (fn, ms) => { task = fn; delay = ms; return 77; };
     globalThis.clearTimeout = () => {};
     try {
         Object.assign(room, {
             inGame: true, participants: [], members: [], watch: { waiting: 0 }, void: false, leaving: false,
-            say() {}, stopPlay() {}, drawPlates() {}, showResult() {},
+            say(number) { said.push(number); }, tell(...line) { said.push(line); },
+            stopPlay() {}, drawPlates() {}, showResult() {},
             hideResult() { hidden = true; }, wait() { waited++; },
         });
-        Room.prototype.end.call(room, [ownReport()]);
+        room.lobby.pack = { texts: { 5106: "%s : %d 등" } };
+        Room.prototype.end.call(room, [ownReport(), ownReport({ member: "other", rank: 2 })]);
+        assert.deepEqual(said, [5102, [`${ownReport().member} : ${ownReport().rank} 등`, 8],
+                                ["other : 2 등", 8]]);
+        said.length = 0;
+        Room.prototype.tellRanks.call(room, []);
+        Room.prototype.tellRanks.call(room, [ownReport({ void: 1 })]);
+        assert.deepEqual(said, []);         // no reports, or a game that does not count
         assert.equal(delay, 5000);
         assert.equal(waited, 1);
         assert.equal(hidden, false);

@@ -51,7 +51,7 @@ test("a Painting host who is out still sends ShadowTimeover when the rest finish
         seat: 0, play: null, me: host, members: [host, one, two],
         participants: [host, one, two],
         painting: { deadline: 1000, timeoverSent: false, finished: false },
-        send(name) { sent.push(name); },
+        send(name) { sent.push(name); }, tell() {},
     });
     room.tick(1000);                        // deadline reached, both survivors done
     assert.deepEqual(sent, ["RoomOrderTypeShadowTimeoverTetris"]);

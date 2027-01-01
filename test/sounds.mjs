@@ -346,11 +346,11 @@ test("the multiplayer result board stops music instead of starting waiting music
 });
 
 test("Painting warnings play TICK at the 0x56f9e0 thresholds", () => {
-    const seen = [];
+    const seen = [], said = [], tell = () => {};
     observeSounds((name) => { if (name === "Tetris_TICK") seen.push(name); });
     try {
         const painting = { warnState: 0 };
-        const room = { painting };
+        const room = { painting, tell(text, font) { said.push([text, font]); } };
         const tick = (ms) => Room.prototype.tickPaintingWarning.call(room, ms);
         tick(0); tick(999); assert.equal(seen.length, 0);
         tick(1000); assert.equal(painting.warnState, 1); assert.equal(seen.length, 0);
@@ -365,17 +365,23 @@ test("Painting warnings play TICK at the 0x56f9e0 thresholds", () => {
             assert.equal(seen.length, count, `at ${at} ms`);
         }
         tick(180000); assert.equal(seen.length, 13);
+        assert.deepEqual(said.slice(0, 6), [
+            ["(제한시간:3분)", 0], ["1분 지났습니다.(120초 남았습니다)", 0],
+            ["2분 지났습니다.(60초 남았습니다)", 0], ["30초 남았습니다.", 0],
+            ["10초 남았습니다.", 7], ["9초 남았습니다.", 7]]);
+        assert.deepEqual(said.at(-1), ["1초 남았습니다.", 7]);
+        assert.equal(said.length, 14);
         // The fallthrough blocks still give two TICKs when a frame crosses two thresholds.
         seen.length = 0;
-        const jumped = { painting: { warnState: 6 } };
+        const jumped = { tell, painting: { warnState: 6 } };
         Room.prototype.tickPaintingWarning.call(jumped, 173000);   // 2:53
         assert.equal(seen.length, 2);
         seen.length = 0;
-        const jumped2 = { painting: { warnState: 9 } };
+        const jumped2 = { tell, painting: { warnState: 9 } };
         Room.prototype.tickPaintingWarning.call(jumped2, 176000);  // 2:56
         assert.equal(seen.length, 2);
         seen.length = 0;
-        const jumped3 = { painting: { warnState: 12 } };
+        const jumped3 = { tell, painting: { warnState: 12 } };
         Room.prototype.tickPaintingWarning.call(jumped3, 179000);  // 2:59
         assert.equal(seen.length, 2);
     } finally { observeSounds(null); }
