@@ -257,8 +257,7 @@ export function parseMarkup(input = "", fallback = { color: null, bold: false, s
         last = tag.lastIndex;
     }
     push(String(input).slice(last));
-    return lines.map((parts) => ({ text: parts.map((part) => part.text).join(""), parts }))
-        .filter((line, index, all) => line.text.trim() !== "" || (all.length === 1));
+    return lines.map((parts) => ({ text: parts.map((part) => part.text).join(""), parts }));
 }
 
 export function descriptionText(input, fallback) {
@@ -659,6 +658,10 @@ export function buyResultView(info, metadata) {
         period: parsed.period, icon: infoGroup.icon || itemIcon(parsed.item, metadata),
     };
 }
+
+/** What the client says of any failure without a text of its own. */
+export const FAILED = "@S:12,B:true,C:636363#일시적 시스템 오류로 작업에 실패했습니다.\n" +
+    "@S:11,B:false,C:7D7D7D#\n이용에 불편을 드린 점 진심으로 사과드리며,\n잠시 후 다시 시도해주세요.";
 
 // ---- Happy Cube
 

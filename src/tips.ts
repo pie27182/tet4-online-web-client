@@ -39,7 +39,7 @@ const PAINTING_TIPS = [
 /** The pages of each part of tip_text.hsv: for a room, for Single Mode and for Painting. */
 const PARTS = [TIPS, SINGLE_TIPS, PAINTING_TIPS];
 export const ROOM = 0, SINGLE = 1, PAINTING = 2;
-const NEXT = 3300, AFTER_CLICK = 5000;      // milliseconds, from the client (0x40e5f0)
+const PAGE = 3000, AFTER_CLICK = 5000;      // milliseconds
 const MARKS = { "*": "blue", "_": "pink", "^": "large" };
 
 export class Tips {
@@ -53,12 +53,18 @@ export class Tips {
         element.hidden = false;
         element.append(this.text = document.createElement("div"));
         this.text.className = "tips";
-        screen.click("tip_arrow_left", () => this.show(this.shown - 1, AFTER_CLICK));
-        screen.click("tip_arrow_right", () => this.show(this.shown + 1, AFTER_CLICK));
-        this.show(Math.floor(Math.random() * this.tips.length));
+        screen.click("tip_arrow_left", () => this.turn(-1));
+        screen.click("tip_arrow_right", () => this.turn(1));
+        this.show(0);
     }
 
-    show(number, time = NEXT) {
+    /** The arrows count 3300 ms for a page (0x40e5f0), so that the eleventh becomes the first. */
+    turn(by) {
+        const { length } = this.tips;
+        this.show(Math.floor((this.shown + by + length) % length * 3300 / PAGE), AFTER_CLICK);
+    }
+
+    show(number, time = PAGE) {
         const { length } = this.tips;
         this.shown = (number + length) % length;
         if (this.picture && !options.english) this.drawPicture();
@@ -73,8 +79,7 @@ export class Tips {
 
     drawPicture() {
         this.text.replaceChildren();
-        const { step } = this.picture.part(this.part);
-        this.picture.frame(this.part, this.shown * NEXT / step);
+        this.picture.frame(this.part, this.shown);
         if (this.picture.canvas) this.picture.canvas.hidden = false;
     }
 

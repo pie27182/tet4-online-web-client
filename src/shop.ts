@@ -7,7 +7,7 @@ import { t } from "./language.ts";
 import { options } from "./options.ts";
 import {
     ITEMS_PER_PAGE, SHOP_TABS, MYITEM_TABS, PRODUCT_RADIOS, NO_MISSION, GRADE_EMBLEM,
-    HAMMER, EXCEPTION_ITEM_MESSAGE, CLUB_GROUPS, USING_ROWS, GIFT_ROWS, HAMMER_GROUP,
+    FAILED, HAMMER, EXCEPTION_ITEM_MESSAGE, CLUB_GROUPS, USING_ROWS, GIFT_ROWS, HAMMER_GROUP,
     parseProductCode, periodText, productPeriodName, formatPrice, formatNumber,
     boardGroups, listPage, findGroup, parseMarkup, itemStatus, activeItems, exceptionGifts,
     giftsView, giftView, giftUseFields, itemName, itemIcon, cleanDecorationName,
@@ -28,7 +28,8 @@ const CLUB_PANELS = [
     "withdraw_cancelresult_panel",
 ];
 const SHOP_ROW_COLS = 5;
-const SHOP_ROW_SIZE = [115, 154];
+const OVER_PURCHASE: [number, number] = [673, 367];     // the middle of the purchase window
+const SHOP_ROW_SIZE = [118, 157];
 const MY_ROW_HEIGHT = 50;
 const [TOOLTIP_WAIT, TOOLTIP_TIME, TOOLTIP_OFFSET] = [700, 7000, 15];  // CTooltipTimer::Logic
 
@@ -278,13 +279,8 @@ export class Shop {
             this.lobby.openProfile("titles");
         });
         purchase.click("ts_sendgift_btn_ok", () => this.hidePurchase());
-        const autoPrice = () => {
-            const summary = this.currentSummary();
-            if (!summary.canAfford) return void this.say("TP가 부족하여 구매할 수 없습니다.");
-            this.renderAutoPayPrice();
-        };
-        purchase.click("ts_autopayinfo_btn_join", autoPrice);
-        purchase.click("ts_autopayinfo_btn_upgrade", autoPrice);
+        purchase.click("ts_autopayinfo_btn_join", () => this.askCanPurchase());
+        purchase.click("ts_autopayinfo_btn_upgrade", () => this.askCanPurchase());
         purchase.click("ts_autopayinfo_btn_ok", () => this.hidePurchase());
         purchase.click("ts_autopayprice_btn_agreecheck", () => {
             purchase.checked("ts_autopayprice_btn_agreecheck",
@@ -292,7 +288,9 @@ export class Shop {
             this.updateAutoPayPriceState();
         });
         purchase.click("ts_autopayprice_btn_pay", () => {
-            if (!purchase.checked("ts_autopayprice_btn_agreecheck")) return;
+            if (!purchase.checked("ts_autopayprice_btn_agreecheck")) {
+                return this.say("자동결제에 동의해주세요.", false, OVER_PURCHASE);
+            }
             this.submitBuy();
         });
         purchase.click("ts_autopayprice_btn_cancel", () => this.renderAutoPayInfo());
@@ -535,7 +533,7 @@ export class Shop {
         if (this.state.canResponse.result !== 0) {
             this.state.canResponse = null;
             this.say("구매할 수 없습니다.");
-            this.renderBuyInfo();
+            this.renderProduct();
             return;
         }
         this.renderSummary();
@@ -543,7 +541,6 @@ export class Shop {
 
     onBuyResult(info) {
         this.state.waiting = false;
-        this.state.canResponse = null;
         const product = this.state.product;
         const view = buyResultView({ ...info, code: info.code || product?.code || "" }, this.catalog);
         if (!view.ok) {
@@ -555,13 +552,12 @@ export class Shop {
                 return;
             }
             if (info.status === "R") this.say(info.notice || "웹 페이지에서 처리해 주세요.");
-            else this.say(info.error || "구매할 수 없습니다.");
-            if (this.state.gift) {
-                this.state.canResponse = { result: 0, refunds: [], credit: 0, causes: [] };
-                this.renderSummary();
-            } else this.renderBuyInfo();
+            else this.say(info.error || FAILED);
+            if (product?.monthly) this.updateAutoPayPriceState();
+            else this.renderSummary();          // the window stays as it is
             return;
         }
+        this.state.canResponse = null;
         if (this.state.gift) this.renderSendResult(view, info);
         else this.renderPayResult(view, info);
     }
@@ -710,8 +706,13 @@ export class Shop {
             receiver: "", message: "", waiting: false,
         });
         this.drawShopList();
-        this.showPurchase("ts_buyinfo_panel");
-        this.renderBuyInfo();
+        this.renderProduct();
+    }
+
+    /** A club has a page of its own in the place of the prices (0x54de30). */
+    renderProduct() {
+        if (this.state.product?.monthly) this.renderAutoPayInfo();
+        else this.renderBuyInfo();
     }
 
     openBuyGroup(groupCode) {
@@ -783,6 +784,9 @@ export class Shop {
             if (!one) continue;
             purchase.text(`ts_buyinfo_txt_productname_${i}`, productPeriodName(one, this.meta));
             purchase.text(`ts_buyinfo_txt_productprice_${i}`, formatPrice(one.price, one.currency));
+            for (const text of ["name", "price"]) {
+                purchase.get(`ts_buyinfo_txt_product${text}_${i}`).style.fontWeight = i === index ? "bold" : "";
+            }
         }
         const summary = this.currentSummary();
         purchase.show("ts_buyinfo_quantity_panel", !!product.per_piece);
@@ -822,8 +826,13 @@ export class Shop {
         this.state.receiverCheck = null;
         this.state.receiver = "";
         this.state.message = "";
+        this.askCanPurchase();
+    }
+
+    askCanPurchase() {
+        if (this.state.waiting) return;
         this.state.waiting = true;
-        this.channel.send("Shop_RequestCanPurchaseToS", { code: product.code });
+        this.channel.send("Shop_RequestCanPurchaseToS", { code: this.state.product.code });
     }
 
     currentSummary() {
@@ -835,7 +844,6 @@ export class Shop {
         });
     }
 
-    /** Monthly products show the club's auto-payment summary first (0x54de30). */
     renderAutoPayInfo() {
         const product = this.state.product, group = this.state.group;
         if (!product || !group) return;
@@ -849,8 +857,8 @@ export class Shop {
         purchase.show("ts_autopayinfo_btn_upgrade", upgrade);
         purchase.show("ts_autopayinfo_btn_ok", false);
         const discount = summary.discount > 0;
-        purchase.show("ts_autopayinfo_panel_reward", discount);
-        purchase.show("ts_autopayinfo_panel_coupon", false);
+        purchase.show("ts_autopayinfo_panel_discount", discount);
+        purchase.show("ts_autopayinfo_panel_coupon", false);        // no server gives coupons
         purchase.show("ts_autopayinfo_rewardhelp_panel", false);
         purchase.show("ts_autopayinfo_rewarddetail_panel", false);
         purchase.show("ts_autopayinfo_selectcoupon_panel", false);
@@ -865,11 +873,7 @@ export class Shop {
         for (const line of parseMarkup(this.descriptionFor(group))) info.addLine(line);
         if (!info.lines.childElementCount && group.tooltip) info.add(group.tooltip);
         purchase.text("ts_autopayinfo_txt_message",
-            summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
-                : upgrade ? `[${group.name}]으로 변경 가입하시겠습니까?`
-                : `[${group.name}]에 가입하시겠습니까?`);
-        purchase.enable("ts_autopayinfo_btn_join", !this.state.waiting && summary.canAfford && !upgrade);
-        purchase.enable("ts_autopayinfo_btn_upgrade", !this.state.waiting && summary.canAfford && upgrade);
+            upgrade ? `<${group.name}>으로 변경 가입하시겠습니까?` : `<${group.name}>에 가입하시겠습니까?`);
     }
 
     renderAutoPayRewards() {
@@ -911,13 +915,16 @@ export class Shop {
         const summary = this.currentSummary();
         purchase.show("ts_autopayprice_rewardhelp_panel", false);
         purchase.text("ts_autopayprice_txt_itemname", group.name);
-        purchase.text("ts_autopayprice_txt_itemprice", formatPrice(summary.subtotal, summary.currency));
-        purchase.text("ts_autopayprice_txt_coupon_discount", formatPrice(0, summary.currency));
+        purchase.text("ts_autopayprice_txt_itemprice", formatPrice(summary.subtotal, "WON"));
+        // Without a coupon its row is not there, and what is below moves up.
+        const { ts_autopayprice_coupon_panel: coupon, ts_autopayprice_bottom_panel: bottom } = purchase.items;
+        coupon.element.hidden = true;
+        bottom.element.style.top = `${bottom.at[1] - coupon.size[1]}px`;
         purchase.text("ts_autopayprice_txt_reward_discount",
-            summary.discount > 0 ? `-${formatPrice(summary.discount, summary.currency)}`
-                : formatPrice(0, summary.currency));
-        purchase.text("ts_autopayprice_txt_totalprice", formatPrice(summary.total, summary.currency));
-        purchase.text("ts_autopayprice_txt_nextprice", formatPrice(product.price, product.currency));
+            summary.discount > 0 ? `-${formatPrice(summary.discount, "WON")}`
+                : formatPrice(0, "WON"));
+        purchase.text("ts_autopayprice_txt_totalprice", formatNumber(summary.total));
+        purchase.text("ts_autopayprice_txt_nextprice", formatNumber(product.price));
         purchase.checked("ts_autopayprice_btn_agreecheck", false);
         this.updateAutoPayPriceState();
     }
@@ -925,10 +932,7 @@ export class Shop {
     updateAutoPayPriceState() {
         if (this.state.purchasePanel !== "ts_autopayprice_panel") return;
         const { purchase } = this;
-        const summary = this.currentSummary();
-        const agreed = purchase.checked("ts_autopayprice_btn_agreecheck");
-        purchase.enable("ts_autopayprice_btn_pay",
-            !this.state.waiting && summary.canAfford && agreed);
+        purchase.enable("ts_autopayprice_btn_pay", !this.state.waiting);
     }
 
     renderAutoPayResult(view: any, info: any = {}) {
@@ -974,7 +978,7 @@ export class Shop {
             this.updateSendGiftState();
             return;
         }
-        if (this.state.product.monthly) return this.renderAutoPayInfo();
+        if (this.state.product.monthly) return this.renderAutoPayPrice();
         this.showPurchase("ts_payprice_panel");
         const { purchase } = this;
         purchase.text("ts_payprice_txt_itemname", this.state.group.name);
@@ -986,13 +990,11 @@ export class Shop {
         purchase.text("ts_payprice_txt_static_lackprice", "부족한 TP");
         this.showLack(purchase, "ts_payprice_txt_lackprice", summary.lack, summary.currency,
                       purchase.items.ts_payprice_txt_static_lackprice);
-        purchase.text("ts_payprice_txt_buyinfomsg",
-                      summary.isClub ? "30일마다 자동결제" : (this.state.group.buyInfoMsg || ""));
+        purchase.text("ts_payprice_txt_buyinfomsg", this.state.group.buyInfoMsg || "");
         purchase.text("ts_payprice_txt_infomsg",
                       summary.lack > 0 ? "TP가 부족하여 구매할 수 없습니다."
                           : summary.discount > 0 ? "이전 이용권 잔액이 차감됩니다." : "");
-        purchase.text("ts_payprice_txt_message",
-                      summary.isClub ? `[${this.state.group.name}]에 가입하시겠습니까?` : "구매하시겠습니까?");
+        purchase.text("ts_payprice_txt_message", "구매하시겠습니까?");
         purchase.enable("ts_payprice_btn_pay", !this.state.waiting && summary.canAfford);
     }
 
@@ -1408,12 +1410,8 @@ export class Shop {
         holder.append(icon);
     }
 
-    say(text, question = false) {
-        if (!text) return Promise.resolve(true);
-        const box = this.lobby.screen.get("ch_MessageBox_Dlg_group");
-        const answer = this.lobby.dialogs.say(text, question);
-        box.style.zIndex = 3000;
-        if (box.parentElement) box.parentElement.style.zIndex = "2900";
-        return answer;
+    /** `place`: the corner of the window, if it is not in the middle of the screen. */
+    say(text, question = false, place = undefined) {
+        return text ? this.lobby.dialogs.messagePopup(text, question, place) : Promise.resolve(true);
     }
 }

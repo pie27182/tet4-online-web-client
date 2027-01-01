@@ -159,8 +159,10 @@ const strip = (count) => function (item, element) {
 
 function text(item, element) {
     setFont(element, item.font);
-    if (item.font.format & 4) element.style.lineHeight = `${item.size[1]}px`;
-    element.classList.toggle("line", !!(item.font.format & 32));
+    const middle = item.font.format & 4, line = item.font.format & 32;
+    if (middle && line) element.style.lineHeight = `${item.size[1]}px`;
+    else if (middle) element.style.alignContent = "center";
+    element.classList.toggle("line", !!line);
     element.classList.toggle("dots", !!item.dots);
     write(element, item.text ?? "");
 }

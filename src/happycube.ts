@@ -2,7 +2,7 @@
 
 import { Screen } from "./screen.ts";
 import { t, write } from "./language.ts";
-import { inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
+import { FAILED, inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
 
 const PANELS = ["happycube_panel_info", "happycube_panel_open", "happycube_panel_result"];
 const ANIMATIONS = ["happycube_ani_cube", "happycube_ani_open", "happycube_ani_light"];
@@ -10,7 +10,6 @@ const OPEN_CONTENT = ["happycube_openmsg", "happycube_click_rect", "happycube_pa
                       "happycube_infomsg"];
 const RESULT_FADE = ["happycube_panel_result"];
 const RESULT_BUTTONS = ["happycube_result_btn_openagain", "happycube_result_btn_close"];
-const ERR_GENERIC = "일시적 시스템 오류로 작업에 실패했습니다.\n\n이용에 불편을 드린 점 진심으로 사과드리며,\n잠시 후 다시 시도해주세요.";
 
 export class HappyCubeDialog {
     [key: string]: any;
@@ -343,7 +342,7 @@ export class HappyCubeDialog {
     fail(message = "") {
         this.openFrame = null;
         this.close();
-        this.say(String(message || ERR_GENERIC));
+        this.say(String(message || FAILED));
     }
 
     drawIcon(holder, path) {
@@ -364,10 +363,7 @@ export class HappyCubeDialog {
     }
 
     say(text, question = false) {
-        const box = this.lobby.screen.get("ch_MessageBox_Dlg_group");
-        const answer = this.lobby.dialogs.say(text, question);
-        if (box) box.style.zIndex = 7000;
-        return answer;
+        return this.lobby.dialogs.messagePopup(text, question);
     }
 
     async requestOpen() {

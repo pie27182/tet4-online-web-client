@@ -1,7 +1,13 @@
 // The dialogs over the lobby. Each is a group of its screen's objects, and a promise of what the
 // player chose in it.
 
+import { t } from "./language.ts";
 import { options } from "./options.ts";
+import { Screen } from "./screen.ts";
+import { parseMarkup } from "./shop-logic.ts";
+
+const IMAGES = "tet4/tet4channel/images/";
+const POPUP_FONT = { size: 12, bold: true, color: "#636363", mode: "Normal", format: 0 };
 
 export class Dialogs {
     [key: string]: any;
@@ -11,8 +17,8 @@ export class Dialogs {
     }
 
     /** Shows a group until one of its buttons gives an answer other than undefined. */
-    open(group, buttons) {
-        const { screen } = this, element = screen.get(group);
+    open(group, buttons, screen = this.screen) {
+        const element = screen.get(group);
         element.classList.add("modal");
         element.style.zIndex = ++this.depth;
         element.hidden = false;
@@ -58,83 +64,32 @@ export class Dialogs {
         });
     }
 
-    /** The shop's message popup, shown over whatever screen is active (0x559d70). */
-    messagePopup(markup) {
-        const overlay = document.createElement("div");
-        Object.assign(overlay.style, {
-            position: "fixed", inset: "0", zIndex: "10000", display: "flex",
-            alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)",
+    /** The window of the shop's messages, which no XML describes (CMessageDlg, 0x55a590). It is over any
+     *  screen; `place` is its corner. The text may have marks of colour, and a line that is too long goes on. */
+    messagePopup(text, question = false, [left, top] = [362, 294]) {
+        const button = (name, picture, x) => ({
+            name, type: "Button", at: [left + x, top + 130], size: [73, 28], picture: IMAGES + picture,
         });
-        const box = document.createElement("div");
-        Object.assign(box.style, {
-            width: "420px", minHeight: "210px", boxSizing: "border-box", padding: "26px 30px 74px",
-            position: "relative", background: "#e9e9e9", border: "2px solid #8a8a8a",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.45)", fontFamily: "Mona, sans-serif",
-        });
-        const content = document.createElement("div");
-        Object.assign(content.style, { whiteSpace: "pre-wrap", wordBreak: "break-word" });
-        // Split the @S:..,B:..,C:..# markup while preserving blank rows.
-        const lines = [];
-        let current = [], color = null, bold = false, size = null;
-        const addText = (text) => {
-            const parts = String(text).split("\n");
-            parts.forEach((part, index) => {
-                if (index) { lines.push(current); current = []; }
-                if (part) current.push({ text: part, color, bold, size });
-            });
-        };
-        const tag = /@([^@#]*)#/g;
-        let last = 0, match;
-        while ((match = tag.exec(markup))) {
-            addText(markup.slice(last, match.index));
-            for (const field of match[1].split(",")) {
-                const [key, value] = field.split(":").map((each) => each?.trim());
-                if (key === "C" && value) color = `#${value.replace(/^#/, "")}`;
-                else if (key === "B") bold = value === "true";
-                else if (key === "S" && value) size = Number(value) || size;
-            }
-            last = tag.lastIndex;
-        }
-        addText(markup.slice(last));
-        lines.push(current);
-        for (const parts of lines) {
-            const row = document.createElement("div");
-            row.style.minHeight = "16px";
-            for (const part of parts) {
-                const span = document.createElement("span");
-                span.textContent = part.text;
-                if (part.color) span.style.color = part.color;
-                if (part.bold) span.style.fontWeight = "bold";
-                if (part.size) span.style.fontSize = `${part.size}px`;
-                row.append(span);
-            }
-            content.append(row);
-        }
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = options.english ? "OK" : "확인";
-        Object.assign(button.style, {
-            position: "absolute", left: "50%", bottom: "22px", transform: "translateX(-50%)",
-            minWidth: "92px", height: "28px", cursor: "pointer",
-            border: "1px solid #666", background: "#d6d6d6", color: "#222", fontSize: "12px",
-        });
-        const close = () => {
-            removeEventListener("keydown", key);
-            overlay.remove();
-        };
-        const key = (event) => {
-            if (event.key === "Enter" || event.key === "Escape") {
-                event.preventDefault();
-                close();
-            }
-        };
-        button.onclick = close;
-        addEventListener("keydown", key);
-        box.append(content, button);
-        overlay.append(box);
-        document.body.append(overlay);
-        button.focus?.({ preventScroll: true });
-        return overlay;
+        const popup = new Screen(this.screen.pack, [{
+            name: "popup", type: "Group", at: [left, top], inside: [
+                { name: "back", type: "Tile", at: [left, top], size: [300, 180],
+                  picture: IMAGES + "dlg/memberinfo/popupalertbg.png" },
+                { name: "text", type: "List", at: [left + 20, top + 33], size: [260, 96], fonts: [POPUP_FONT] },
+                ...question ? [button("ok", "button/btnconfirm.png", 66),
+                               button("cancel", "button/btncancel.png", 160)]
+                    : [button("ok", "button/btnconfirm.png", 113)],
+            ],
+        }]);
+        const { element, window } = popup.items.text;
+        element.classList.add("message");
+        for (const line of parseMarkup(t(text))) window.addLine(line);
+        popup.element.style.zIndex = "10000";
+        document.querySelector("#game").append(popup.element);
+        const answer = this.open("popup", {
+            ok: () => true, ...question && { cancel: () => false },
+        }, popup);
+        answer.then(() => popup.element.remove());
+        return answer;
     }
 
     /** What the player types into a group's field, or null. */

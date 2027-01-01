@@ -782,6 +782,8 @@ export const ENGLISH = {
     "자유 Club": "Free Club",
     "을 이용 중입니다.": " is in use.",
     "가입하시겠습니까?": "Join this club?",
+    "<%s>에 가입하시겠습니까?": "Join <%s>?",
+    "<%s>으로 변경 가입하시겠습니까?": "Change to <%s>?",
     "구매하시겠습니까?": "Buy this item?",
     "선물하시겠습니까?": "Send this gift?",
     "해지예약 상태입니다.": "Renewal is cancelled.",
@@ -1463,7 +1465,10 @@ export const ENGLISH = {
     "해피큐브를 열기 위해서는 해머가 필요합니다. 구매하시겠습니까?": "You need a hammer to open a Happy Cube. Would you like to buy one?",
     "해머 1개를 사용합니다.": "1 hammer will be used.",
     "연습경기장에서는 해피큐브를 사용하실 수 없습니다. 다른 경기장에서 사용해주세요!": "You cannot use Happy Cubes in the practice arena. Please use them in another arena.",
-    "일시적 시스템 오류로 작업에 실패했습니다.\n\n이용에 불편을 드린 점 진심으로 사과드리며,\n잠시 후 다시 시도해주세요.": "The task failed due to a temporary system error.\n\nWe sincerely apologize for the inconvenience.\nPlease try again later.",
+    "일시적 시스템 오류로 작업에 실패했습니다.": "The task failed due to a temporary system error.",
+    "이용에 불편을 드린 점 진심으로 사과드리며,": "We sincerely apologize for the inconvenience.",
+    "잠시 후 다시 시도해주세요.": "Please try again later.",
+    "자동결제에 동의해주세요.": "Please agree to the automatic payment.",
     "응답 시간 초과": "Response timed out",
 
 };

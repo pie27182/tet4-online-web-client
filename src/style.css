@@ -19,7 +19,9 @@ body { margin: 0; height: 100vh; height: 100dvh; display: grid; place-content: c
 #game:lang(en) :is(.Text, .lines div) { word-break: normal; overflow-wrap: anywhere; }
 #game .dots { text-overflow: ellipsis; }
 #game .lines { position: relative; height: 100%; overflow: hidden; }
-#game .lines div { position: static; white-space: pre-wrap; word-break: break-all; }
+#game .message { display: grid; place-content: center; }
+#game .message .lines { height: auto; max-height: 96px; max-width: 260px; }
+#game .lines div { position: static; min-height: 1lh; white-space: pre-wrap; word-break: break-all; }
 
 /* What the page draws itself (draw.js, look/): the element, ::before and ::after are its layers, from
    below; then come the words, then what is inside. --state is for pieces of the original picture. */

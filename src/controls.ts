@@ -158,7 +158,7 @@ export class TextWindow {
         line.style.lineHeight = `${this.row}px`;
         for (const part of parts) {
             const span = document.createElement("span");
-            span.textContent = part.text;
+            write(span, part.text);
             if (part.color) span.style.color = part.color;
             if (part.bold !== base.bold) span.style.fontWeight = part.bold ? "bold" : "normal";
             if (part.size && part.size !== base.size) {
@@ -180,8 +180,9 @@ export class TextWindow {
     toEnd() {
         const last = this.lines.lastChild;
         const rows = last ? (last.offsetTop + last.offsetHeight) / this.row : 0;
-        this.bar?.range(rows - this.rows);
-        this.bar?.move(this.bar.most);
+        if (!this.bar) return void (this.lines.scrollTop = this.lines.scrollHeight);
+        this.bar.range(rows - this.rows);
+        this.bar.move(this.bar.most);
     }
 }
 

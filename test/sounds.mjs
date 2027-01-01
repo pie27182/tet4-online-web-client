@@ -339,6 +339,7 @@ test("the multiplayer result board stops music instead of starting waiting music
     playMusic("te_bg_daegi");
     observeMusic((name) => calls.push(name));
     try { Room.prototype.end.call(room, []); } finally {
+        clearTimeout(room.resultTimer);
         observeMusic(null);
         playMusic(null);
     }
