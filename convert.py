@@ -239,8 +239,9 @@ def color(node: ET.Element | None) -> str | None:
 
 
 def korean(text: str) -> str:
-    """The files lack a character where a byte is left over at the end."""
-    decoded = base64.b64decode(text.replace("===", "A==")).decode("cp949", "replace")
+    """The client reads the bits that are left over at the end as one more character."""
+    bits = text.rstrip("=")
+    decoded = base64.b64decode(bits + "A" * (-len(bits) % 4)).rstrip(b"\0").decode("cp949", "replace")
     return decoded.replace("한게임 ID", "ID")
 
 

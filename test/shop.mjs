@@ -7,7 +7,7 @@ import {
     boardGroups, listPage, pageCount, pageSlice, findGroup, missionProducts, buyInfoLayout,
     parseDateMs, formatDate, formatDateTime, formatRemaining, parseMarkup, descriptionText, inventoryNow,
     itemStatus, activeItems, exceptionGifts, hammerCount, ownsItem, nicknameChangeAvailable,
-    inventoryPoints, giftView, giftsView, giftUseFields, membershipState, membershipView,
+    inventoryPoints, giftView, giftsView, giftUseFields, giftQuestion, membershipState, membershipView,
     paymentPage, clampQuantity, refundTotal, purchaseSummary, isExceptionProduct, buyRequestFields,
     localRefusal, buyResultView, cubeView, prizeName,
     decorationItems, canWearDecoration, wearFields, canDeleteDecoration, deleteMessageName,
@@ -458,4 +458,12 @@ test("the player's summary and the payout pages have their places", () => {
     assert.equal(summary.emblems.shown, "T20000");
     assert.equal(PAYMENT_ROWS, 4);
     assert.equal(HAMMER_GROUP, "PF0TT10015");
+});
+
+test("a question comes before a gift is used, and a refusal in its place (0x5236e0)", () => {
+    const gift = { name: "Hold", period: "1일" };
+    assert.match(giftQuestion(gift), /Hold.*사용하시겠습니까/);
+    assert.match(giftQuestion(gift, { used: true }), /이미 사용 중/);
+    const rating = { ...gift, code: "PF0HT10021", message: "ExceptionItem" };
+    assert.match(giftQuestion(rating, { refused: true }), /불가능/);
 });

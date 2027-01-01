@@ -74,6 +74,7 @@ export class Lobby {
         this.roomPack = loadPack("room");
         this.shopPack = loadPack("shop").then((pack) => {
             this.shopMeta = pack.goods;
+            if (this.members.has(this.name)) this.drawOwn();         // with the name of the title
             return pack;
         }).catch((error) => {
             console.error(error);

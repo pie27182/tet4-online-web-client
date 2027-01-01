@@ -792,7 +792,10 @@ export class Room {
             && (!!me.team || this.modeLetter === "H");
         // 0x4c0330 plays StartBT (0x51) when the local start button becomes ready.
         const startReady = waiting && ready && !watch.pending && !this.starting;
-        if (startReady && !this.startReady) sound("StartBT");
+        if (startReady && !this.startReady) {
+            sound("StartBT");
+            if (!this.hadLines) { this.hadLines = true; this.drawNumbers(); }
+        }
         this.startReady = startReady;
         watch.draw();
         screen.show("button_start", ready);
@@ -814,7 +817,7 @@ export class Room {
             if (this.mapList) this.mapList.element.hidden = !host;
             if (host) this.mapList.select();
         }
-        const teams = waiting && !"RS".includes(this.modeLetter);       // 0x4b6410
+        const teams = this.idle && this.modeLetter !== "S";       // 0x4b6410
         for (const team of TEAMS) screen.enable(`button_team${team}`, teams);
         // 0x40e5d0: no choice of maps during a game; the tips take the place of the list.
         // Who came during the game can look at the map.
@@ -1857,7 +1860,7 @@ export class Room {
         participant whose place changes makes its rank sound. */
     updateRaceRanks(initial = false) {
         const { race, me } = this;
-        if (!race || !me) return;
+        if (!race || !me || this.practising) return;
         const players = (this.participants ?? [me]).filter(Boolean);
         const entries = players.map((member) => ({
             member,
@@ -1969,7 +1972,7 @@ export class Room {
             bar.element.style.overflow = "hidden";
             bar.element.style.height = `${Math.round(fraction * bar.size[1])}px`;
         }
-        if (!total) return;
+        if (!total || this.practising) return;
         for (const name of Object.keys(screen.items)) {
             if (/^R_(my|your|team_my|team_your)_number/.test(name)) screen.show(name, false);
         }
@@ -4122,8 +4125,11 @@ export class Room {
 
     drawNumbers() {
         // Race counts down the stars that are left.
-        this.drawDigits("my_number_line", 3, this.modeLetter === "R" ? this.race && this.me?.remaining || 0
-            : this.play?.tally.lines ?? 0);
+        const lines = this.modeLetter === "R" ? this.race && this.me?.remaining || 0
+            : this.play?.tally.lines ?? 0;
+        // Race and Survival say nothing before the first game or number.
+        this.hadLines ||= lines > 0 || this.inGame || !"RS".includes(this.modeLetter);
+        this.drawDigits("my_number_line", 3, this.hadLines ? lines : "");
         this.drawDigits("my_number_speed_level", 2, (this.mainLevel ?? 0) + 1);
         if (!this.play) this.drawDigits("hold_num", 4, 0);
         this.drawTime();

@@ -342,7 +342,7 @@ test("a profile reply becomes every field of the four pages", () => {
     assert.equal(view.member, "alice");
     assert.equal(view.title, "[Dragon]");
     assert.equal(view.ageSex, "(20세/여)");
-    assert.equal(view.tp, "12,345");
+    assert.equal(view.tp, "12,345 TP");
     assert.equal(view.grade, 16);
     assert.equal(view.gradeName, "초인(하)");
     assert.equal(view.bestGrade, 6);
@@ -441,13 +441,13 @@ test("emblems and titles keep their items, kinds, filters and defaults", () => {
     };
     const emblems = decorationView(reply, "emblem");
     assert.deepEqual(emblems.items.map((item) => [item.code, item.kind]),
-        [["T20000", "deco"], ["T20010", "mission"], ["T20020", "deco"]]);
-    assert.deepEqual(emblems.counts, { total: 3, mission: 1, deco: 2 });
+        [["T20000", "grade"], ["T20010", "mission"], ["T20020", "deco"]]);
+    assert.deepEqual(emblems.counts, { total: 3, mission: 1, deco: 1 });
     assert.equal(emblems.shown, "T20010");
     assert.equal(emblems.slots, 3);
     assert.deepEqual(filterDecorations(emblems, "mission").map((item) => item.code), ["T20010"]);
     assert.deepEqual(filterDecorations(emblems, "deco").map((item) => item.code),
-        ["T20000", "T20020"]);
+        ["T20020"]);
     assert.deepEqual(filterDecorations(emblems, "all").map((item) => item.code),
         ["T20000", "T20010", "T20020"]);
     const added = decorationView({ emblems: { items: [{ code: "T20010", mission: NO }] } },

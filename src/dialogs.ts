@@ -114,18 +114,6 @@ export class Dialogs {
         const password = screen.get("ch_RoomCreate_Dlg_Password");
         const secret = "ch_RoomCreate_Dlg_PassCheckBut", friends = "ch_RoomCreate_Dlg_InviteFriendBut";
         const titles = options.english ? TITLES : screen.pack.texts[RANDOM_TITLES].split("|").filter(Boolean);
-        let presets = document.getElementById("room-title-presets");
-        if (!presets) {
-            presets = document.createElement("datalist");
-            presets.id = "room-title-presets";
-            document.body.append(presets);
-        }
-        presets.replaceChildren(...titles.map((value) => {
-            const option = document.createElement("option");
-            option.value = value;
-            return option;
-        }));
-        title.setAttribute("list", "room-title-presets");
         const kind = day.super ? 2 : day.plus ? 1 : 0;
         // 0x491f50 / 0x591a60: PC-room day state (3) allows a password even without plus/super.
         const canPassword = !!kind || !!day.passwordItem || !!day.pcRoom;
@@ -163,7 +151,6 @@ export class Dialogs {
             ch_RoomCreate_Dlg_OkBut: () => true, ch_RoomCreate_Dlg_CancelBut: () => false,
         });
         title.focus();
-        title.select();
         return await made && {
             title: title.value.trim(), password: password.value,
             options: MODES[modes.find((name) => screen.checked(name))] + "000M" + "NPS"[kind]
