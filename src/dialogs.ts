@@ -47,18 +47,15 @@ export class Dialogs {
 
     /** A sentence, and OK; or a question, and the choice between OK and Cancel. */
     say(text, question = false) {
-        const { screen } = this, content = screen.items.ch_MessageBox_content.window;
+        const { screen } = this, { window: content } = screen.items.ch_MessageBox_content;
+        // The original moves its window and the button from where the XML has them (0x472010),
+        // and its text is black, because it never takes the font of the XML.
+        Object.assign(screen.get("ch_MessageBox_Dlg_group").style, { left: "223px", top: "153px" });
+        screen.get("ch_MessageBox_Okbut").style.left = question ? "182px" : "232px";
+        screen.show("ch_MessageBox_Cancelbut", question);
+        content.fonts = [{ ...content.fonts[0], color: "#000000" }];
         content.clear();
         content.add(text);
-        screen.show("ch_MessageBox_Cancelbut", question);
-        const ok = screen.get("ch_MessageBox_Okbut"), back = screen.get("ch_MessageBox_back");
-        if (ok.dataset.pairLeft === undefined) {
-            ok.dataset.pairLeft = ok.style.left || "182px";
-            const left = parseFloat(back.style.left) || 0, width = parseFloat(back.style.width) || 300;
-            const button = parseFloat(ok.style.width) || 73;
-            ok.dataset.soloLeft = `${Math.round(left + (width - button) / 2)}px`;
-        }
-        ok.style.left = question ? ok.dataset.pairLeft : ok.dataset.soloLeft!;
         return this.open("ch_MessageBox_Dlg_group", {
             ch_MessageBox_Okbut: () => true, ch_MessageBox_Cancelbut: () => false,
         });
@@ -177,13 +174,14 @@ export class Dialogs {
         return choice;
     }
 
-    /** Which rooms quick join may choose; the browser keeps them. */
-    async quickJoinOptions() {
+    /** Which rooms quick join may choose; the browser keeps them. One mode has to stay chosen. */
+    async quickJoinOptions(notice) {
         const { screen } = this, chosen = quickJoin();
         const show = () => {
             for (const [mode, { name, all, checks }] of Object.entries(QUICK_JOIN)) {
                 screen.show(`button_${name}_enable`, chosen[mode].on);
                 screen.show(`button_${name}_disable`, !chosen[mode].on);
+                screen.tile(`ch_popoption_btnbox_${all.slice("checkbtn_".length)}`, chosen[mode].on ? 0 : 1);
                 screen.checked(all, chosen[mode].on);
                 for (const [check, what] of Object.entries(checks)) {
                     screen.checked(check, chosen[mode][what]);
@@ -194,7 +192,10 @@ export class Dialogs {
         for (const [mode, { name, all, checks }] of Object.entries(QUICK_JOIN)) {
             const turn = () => {
                 chosen[mode].on = !chosen[mode].on;
-                if (!Object.values(chosen).some(({ on }) => on)) chosen[mode].on = true;
+                if (!Object.values(chosen).some(({ on }) => on)) {
+                    chosen[mode].on = true;
+                    notice("게임모드는 최소 1개 이상 선택되어야 합니다.");
+                }
                 show();
             };
             for (const each of [all, `button_${name}_enable`, `button_${name}_disable`]) {

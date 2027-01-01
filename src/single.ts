@@ -2,6 +2,7 @@
 // other rules; nobody hears of the game but the server, and only of its end.
 
 import { Animation } from "./animation.ts";
+import { capture } from "./capture.ts";
 import { options } from "./options.ts";
 import { lobbySound, play as sound, playMusic } from "./sound.ts";
 import { Room, releaseFocus } from "./room.ts";
@@ -99,6 +100,7 @@ export class Single extends Room {
         });
         if ("s_button_capture" in screen.items) screen.click("s_button_capture", () => {
             sound("button_click_01");                   // 0x45cff0
+            capture(this.lobby.account);
         });
         if ("s_button_minimize" in screen.items) screen.click("s_button_minimize", () => {
             lobbySound("TETRIS_WAITING_MOUSE_CLICK");   // ui::onLUp_4f5030

@@ -72,6 +72,11 @@ div.drawn { --width: 0px; }
 }
 #game .modal .Tile, #game .Tile button { pointer-events: auto; }
 
+/* The report of a player (report.ts) */
+#game .btnradio:has(.report-kind) { clip-path: none; }
+#game .report-kind { position: absolute; left: 19px; top: 1px; font: 12px/14px Mona; color: #636363; white-space: nowrap; }
+#game [data-name="ch_accuseuser_Dlg_accuseedit"] { padding-bottom: 36px; box-sizing: border-box; }
+
 /* The tips in the room */
 #game .tips {
     width: 214px; height: 80px; font: 12px/18px Mona; white-space: pre;

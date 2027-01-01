@@ -123,7 +123,7 @@ test("Room.close identifies itself to the lobby", () => {
     let removed = 0, closed = 0, leftWith = null;
     const room = own(Object.create(Room.prototype), {
         channel: { close: () => closed++ },
-        watch: null, tips: null, touch: null,
+        watch: null, tips: null, touch: null, vote: { close() {} },
         resultTimer: 0, checkTimer: 0, itemMoveTimer: 0,
         screen: { items: {}, element: { remove: () => removed++ } },
         lobby: { leftRoom: (who) => { leftWith = who; } },

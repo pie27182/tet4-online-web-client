@@ -20,6 +20,12 @@ import {
 import { GRADES } from "./grades.ts";
 import { gradeForRating } from "./social-logic.ts";
 
+/** What a product is called, such as "넥스트(3일)" (0x52a1c0). */
+export function productName(group, product, metadata) {
+    return group.products.length > 1
+        ? `${t(group.name)}(${t(productPeriodName(product, metadata))})` : t(group.name);
+}
+
 const PURCHASE_PANELS = [
     "ts_buyinfo_panel", "ts_payprice_panel", "ts_payresult_panel", "ts_sendgift_panel",
     "ts_sendresult_panel", "ts_autopayinfo_panel", "ts_autopayprice_panel",
@@ -33,6 +39,7 @@ const CLUB_PANELS = [
 const WINDOW = { left: "345px", top: "178px", width: "335px", height: "411px" };
 const SHOP_ROW_COLS = 5;
 const OVER_PURCHASE: [number, number] = [673, 367];     // the middle of the purchase window
+const NOT_IN_ITEMS = /^PF0HT1001[6-9]/;
 const NO_RECEIVER = `${MARKED}테트리스 닉네임${PLAIN}을 입력해 주세요.`;
 const WRONG_RECEIVER = `${MARKED}잘못된 닉네임${PLAIN}입니다.\n다시 확인하고 입력해 주세요.`;
 const UNCHECKED_RECEIVER = `${MARKED}[닉네임 확인]${PLAIN} 버튼을 클릭하시어\n입력하신 닉네임을 확인해 주세요.`;
@@ -76,13 +83,14 @@ export class Shop {
         this.purchase.element.hidden = true;
         this.screen.items.ts_shop_itembuy_panel.element.append(this.purchase.element);
 
-        // The same window can open over any other screen (evt_tetshop_itembuypopup).
+        // The same window can open over any other screen, with a frame (CItemBuyDlg, 0x559b20).
         this.popup = new Screen(pack, [
-            { name: "close", type: "Button", at: [307, 9], size: [19, 19],
+            { name: "back", type: "Tile", at: [0, 0], size: [345, 421], picture: "tet4/shop/dialog/popup_itembuy_bg.png" },
+            { name: "close", type: "Button", at: [312, 13], size: [19, 19],
               picture: "tet4/shop/dialog/popup_btn_close.png" },
         ]);
         this.popup.element.classList.add("modal");
-        Object.assign(this.popup.element.style, { ...WINDOW, zIndex: "2500" });
+        Object.assign(this.popup.element.style, { left: "339px", top: "173px", zIndex: "4600" });
         this.popup.element.hidden = true;
         this.popup.click("close", () => this.hidePurchase());
 
@@ -744,7 +752,8 @@ export class Shop {
         if (!this.lobby.shopData) await this.channel.ask("Shop_GetShopInfoToS", {}, "Shop_GetShopInfoToC");
         if (!this.lobby.inventoryData) await this.channel.ask("Shop_GetInventoryInfoToS", {}, "Shop_GetInventoryInfoToC");
         document.querySelector("#game").append(this.popup.element);
-        this.popup.element.prepend(this.purchase.element);
+        this.popup.get("back").after(this.purchase.element);
+        Object.assign(this.purchase.element.style, { left: "5px", top: "5px" });
         this.popup.element.hidden = false;
         if (!this.choose(groupCode)) this.hidePurchase();
     }
@@ -774,6 +783,7 @@ export class Shop {
         this.purchase.element.hidden = true;
         this.popup.element.hidden = true;
         this.screen.items.ts_shop_itembuy_panel.element.append(this.purchase.element);
+        Object.assign(this.purchase.element.style, { left: "0px", top: "0px" });
         for (const name of PURCHASE_PANELS) this.purchase.show(name, false);
         this.screen.show("ts_shop_banner_panel", true);
     }
@@ -1027,11 +1037,10 @@ export class Shop {
         purchase.text("ts_payprice_txt_message", "결제하시겠습니까?");
     }
 
-    /** The name of what is bought, such as "넥스트(3일)" or "닉네임 바꾸기 * 1개" (0x52a070). */
+    /** The name of what is bought, such as "닉네임 바꾸기 * 1개" (0x52a070). */
     productLabel() {
         const { group, product, quantity } = this.state;
-        const name = group.products.length > 1
-            ? `${t(group.name)}(${t(productPeriodName(product, this.meta))})` : t(group.name);
+        const name = productName(group, product, this.meta);
         return product.per_piece ? `${name} * ${quantity}${t("개")}` : name;
     }
 
@@ -1097,7 +1106,10 @@ export class Shop {
         const icon = group ? this.iconForGroup(group)
             : view.icon || itemIcon(parseProductCode(info.code).item, this.meta);
         this.drawIcon(purchase.get("ts_payresult_panel_icon"), icon, false);
-        purchase.show("ts_payresult_btn_myitem", view.kind === "item");
+        // 0x54fae0: over another screen, and after some goods, OK is alone and in the middle.
+        const alone = view.kind === "item" && (!this.popup.element.hidden || NOT_IN_ITEMS.test(info.code));
+        purchase.get("ts_payresult_btn_ok").style.translate = alone ? "41px" : "";
+        purchase.show("ts_payresult_btn_myitem", view.kind === "item" && !alone);
         purchase.show("ts_payresult_btn_embleminventory", view.kind === "emblem");
         purchase.show("ts_payresult_btn_titleinventory", view.kind === "title");
         purchase.show("ts_payresult_btn_ok", true);

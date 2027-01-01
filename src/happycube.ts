@@ -2,7 +2,9 @@
 
 import { Screen } from "./screen.ts";
 import { t, write } from "./language.ts";
-import { FAILED, MARKED, PLAIN, inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
+import { FAILED, MARKED, PLAIN, inventoryNow, HAMMER_GROUP, cubeView, prizeName, findGroup,
+         itemIcon } from "./shop-logic.ts";
+import { productName } from "./shop.ts";
 
 const PANELS = ["happycube_panel_info", "happycube_panel_open", "happycube_panel_result"];
 const ANIMATIONS = ["happycube_ani_cube", "happycube_ani_open", "happycube_ani_light"];
@@ -56,12 +58,11 @@ export class HappyCubeDialog {
         close.onclick = () => this.requestClose();
         // The original enlarges the invisible click rectangle to 140 x 140 (0x559560).
         const click = screen.get("happycube_click_rect");
-        Object.assign(click.style, { width: "140px", height: "140px", cursor: "pointer",
-                                     zIndex: "20" });
+        Object.assign(click.style, { width: "140px", height: "140px", zIndex: "20" });
         const action = document.createElement("button");
         action.type = "button";
-        action.className = "cube-action";
-        write(action, "해피큐브 열기");
+        action.setAttribute("aria-label", t("해피큐브 열기"));
+        Object.assign(action.style, { width: "100%", height: "100%", cursor: "pointer" });
         action.onclick = () => this.clickCube();
         action.onfocus = action.onmouseenter = () => this.setOpenMessage(true);
         action.onblur = action.onmouseleave = () => this.setOpenMessage(false);
@@ -154,7 +155,7 @@ export class HappyCubeDialog {
     }
 
     requestClose() {
-        if (![1, 3, 7].includes(this.state)) return;
+        if (this.state !== 1 && this.state !== 7) return;
         this.close();
     }
 
@@ -171,7 +172,9 @@ export class HappyCubeDialog {
         if (!this.prize) return;
         const { screen } = this;
         const code = this.prize.code ?? "";
-        const name = prizeName(code, this.prize.name, this.meta);
+        const group = findGroup(this.lobby.shopData, this.meta, code.slice(0, 10));
+        const name = group ? productName(group, { code }, this.meta)
+                           : prizeName(code, this.prize.name, this.meta);
         screen.text("happycube_result_txt_itemname", name);
         this.drawIcon(screen.get("happycube_panel_icon"), this.prizeIcon(code));
         this.drawIcon(screen.get("happycube_result_panel_icon"), this.prizeIcon(code));
@@ -181,8 +184,8 @@ export class HappyCubeDialog {
         this.clearTimers();
         this.state = state;
         const { screen } = this;
-        const closeEnabled = [1, 3, 7].includes(state);
-        screen.enable("happycube_btn_close", closeEnabled);
+        // Once a hammer is in use the window can't be closed until the prize is shown (0x557b90).
+        screen.enable("happycube_btn_close", state === 1 || state === 7);
         if (state === 1) {
             for (const name of ["happycube_ani_open", "happycube_ani_light"]) {
                 screen.items[name]?.animation?.stop();
@@ -196,6 +199,7 @@ export class HappyCubeDialog {
             screen.show("happycube_btn_open", true);
             screen.show("happycube_btn_buyhammer", true);
             screen.show("happycube_ani_cube", true);
+            screen.show("happycube_txt_cubecount", true);
             const cube = screen.items.happycube_ani_cube?.animation;
             if (cube) cube.play(cube.first, 0);
             screen.show("happycube_openmsg", false);
@@ -213,37 +217,26 @@ export class HappyCubeDialog {
             this.refresh();
             return;
         }
-        if (state === 2 || state === 3) {
+        if (state === 2) {
+            // The info panel stays under the new one until the fade ends.
             screen.items.happycube_ani_cube?.animation?.stop();
-            screen.show("happycube_panel_info", false);
-            screen.show("happycube_panel_result", false);
-            screen.show("happycube_panel_open", true);
-            for (const name of ["happycube_openmsg", "happycube_infomsg", "happycube_click_rect"]) {
+            for (const name of ["happycube_ani_cube", "happycube_txt_cubecount",
+                                "happycube_panel_icon", "happycube_ani_light"]) {
+                screen.show(name, false);
+            }
+            for (const name of ["happycube_panel_open", "happycube_openmsg", "happycube_infomsg",
+                                "happycube_click_rect", "happycube_ani_open"]) {
                 screen.show(name, true);
             }
-            screen.show("happycube_panel_icon", false);
-            screen.show("happycube_ani_light", false);
             this.setOpenMessage(false);
-            const open = screen.items.happycube_ani_open;
-            if (state === 2) {
-                screen.show("happycube_ani_open", true);
-                if (open?.animation) open.animation.play(open.animation.parts[0]?.name ?? 0, 0);
-                this.setAlpha(["happycube_panel_open", "happycube_ani_open",
-                               "happycube_click_rect", "happycube_infomsg"], 0);
-                screen.enable("happycube_btn_close", false);
-                this.fade(["happycube_panel_open", "happycube_ani_open",
-                           "happycube_click_rect", "happycube_infomsg"], 0, 1, 1000,
-                          () => { if (this.state === 2) this.setState(3); });
-            } else {
-                this.setAlpha(["happycube_panel_open", "happycube_ani_open",
-                               "happycube_click_rect", "happycube_infomsg"], 1);
-                if (open?.animation && !open.animation.running) {
-                    open.animation.play(open.animation.parts[0]?.name ?? 0, 0);
-                }
-                this.hasResult = false;
-                screen.enable("happycube_btn_close", true);
-                screen.show("happycube_click_rect", true);
-            }
+            const open = screen.items.happycube_ani_open?.animation;
+            if (open) open.play(open.parts[0]?.name ?? 0, 0);
+            this.fade(["happycube_panel_open"], 0, 1, 1000, () => this.setState(3));
+            return;
+        }
+        if (state === 3) {
+            screen.show("happycube_panel_info", false);
+            this.hasResult = false;
             return;
         }
         if (state === 4) {
@@ -254,7 +247,6 @@ export class HappyCubeDialog {
             }
             screen.show("happycube_panel_icon", false);
             screen.show("happycube_result_panel_icon", false);
-            screen.enable("happycube_btn_close", false);
             const open = screen.items.happycube_ani_open?.animation;
             if (open) {
                 screen.show("happycube_ani_open", true);
@@ -272,8 +264,10 @@ export class HappyCubeDialog {
         if (state === 5 || state === 6 || state === 7) {
             screen.items.happycube_ani_open?.animation?.stop();
             screen.items.happycube_ani_light?.animation?.stop();
-            screen.show("happycube_panel_open", false);
-            screen.show("happycube_panel_info", false);
+            screen.show("happycube_ani_open", false);
+            screen.show("happycube_ani_light", false);
+            // The opened cube's panel with the prize stays under the fading result.
+            if (state === 7) screen.show("happycube_panel_open", false);
             screen.show("happycube_panel_result", true);
             screen.show("happycube_result_txt_itemname", true);
             screen.show("happycube_result_getitemmsg", true);
@@ -294,7 +288,6 @@ export class HappyCubeDialog {
                     screen.enable(name, true);
                 }
                 this.setAlpha(RESULT_BUTTONS, 1);
-                screen.enable("happycube_btn_close", true);
             }
             return;
         }
@@ -391,7 +384,6 @@ export class HappyCubeDialog {
     }
 
     buyHammer() {
-        this.close();
         this.lobby.openPurchase(HAMMER_GROUP);
     }
 

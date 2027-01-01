@@ -123,9 +123,10 @@ export function show(element, part) {
     }
 }
 
-// Pulling the mouse over a button's words selects them: that is no click.
+// Pulling the mouse over a button's words selects them: that is no click. What a double click on
+// a player's name has selected does not count.
 document.addEventListener("click", (event) => {
-    if (event.detail && !getSelection().isCollapsed) event.stopPropagation();
+    if (event.detail && event.clientX !== pressed && !getSelection().isCollapsed) event.stopPropagation();
 }, true);
 
 // Plain words lie over the rows and buttons that they belong to; the mouse has to reach those as well.

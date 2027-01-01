@@ -24,6 +24,7 @@ const MODALS = [
     "ch_group_MemberInfo", "ch_nickname", "ch_group_buddy_dlg", "group_buddy_popup",
     "group_context_menu", "ch_inviateuserlist_dlg_group", "ch_inviatewait_dlg_group",
     "ch_inviateresponse_dlg_group", "ch_MessageBox_Dlg_group", "ch_roomexitpopup",
+    "ch_forcebanish_request", "ch_forcebanish_response", "ch_Accuseuser_Dlg_group", "ch_Accuseconfirm_Dlg_group",
 ];
 const INVITE_BANNERS = ["ch_Minichannel_notice_ex", "ch_Minichannel_notice_free",
     "ch_Minichannel_notice_beginner", "ch_Minichannel_notice_ama",
@@ -1464,12 +1465,11 @@ export class Social {
         this.sendInviteTo(member);
     }
 
-    async banishFromProfile() {
+    banishFromProfile() {
         const member = this.profile?.member, room = this.lobby.room;
         if (!member || !room?.isHost) return;
-        if (!await this.ask(`${member}님을 추방하시겠습니까?`, true)) return;
-        room.channel.send("Room_ReqBanishMemberToS", { member });
         this.closeProfile();
+        room.vote.start(member);
     }
 
     closeProfile() {

@@ -11,6 +11,7 @@ import { choose, options } from "./options.ts";
 import {
     ensureSessionBaseline, exitSessionView, newSession, roomRecordLine, sessionBaseline,
 } from "./exit-logic.ts";
+import { Report } from "./report.ts";
 import { Room } from "./room.ts";
 import { Shop } from "./shop.ts";
 import { Single } from "./single.ts";
@@ -29,6 +30,7 @@ const ROOM_SIZE = 6;
 const TABS = ["ch_channel_allTab_but", "ch_channel_guildtab_but", "ch_channel_buddytab_but"];
 const [WARNING, BANISHED, CONNECTION_LOST, ROOM_RECORD] = [10197, 10175, 10044, 10202];         // texts
 const GAME_SERVER_LOST = 10021;              // the room/game socket ended abnormally
+const MEMBER = "v3e";                       // a role in the lobby
 const SPEECH_PAUSE = 500;                   // milliseconds
 const NO_ROOM = "바로입장 옵션에 맞는 입장 가능한 방이 없습니다";
 
@@ -57,6 +59,7 @@ export class Lobby {
         this.hancoin = 0;
         this.shutdown = false;              // GameInfo +0x21c: the shutdown-law countdown is on
         this.banished = new Set();          // rooms that sent the player away
+        this.complaint = new Report(this, "Channel_ComplaintSvcKorToS");
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
         this.roomsReady = Promise.resolve();
@@ -224,6 +227,7 @@ export class Lobby {
             },
             Channel_RoomInfoToC: ({ info }) => {
                 this.rooms.set(info.room, info);
+                if (info.state === EMPTY) this.banished.delete(info.room);      // the next one is another room
                 if (this.room?.number === info.room) this.room.drawHead();
                 for (const member of members.values()) {
                     if (member.room === info.room) member.room = 0;
@@ -234,6 +238,7 @@ export class Lobby {
                 this.redraw();
             },
             Chatting_HanChatStringToC: ({ chat: { member, guild, text } }) => {
+                this.complaint.heard(member, text.message);
                 this.hear(guild ? "guild" : "all", `${member} : ${text.message}`, CHAT_FONT);
             },
             Notice_NoticeToC: ({ text, times }) => this.social?.receiveNotice(text, times),
@@ -962,7 +967,8 @@ export class Lobby {
         const guild = which === "guild" ? this.members.get(this.name)?.guild ?? "" : "";
         if (which === "guild" && !guild) return;
         this.channel.send("Chatting_HanChatStringToS", { chat: {
-            member: this.name, text: { message: cut(message, 60) }, guild,
+            _0: 1, member: this.name, guild, _4: MEMBER,           // 0x6091cad0 drops a line without the role
+            text: { message: cut(message, 60), _1: 9, _2: 1, _4: "굴림" },
         } });
     }
 
@@ -1006,7 +1012,10 @@ export class Lobby {
         screen.click("ch_ChannelCreateRoomBut", () => { lobbyClick(); this.create(); });
         screen.click("ch_ChannelSingleMode", () => { lobbyClick(); this.playAlone(); });
         screen.click("ch_ChannelDiretConnetBut", () => { lobbyClick(); this.quickJoin(); });
-        screen.click("ch_ChannelOption", () => { lobbyClick(); dialogs.quickJoinOptions(); });
+        screen.click("ch_ChannelOption", () => {
+            lobbyClick();
+            dialogs.quickJoinOptions((text) => this.hear("all", text, CHAT_FONT));
+        });
         screen.click("ch_RoomInfo_Exit", () => { lobbyClick(); this.select(null); });
         screen.click("ch_Button_Enter", () => { lobbyClick(); this.join(this.selected); });
         screen.click("ch_Channel_Shop", () => this.openShop("shop"));
@@ -1025,9 +1034,8 @@ export class Lobby {
         }
         screen.click("ch_MainFrame_FullBut", () => { lobbyClick(); document.documentElement.requestFullscreen(); });
         screen.click("ch_MainFrame_WindowBut", () => { lobbyClick(); document.exitFullscreen(); });
-        for (const button of ["ch_MainFrame_MiniBut", "ch_MainFrame_AccuseBut"]) {
-            if (button in screen.items) screen.click(button, () => lobbyClick());
-        }
+        screen.click("ch_MainFrame_MiniBut", () => lobbyClick());
+        screen.click("ch_MainFrame_AccuseBut", () => { lobbyClick(); this.complaint.open(this.channel); });
         document.addEventListener("fullscreenchange", () => {
             const full = !!document.fullscreenElement;
             screen.show("ch_MainFrame_FullBut", !full);
@@ -1117,7 +1125,7 @@ const MEMBER_KEYS = {
     btn_memberlist_gender: ({ gender }) => gender, btn_guildlist_gender: ({ gender }) => gender,
     btn_memberlist_rating: ({ rating }) => rating, btn_guildlist_rating: ({ rating }) => rating,
 };
-const [CHAT_FONT, NOTICE_FONT, RESULT_FONT] = [0, 1, 2];     // of the chat's window
+const [CHAT_FONT, NOTICE_FONT, RESULT_FONT] = [2, 1, 2];     // of the chat's window (0x4af040)
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 
