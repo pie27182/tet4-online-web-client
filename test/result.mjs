@@ -46,7 +46,7 @@ test("result board formats follow each mode of m_405600", () => {
     assert.equal(normal.speed, "12.3");
     assert.equal(normal.attackline, "3");
     assert.equal(normal.attackspeed, "4.6");
-    assert.equal(normal.combo, "7");
+    assert.equal(normal.combo, "\u00a0\u00a07");
     assert.deepEqual(normal.columns, { speed: true, attackline: true, attackspeed: true,
                                        combo: true, block: false, list: false });
 
@@ -213,7 +213,7 @@ function fakeRoom(mode, lobbyOverrides = {}) {
         click(name) { plays.push(["click", name]); },
     };
     const lobby = {
-        name: "alice", shutdown: false, items: new Set(), gameCounts: 0,
+        name: "alice", pack: { texts: { 5716: "void" } }, shutdown: false, items: new Set(), gameCounts: 0,
         members: new Map([["alice", { gender: "F" }]]),
         drawEmblem() {},
         ...lobbyOverrides,
@@ -223,6 +223,7 @@ function fakeRoom(mode, lobbyOverrides = {}) {
         modeLetter: mode, lobby, screen, void: false,
         said: [], chats: [],
         say(number) { this.said.push(number); },
+        tell(...line) { this.said.push(line); },
         window() {
             const chats = this.chats;
             return { add(text, font) { chats.push([text, font]); } };
@@ -335,9 +336,9 @@ test("abnormal result keeps the board, shows its notice and tiles rank 6", () =>
     assert.equal(items.group_result.element.hidden, false);
     assert.equal(items.abnormalend_txt.element.hidden, false);
     assert.equal(items.abnormalend_txt.element.hidden, false);
-    assert.equal(room.said.includes(5716), true);
     assert.equal(texts.abnormalend_txt, undefined);
     assert.equal(room.screen.tiles.rank_1, 6);
+    assert.deepEqual(room.said, [["void", 7]]);
 });
 
 test("the result board returns to the waiting room after five seconds (0x5796c0)", () => {

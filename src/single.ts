@@ -116,7 +116,7 @@ export class Single extends Room {
             document.exitFullscreen?.();
         });
         screen.click("s_button_exit", () => { sound("button_click_01"); this.leave(); });
-        screen.click("s_button_close", () => { sound("button_click_01"); this.leave(); });
+        screen.click("s_button_close", () => { sound("button_click_01"); if (!this.play) this.leave(); });
         screen.click("s_button_start", () => { sound("button_click_01"); this.askToStart(); });
         screen.click("s_button_result_ok", () => this.wait());
         screen.click("s_button_result_retry", () => this.askToStart());

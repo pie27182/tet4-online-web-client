@@ -18,7 +18,7 @@ import { Screen, loadPack } from "./screen.ts";
 import { openSettings } from "./settings-window.ts";
 import { Social } from "./social.ts";
 import { gooutClick, lobbyClick, playMusic, setVolumes } from "./sound.ts";
-import { formatNumber, nicknameChangeAvailable } from "./shop-logic.ts";
+import { cleanDecorationName, formatNumber, nicknameChangeAvailable } from "./shop-logic.ts";
 
 const CHANNEL = { game_id: "TET4", sub_id: "0015A" };
 const ANY_ROOM = 0xFFFFFFFF;                // the server chooses the number
@@ -59,7 +59,6 @@ export class Lobby {
         this.banished = new Set();          // rooms that sent the player away
         this.items = new Set();             // codes in the inventory
         this.channelId = "";
-        this.titles = new Map();            // titles by code
         this.roomsReady = Promise.resolve();
         this.missions = [];
         this.missionStates = [];
@@ -142,7 +141,6 @@ export class Lobby {
             },
             Channel_OrderTypeGetMemberInfoTetrisToC: (info) => {
                 const { profile: own, titles, emblems, missions, mission_states } = info;
-                this.titles = new Map((titles?.items ?? []).map(({ code, name }) => [code, name]));
                 this.titlesInfo = titles ?? this.titlesInfo;
                 this.emblemsInfo = emblems ?? this.emblemsInfo;
                 this.ownProfile = own ?? this.ownProfile;
@@ -863,10 +861,7 @@ export class Lobby {
         if (!info) return;
         if (info.profile) this.ownProfile = { ...this.ownProfile, ...info.profile };
         if (info.emblems) this.emblemsInfo = info.emblems;
-        if (info.titles) {
-            this.titlesInfo = info.titles;
-            this.titles = new Map((info.titles.items ?? []).map(({ code, name }) => [code, name]));
-        }
+        if (info.titles) this.titlesInfo = info.titles;
         if (info.missions) this.missions = info.missions;
         if (info.mission_states) this.missionStates = info.mission_states;
         ensureSessionBaseline(this.session, this.members.get(this.name));
@@ -906,8 +901,7 @@ export class Lobby {
 
     /** Only who has no title gets brackets. */
     titleOf(member) {
-        const name = this.titles.get(member?.title)?.replace(/^\(호칭\)\s*/, "").trim();
-        return name || "[호칭없음]";
+        return cleanDecorationName(this.shopMeta?.items?.[member?.title]?.name) || "[호칭없음]";
     }
 
     /** In one of the sizes xl, l, s and xs. */

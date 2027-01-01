@@ -1065,11 +1065,6 @@ export class Social {
     receiveProfile(reply) {
         if (!reply?.member) return;
         this.profiles.set(reply.member, reply);
-        // Remember the names of any emblems and titles seen, for titles of players in rooms.
-        for (const item of reply.titles?.items ?? []) {
-            if (item?.code && item?.name && !this.lobby.titles.has(item.code))
-                this.lobby.titles.set(item.code, item.name);
-        }
         if (reply.member === this.lobby.name) this.lobby.ownDisplay = reply;
         if (this.profile?.member === reply.member) this.renderProfile();
     }

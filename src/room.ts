@@ -63,6 +63,7 @@ const NEVER = 0xFFFFFFFF;
 // The numbers of the texts that the room says by itself
 const [ENTERED, LEFT, HOST, STARTED, ENDED] = [5400, 5401, 5103, 5111, 5102];
 const RANK_OF = 5106;
+const [ABNORMAL_END, NOT_COUNTED, VOID_FONT] = [5708, 5716, 7];
 const [PRACTICE, PRACTICE_OVER, GHOST_ON, GHOST_OFF] = [5601, 5600, 5502, 5503];
 const [WILL_LEAVE, WILL_STAY] = [5703, 5225];
 const CLEARED = {                           // and those of cleared lines, with their sounds
@@ -270,7 +271,6 @@ export class Room {
                 if (!who || !this.isPlayingMember(who)) return;
                 tenTons(who.field, left | 0, top | 0);
                 who.board.draw(who.field);
-                this.markLanded(seat);
             },
             Room_OrderTypeCheckBombTetris: ({ seat }) => {
                 if (seat === this.seat) return;
@@ -284,13 +284,11 @@ export class Room {
                 field.put(piece);
                 board.draw(field);
                 board.showLanded(piece, 0);
-                this.markLanded(message.seat);
             }),
             Room_OrderTypePolyMinoPutPieceTetris: others(({ field, board }, message) => {
                 // 0x5800a0 -> 0x57f2b0 places only visible rows 0..19.
                 field.putVisible(pieceOf(message));
                 board.draw(field);
-                this.markLanded(message.seat);
             }),
             Room_OrderTypeCheckCollapseTetris: others((who, { _2: kind }) => {
                 const rows = who.field.fullRows();
@@ -402,8 +400,20 @@ export class Room {
                 }
             },
             Room_OrderTypeGameInfoToC: ({ judged, counts }) => this.void = judged && !counts,
+            Room_OrderTypeRoomInfoTetris: ({ seat, _1: state }) => {
+                // The others play: one may practise, and the space bar does it (0x576c40).
+                if (seat !== this.seat || state !== 2 || this.me?.state !== WAITING || this.play) return;
+                this.screen.tile("_overlay", 0);
+                this.screen.show("_overlay", true);
+            },
             Room_ShutdownTimeToC: () => { this.lobby.shutdown = true; },
-            Room_OrderTypeAbnormalEndTetris: () => { if (this.inGame) this.void = true; },
+            Room_OrderTypeAbnormalEndTetris: () => {
+                if (this.inGame) this.void = true;
+                // Not in a game of everybody for themselves (0x577da0).
+                const teams = this.members.filter(Boolean).map(({ team }) => Number(team) || 0);
+                if (teams.length < 2 || teams.some(Boolean))
+                    this.tell(this.lobby.pack.texts[ABNORMAL_END], VOID_FONT);
+            },
             Room_OrderTypeLetsGameEndTetrisToC: ({ reports }) => this.end(reports),
         };
     }
@@ -444,6 +454,7 @@ export class Room {
             who.state = OUT;
             this.rank(who, rank);
         }
+        this.drawButtons();
     }
 
     // ---- The players in their seats. The own one has the large field, the others the small
@@ -786,7 +797,7 @@ export class Room {
         watch.draw();
         screen.show("button_start", ready);
         screen.enable("button_start", !this.starting && !watch.pending);
-        screen.show("button_practice", alone && !watch.own);
+        screen.show("button_practice", alone);          // a watcher sees it, but it does nothing
         screen.show("group_my_result", this.inGame && me?.state === OUT && !practising);
         screen.enable("my_result_button_practice", !watch.own);
         screen.show("button_practice_stop", practising);
@@ -806,8 +817,10 @@ export class Room {
         const teams = waiting && !"RS".includes(this.modeLetter);       // 0x4b6410
         for (const team of TEAMS) screen.enable(`button_team${team}`, teams);
         // 0x40e5d0: no choice of maps during a game; the tips take the place of the list.
-        if (!waiting && screen.checked("tab_map")) this.openTab("tab_tip");
-        screen.enable("tab_map", waiting);
+        // Who came during the game can look at the map.
+        const choosing = waiting || this.inGame && !practising && me?.state === WAITING;
+        if (!choosing && screen.checked("tab_map")) this.openTab("tab_tip");
+        screen.enable("tab_map", choosing);
     }
 
     setLeaving(leaving) {
@@ -830,7 +843,10 @@ export class Room {
         }
         if (target.matches("input")) return;
         if (code === "Enter") return this.screen.get("chat_edit").focus();
-        if (code === "Space" && !this.play) this.askToStart();
+        if (code === "Space" && !this.play) {
+            if (this.screen.get("button_practice").hidden) this.askToStart();
+            else this.practise();
+        }
         if (this.modeLetter === "H" && this.play && this.countdown <= 0) {
             if (code === "F1" && !event.repeat) {
                 this.paintingEnd(false);
@@ -1067,6 +1083,7 @@ export class Room {
         Object.assign(this, { inGame: true, starting: false, void: false, mapsOpen: false,
                               mapPlace: place, random, map });
         this.watch.waiting = 0;
+        this.screen.show("_overlay", false);
         this.hideNextClose();
         const mode = this.modeLetter;
         if (mode === "S") {
@@ -1134,6 +1151,8 @@ export class Room {
         releaseFocus();
         this.hideResult();
         this.practising = true;
+        this.showPractice(true);
+        this.screen.show("_overlay", false);
         // 0x574890 -> 0x4e33a0 -> 0x581310 -> 0x41ffd0(0): starting practice hides
         // the player's own rank tile (while other players keep theirs).
         me.plate?.show?.("rank", false);
@@ -1162,6 +1181,15 @@ export class Room {
         this.say(PRACTICE);
         this.begin(field, { practice: true, name, cells });
         this.drawButtons();
+    }
+
+    /** A moving sign in place of the mode's (0x41db10). */
+    showPractice(shown) {
+        const sign = this.screen.items.selfexe_ani;
+        this.screen.show("game_mode", !shown);
+        this.screen.show("selfexe_ani", shown);
+        if (shown) sign?.animation?.play(0, 0);
+        else sign?.animation?.stop();
     }
 
     /** The countdown and the player's own game. */
@@ -2487,6 +2515,7 @@ export class Room {
         playMusic(MUSIC.waiting);           // local top-out switches to waiting music (0x4e3b00)
         if (!this.practising) return;
         this.practising = false;
+        this.showPractice(false);
         this.say(PRACTICE_OVER);
         if (this.inGame) this.me.board.draw(this.me.field);
         else this.clear(this.me);
@@ -2896,7 +2925,7 @@ export class Room {
             const abnormal = (!!own.void || !!this.void) && !this.lobby.gameCounts;
             if (abnormal) {
                 screen.show("abnormalend_txt", true);
-                this.say(5716);
+                this.tell(this.lobby.pack.texts[NOT_COUNTED], VOID_FONT);
                 sound("TE_BG_lose1");
                 if ("ef_perfect" in screen.items) {
                     screen.show("ef_perfect", false);
@@ -3189,26 +3218,21 @@ export class Room {
         this.updateAllItemUI();
     }
 
-    markLanded(seat) {
-        const member = this.members[seat];
-        if (!member || member.landedOnce) return;
-        member.landedOnce = true;
-        this.updateItemVisuals(member);
-    }
-
     /** All visible items and effects of one member (called after any change). */
     updateItemVisuals(member) {
         if (!member || !this.itemUI || !this.members) return;
         const at = this.boards.indexOf(member.board);
         const ui = this.itemUI[at];
         if (!ui) return;
-        const active = this.withItems && (this.inGame || this.practising);
-        if ("my_item_decr" in this.screen.items) {
-            this.screen.show("my_item_decr", active);  // the item keys under the field
-        }
         const playing = this.isPlayingMember(member);
-        const show = active && playing;
-        if (ui.key) ui.key.element.hidden = !(show && !member.landedOnce);
+        const show = this.withItems && playing && (this.inGame || this.practising);
+        if (member === this.me && "my_item_decr" in this.screen.items) {
+            // Under the field: what the first item does, or the item keys (0x41d320).
+            this.screen.show("my_item_decr", show);
+            this.screen.tile("my_item_decr", member.items?.[0] ?? NO_ITEM);
+        }
+        // The own key goes with the first landing (0x580190), the others' stay (0x5822a0).
+        if (ui.key) ui.key.element.hidden = !(show && !this.practising && !member.landedOnce);
         if (ui.shield) ui.shield.element.hidden = !(show && member.shield > 0);
         if (ui.mirror) ui.mirror.element.hidden = !(show && member.mirror > 0);
         ui.overlay.hidden = !(show && member.dark > 0);
@@ -3248,7 +3272,7 @@ export class Room {
             if (item) item.element.hidden = !(show && states[key]);
         }
         if (ui.parentGroup && at > 0) {
-            if (active && member && member.state === PLAYING) {
+            if (show && member && member.state === PLAYING) {
                 ui.parentGroup.hidden = false;
                 ui.parentTouched = true;
             } else if (ui.parentTouched) {
@@ -3266,7 +3290,7 @@ export class Room {
             if (key === "dark3600") on = states.dark && !member.darkAmp;
             else if (key === "dark5400") on = states.dark && !!member.darkAmp;
             else on = states[key];
-            on = active && playing && on;
+            on = show && playing && on;
             if (on && !member._itemUI[key]) {
                 member._itemUI[key] = true;
                 item.animation.play(0, 1);
