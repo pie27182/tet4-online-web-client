@@ -170,7 +170,12 @@ function text(item, element) {
 const KINDS = {
     BackGround: picture,
     Tile: picture,
-    Sprite: picture,
+    /** Drawn as large as its picture is, whatever size the layout gives. */
+    Sprite(item, element) {
+        const [, , width, height] = this.pack.files[item.picture] ?? [];
+        picture.call(this, { ...item, size: [width, height] }, element);
+        if (width) Object.assign(element.style, { width: `${width}px`, height: `${height}px` });
+    },
     ListItem: picture,
     ProgressiveBar: picture,
     Button: strip(4),

@@ -932,7 +932,7 @@ export const ENGLISH = {
     "선택하신 엠블럼을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?": "Delete the chosen emblem? It cannot be restored. Continue?",
     "선택하신 호칭을 삭제합니다.  삭제 후에는 복구할 수 없습니다.삭제하시겠습니까?": "Delete the chosen title? It cannot be restored. Continue?",
     "등록학교가 없습니다": "No school registered",
-    "가입한 길드가 없습니다.": "No guild",
+    "길드가입하기": "No guild",
     "--위": "--",
     "등급 엠블럼": "Grade emblem",
     "미션을 달성하면 얻을 수 있습니다.": "Unlocked by completing the mission.",

@@ -679,10 +679,9 @@ export class Lobby {
         this.social?.leftRoom();
         this.social?.showAchieved(achieved);
         this.windows.all.clear();
-        this.windows.guild.clear();
         const played = recordBefore
             && roomRecordLine(this.pack.texts[ROOM_RECORD].trim(), recordBefore, this.members.get(this.name));
-        if (played) this.hear("all", played, NOTICE_FONT);
+        if (played) for (const which of ["all", "guild"]) this.hear(which, played, RESULT_FONT);
         this.showPcRoomLobbyNotice();
         this.lobbyMusic();
     }
@@ -1128,7 +1127,7 @@ const MEMBER_KEYS = {
     btn_memberlist_gender: ({ gender }) => gender, btn_guildlist_gender: ({ gender }) => gender,
     btn_memberlist_rating: ({ rating }) => rating, btn_guildlist_rating: ({ rating }) => rating,
 };
-const [CHAT_FONT, NOTICE_FONT] = [0, 1];    // of the chat's window
+const [CHAT_FONT, NOTICE_FONT, RESULT_FONT] = [0, 1, 2];     // of the chat's window
 const HAPPY_CUBES = 0xDA, NOT_IN = 10139;
 const stateOf = ({ state, options }) => state && options[6] === "F" ? FRIENDS : state;
 

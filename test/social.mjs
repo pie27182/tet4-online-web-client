@@ -377,7 +377,7 @@ test("a profile reply becomes every field of the four pages", () => {
     assert.deepEqual(bare.rankings, { marathon: "--위", forty: "--위", ultra: "--위" });
     assert.equal(bare.schoolName, "등록학교가 없습니다");
     assert.equal(bare.schoolRanking, "--위");
-    assert.equal(bare.guild, "가입한 길드가 없습니다.");
+    assert.equal(bare.guild, "길드가입하기");
     assert.equal(bare.emblem, "T20000");
     assert.equal(bare.gradeName.length > 0, true);
 });
