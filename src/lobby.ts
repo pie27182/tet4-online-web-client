@@ -250,6 +250,7 @@ export class Lobby {
             },
             Shop_GetInventoryInfoToC: (info) => {
                 this.inventoryData = info;
+                this.inventoryTime = performance.now();
                 // 0x508a00: every _Point entry is applied by its kind.
                 for (const point of info.points ?? []) this.applyPoint(point.kind, point.amount);
                 this.items = new Set((info.items?.items ?? []).map(({ code }) => code));
@@ -263,7 +264,6 @@ export class Lobby {
             Shop_ResponseUseHappyCubeHammerToC: (info) => this.happy?.onHammer(info),
             Shop_ResponseReserveSurrenderToC: (info) => this.shop?.onReserveSurrender(info),
             Shop_ResponseChangeLiqidMethodToC: (info) => this.shop?.onChangeLiquid(info),
-            Shop_GetCouponListToC: (info) => this.shop?.onCoupons(info?._0 ?? info?.coupons ?? []),
             Channel_CheckCharacterIdExistToC: (info) => this.shop?.onCheckReceiver(info),
             Channel_LevelUpRewardToC: ({ items = [], tp = 0 } = {}) => {
                 const view = levelupPopupView(items, tp,
@@ -573,10 +573,12 @@ export class Lobby {
                 const choice = await this.dialogs.roomItem();
                 if (!choice || choice === "close") return;
                 if (choice === "shop") return this.openShop("shop");
-                return this.openShop("shop", { group: choice });
+                return this.openPurchase(choice);
             }
             const passwordItem = this.items?.has?.("T10008") || this.items?.has?.("T10006");
-            const wanted = await this.dialogs.newRoom({ ...this.day, passwordItem, pcRoom: this.pcRoom });
+            const wanted = await this.dialogs.newRoom({
+                ...this.day, passwordItem, pcRoom: this.pcRoom, buyPassword: () => this.openPurchase("PF0HT10008"),
+            });
             if (!wanted) return;
             await this.requestRoom(room === ANY_ROOM ? "Channel_AutoEnterRoomToS" : "Channel_CreateRoomToS",
                 { ...wanted, ...CHANNEL, member: this.name, room }, "Channel_CreateRoomToC");
@@ -811,6 +813,14 @@ export class Lobby {
         this.shop ??= new Shop(pack, this);
         this.shop.open(mode, target);
         return this.shop;
+    }
+
+    /** The window where one thing is bought, over the lobby or the room (0x4ee7f0). */
+    async openPurchase(group) {
+        const pack = await this.shopPack;
+        if (!pack) return;
+        this.shop ??= new Shop(pack, this);
+        return this.shop.buyPopup(group);
     }
 
     async openHappyCube() {

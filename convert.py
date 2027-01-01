@@ -84,6 +84,7 @@ def main() -> None:
                 files.update(("tet4/images/mapselebox.png", "tet4/images/mapselectscrollbar.png"))
             if name == "shop":             # The shop's names, descriptions and item icons.
                 files.update(path for path in game if path.startswith("tet4/shop/icons/"))
+                files.add("tet4/shop/dialog/popup_btn_close.png")   # the code adds it to a window
             for path in sorted(files - SKIPPED):
                 if "/0205_goothergame/" in path:             # adverts for other games
                     continue

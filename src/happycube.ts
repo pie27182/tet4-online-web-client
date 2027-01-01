@@ -2,7 +2,7 @@
 
 import { Screen } from "./screen.ts";
 import { t, write } from "./language.ts";
-import { FAILED, inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
+import { FAILED, MARKED, PLAIN, inventoryNow, HAMMER_GROUP, cubeView, prizeName, itemIcon } from "./shop-logic.ts";
 
 const PANELS = ["happycube_panel_info", "happycube_panel_open", "happycube_panel_result"];
 const ANIMATIONS = ["happycube_ani_cube", "happycube_ani_open", "happycube_ani_light"];
@@ -370,16 +370,17 @@ export class HappyCubeDialog {
         if (this.state !== 1) return;
         const status = this.status;
         if (!status.cubes) {
-            await this.say("보유 중인 해피큐브가 없습니다.\n게임에서 해피큐브를 획득해 주세요.");
+            await this.say(
+                `${PLAIN}보유 중인 ${MARKED}해피큐브${PLAIN}가 없습니다.\n게임에서 ${MARKED}해피큐브${PLAIN}를 획득해 주세요.`);
             return;
         }
         if (!status.hammers) {
             const buy = await this.say(
-                "해피큐브를 열기 위해서는 해머가 필요합니다. 구매하시겠습니까?", true);
+                `${PLAIN}해피큐브를 열기 위해서는 ${MARKED}해머${PLAIN}가 필요합니다. 구매하시겠습니까?`, true);
             if (buy && this.state === 1 && !this.overlay.hidden) this.buyHammer();
             return;
         }
-        const sure = await this.say("해머 1개를 사용합니다.", true);
+        const sure = await this.say(`${MARKED}해머 1개${PLAIN}를 사용합니다.`, true);
         if (sure && this.state === 1 && !this.overlay.hidden) this.setState(2);
     }
 
@@ -391,7 +392,7 @@ export class HappyCubeDialog {
 
     buyHammer() {
         this.close();
-        this.lobby.openShop("shop", { group: HAMMER_GROUP, buy: true });
+        this.lobby.openPurchase(HAMMER_GROUP);
     }
 
     onHammer(info) {

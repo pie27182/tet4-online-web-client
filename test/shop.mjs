@@ -143,13 +143,13 @@ test("tabs follow the ProductGroupData order of ShopDataList.xml, unknown groups
 
 test("buy window hides the coupon panel and centers a solo buy button", () => {
     assert.deepEqual(buyInfoLayout({ gift: false, coupons: [] }), {
-        showCoupon: false, offsetY: 51, showSend: false, buyX: 130,
+        showCoupon: false, offsetY: 51, showSend: false, buyX: 129,
     });
     assert.deepEqual(buyInfoLayout({ gift: true }), {
         showCoupon: false, offsetY: 51, showSend: true, buyX: 88,
     });
     assert.deepEqual(buyInfoLayout({ gift: false, coupons: ["coupon1"] }), {
-        showCoupon: true, offsetY: 0, showSend: false, buyX: 130,
+        showCoupon: true, offsetY: 0, showSend: false, buyX: 129,
     });
 });
 

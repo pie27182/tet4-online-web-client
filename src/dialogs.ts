@@ -137,7 +137,7 @@ export class Dialogs {
         screen.checks([secret, friends], (name, on) => {
             if (name === secret && !canPassword) {      // password item, room item or selected kind
                 screen.checked(secret, false);
-                this.open("ch_password_dlg", { ch_password_btn: () => true });
+                this.open("ch_password_dlg", { ch_password_btn: () => day.buyPassword?.() ?? true });
             } else if (name === friends) {
                 screen.enable(secret, !on);
                 if (on) screen.checked(secret, false);

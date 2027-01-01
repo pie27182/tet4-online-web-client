@@ -24,7 +24,7 @@ export const SHOP_TABS = [
 ];
 export const MYITEM_TABS = [
     "ts_myitem_tabbtn_usingitem", "ts_myitem_tabbtn_autopayitem",
-    "ts_myitem_tabbtn_gift", "ts_myitem_tabbtn_coupon",
+    "ts_myitem_tabbtn_gift",
 ];
 export const PRODUCT_RADIOS = [
     "ts_buyinfo_btn_product_0", "ts_buyinfo_btn_product_1", "ts_buyinfo_btn_product_2",
@@ -433,6 +433,20 @@ export function giftsView(inventory, metadata, nowMs = Date.now()) {
 }
 
 /** The fields of Shop_RequestUseGiftToS: code and the gift's name (FUN_005055e0). */
+/** The question before a gift is used (0x5236e0), or the refusal that stands in its place. The items
+ *  that double the rating have a name and texts of their own. */
+export function giftQuestion(gift, { used = false, refused = false } = {}) {
+    const rating = isExceptionGift(gift);
+    const name = `${MARKED}${rating ? "지금부터내공타임" : gift.name}${PLAIN}`;
+    if (rating && refused)
+        return `${name}의 아이템사용이 불가능합니다.\n@S:11,B:false,C:DD0000#초인 등급 미만${SMALL}만 사용이 가능합니다.`;
+    return (used ? `${name}은(는) 이미 사용 중 입니다. 추가로 사용하시겠습니까?\n${SMALL}`
+        : `${name}을(를) 사용하시겠습니까?\n${SMALL}`) + (rating
+        ? `${used ? "추가로 사용하게 되면 이어서 추가 " : "지금 사용하게 되시면 앞으로 "}${gift.period}동안 내공을 2배로 획득하실 수 있습니다.`
+        : used ? "이미 사용 중인 아이템을 중복 사용하면 유효기간/횟수가 연장됩니다."
+            : "사용 중인 선물은 <내아이템 현황> 탭에서 확인 하실 수 있습니다.");
+}
+
 export function giftUseFields(gift) {
     return { id: gift?.id ?? 0, code: gift?.code ?? "", period: gift?.name ?? "" };
 }
@@ -564,7 +578,7 @@ export function buyInfoLayout(product, couponHeight = BUYINFO_COUPON_HEIGHT) {
         showCoupon: coupons,
         offsetY: coupons ? 0 : couponHeight,
         showSend: gift,
-        buyX: gift ? 88 : 130,
+        buyX: gift ? 88 : 129,
     };
 }
 
@@ -645,9 +659,12 @@ export function buyResultView(info, metadata) {
     };
 }
 
+/** The marks of colour in a message: a name, what is around it, and the small text below. */
+export const MARKED = "@S:12,B:true,C:0DA5BF#", PLAIN = "@S:12,B:true,C:636363#", SMALL = "@S:11,B:false,C:7D7D7D#";
+
 /** What the client says of any failure without a text of its own. */
-export const FAILED = "@S:12,B:true,C:636363#일시적 시스템 오류로 작업에 실패했습니다.\n" +
-    "@S:11,B:false,C:7D7D7D#\n이용에 불편을 드린 점 진심으로 사과드리며,\n잠시 후 다시 시도해주세요.";
+export const FAILED = PLAIN + "일시적 시스템 오류로 작업에 실패했습니다.\n" +
+    SMALL + "\n이용에 불편을 드린 점 진심으로 사과드리며,\n잠시 후 다시 시도해주세요.";
 
 // ---- Happy Cube
 
