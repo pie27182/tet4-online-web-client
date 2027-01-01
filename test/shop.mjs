@@ -9,7 +9,7 @@ import {
     itemStatus, activeItems, exceptionGifts, hammerCount, ownsItem, nicknameChangeAvailable,
     inventoryPoints, giftView, giftsView, giftUseFields, membershipState, membershipView,
     paymentPage, clampQuantity, refundTotal, purchaseSummary, isExceptionProduct, buyRequestFields,
-    localRefusal, receiverCheck, buyResultView, cubeView, prizeName,
+    localRefusal, buyResultView, cubeView, prizeName,
     decorationItems, canWearDecoration, wearFields, canDeleteDecoration, deleteMessageName,
     missionRows, missionCounts, missionPage, decorationsPage, ownSummary, itemName,
     cleanDecorationName, formatNumber,
@@ -355,19 +355,11 @@ test("refusals checked by the client before it asks the server", () => {
     assert.match(localRefusal(fakeGod, { grade: 22, points: 999, inventory: empty }), /신 등급 이하/);
     assert.match(localRefusal(ticketForTest(), { points: 100 }), /TP/);
     assert.equal(localRefusal(ticketForTest(), { points: 1000 }), "");
-    assert.match(localRefusal(ticketForTest(), { points: 1000, gift: true, receiver: "bob" }), /선물/);
-    const giftable = { ...ticketForTest(), gift: true };
-    assert.match(localRefusal(giftable, { points: 1000, gift: true, receiver: "" }), /닉네임/);
-    assert.equal(localRefusal(giftable, { points: 1000, gift: true, receiver: "bob", selfName: "me" }), "");
-    assert.match(localRefusal({ ...time, gift: true }, { grade: 0, points: 999,
-        gift: true, receiver: "bob", selfName: "me" }), /선물이 불가능/);
     const metaSex = { ...metaTyped, groups: { ...metaTyped.groups,
         PD0TT20017: { type: "EMBLEM", sex: "M" } } };
     assert.equal(localRefusal(emblem, { points: 999, metadata: metaSex, missionDone: new Set([1]),
         gender: "M", inventory: { items: { items: [] }, emblems: { items: [{ code: "T20017" }],
             slots: 1 }, titles: { items: [] } } }), "");
-    assert.equal(receiverCheck({ result: 0 }).ok, true);
-    assert.equal(receiverCheck({ result: 1 }).ok, false);
 });
 
 function ticketForTest() {

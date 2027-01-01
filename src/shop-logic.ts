@@ -118,6 +118,7 @@ export function boardGroups(goods: any, metadata: any, boardIndex: number) {
             icon: info.icon || itemInfo.icon || "",
             buyInfoMsg: info.buyInfoMsg || "",
             buyInfoCheckMsg: info.buyInfoCheckMsg || "",
+            expiration: info.expiration || "",
             comment: info.comment || itemInfo.comment || "",
             type: info.type || "",
             itemCode,
@@ -178,6 +179,7 @@ export function findGroup(goods, metadata, groupCode) {
         icon: info.icon || itemInfo.icon || "",
         buyInfoMsg: info.buyInfoMsg || "",
         buyInfoCheckMsg: info.buyInfoCheckMsg || "",
+        expiration: info.expiration || "",
         comment: info.comment || itemInfo.comment || "",
         type: info.type || "",
         mission: NO_MISSION, missionDone: false,
@@ -566,10 +568,6 @@ export function buyInfoLayout(product, couponHeight = BUYINFO_COUPON_HEIGHT) {
     };
 }
 
-export function canGift(product) {
-    return !!product?.gift;
-}
-
 export function isClub(product) {
     return !!product?.monthly;
 }
@@ -577,8 +575,7 @@ export function isClub(product) {
 /** What the client itself refuses before it asks the server (shop::WordRefusal). */
 export function localRefusal(product, {
     grade = 0, losses = 0, inventory = null, points = 0, metadata = null,
-    missionDone = new Set(), quantity = 1, gift = false, selfName = "", receiver = "",
-    gender = "",
+    missionDone = new Set(), quantity = 1, gender = "",
 } = {}) {
     if (!product) return "존재하지 않는 상품입니다.";
     const parsed = parseProductCode(product.code);
@@ -630,18 +627,7 @@ export function localRefusal(product, {
         if ((Number(product.price) || 0) * qty > (Number(points) || 0))
             return "TP가 부족하여 구매할 수 없습니다.";
     }
-    if (gift) {
-        if (!product.gift) return "선물할 수 없는 상품입니다.";
-        // 0x552530: T10021/T10022 (rating-time items) are never sent as gifts.
-        if (has("T10021") || has("T10022"))
-            return "등급으로 선물이 불가능합니다.";
-        if (!receiver || receiver === selfName) return "닉네임을 확인해 주세요.";
-    }
     return "";
-}
-
-export function receiverCheck(info) {
-    return { ...info, ok: Number(info?.result) === 0 };
 }
 
 export function buyResultView(info, metadata) {

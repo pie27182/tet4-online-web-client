@@ -104,3 +104,6 @@ div.drawn { --width: 0px; }
     #entry .window input:not([type=radio], [type=checkbox]) { height: 34px; font-size: 16px; }
     #entry .window-button { min-height: 34px; }
 }
+
+/* The hint of a field goes when the player comes to write. */
+#game input:focus::placeholder { color: transparent; }
